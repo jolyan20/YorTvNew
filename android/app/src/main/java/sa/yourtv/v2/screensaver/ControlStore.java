@@ -133,7 +133,7 @@ final class ControlStore {
     static JSONObject me(Context c) throws Exception {
         SharedPreferences p = prefs(c);
         String id = p.getString("tvId", "");
-        return new JSONObject().put("id", id).put("name", p.getString("tvName", id)).put("vpn", hasTailscale(c));
+        return new JSONObject().put("id", id).put("name", p.getString("tvName", id)).put("vpn", tailscale(c));
     }
 
     /** where another TV of the household last answered (ControlSync), or null */
@@ -178,7 +178,7 @@ final class ControlStore {
             String id = tv.optString("id");
             if (!id.matches("[a-z0-9-]{1,20}")) return;
             JSONObject known = new JSONObject(prefs(c).getString("tvsKnown", "{}"));
-            known.put(id, new JSONObject().put("name", tv.optString("name", id)).put("host", host).put("vpn", tv.optBoolean("vpn")).put("at", System.currentTimeMillis()));
+            known.put(id, new JSONObject().put("name", tv.optString("name", id)).put("host", host).put("vpn", tv.optInt("vpn")).put("at", System.currentTimeMillis()));
             prefs(c).edit().putString("tvsKnown", known.toString()).apply();
         } catch (Exception ignored) { }
     }
@@ -244,15 +244,18 @@ final class ControlStore {
         return null;
     }
 
-    /** the VPN that carries the phone page outside home; its app on this TV, connected or not */
-    static boolean hasTailscale(Context c) {
-        try { return c.getPackageManager().getApplicationInfo("com.tailscale.ipn", 0).enabled; } catch (Exception e) { return false; }
+    /** Tailscale, which carries the phone page outside home: 0 not on this TV, 1 on it, 2 on it and kept awake (exempt
+     *  from battery saving, so it still answers when the TV sleeps) */
+    static int tailscale(Context c) {
+        try { if (!c.getPackageManager().getApplicationInfo("com.tailscale.ipn", 0).enabled) return 0; } catch (Exception e) { return 0; }
+        android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+        return android.os.Build.VERSION.SDK_INT >= 23 && pm != null && pm.isIgnoringBatteryOptimizations("com.tailscale.ipn") ? 2 : 1;
     }
 
     /** the one link for the phone, the same on every TV and the same at home and away (Tailscale carries the home network
-     *  out, a subnet route on the TV that has it). It is the address of one TV, whose page controls them all: the TV with
-     *  Tailscale, else the first by name; another one takes over only when it has not answered for ten minutes. Off the
-     *  home network it is Tailscale's own address, kept while it reconnects. */
+     *  out, a subnet route on the TV that has it). It is the address of one TV, whose page controls them all: the TV that
+     *  keeps Tailscale awake, else one that has it, else the first by name; another one takes over only when it has not
+     *  answered for ten minutes. Off the home network it is Tailscale's own address, kept while it reconnects. */
     static String phoneUrl(Context c) {
         SharedPreferences p = prefs(c);
         String ts = tailscaleAddress(), home = address();
@@ -261,15 +264,15 @@ final class ControlStore {
         String host = home != null ? home : ts;
         if (home != null) try {
             String id = p.getString("tvId", "");
-            boolean vpn = hasTailscale(c);
+            int vpn = tailscale(c);
             JSONObject known = new JSONObject(p.getString("tvsKnown", "{}"));
             for (Iterator<String> it = known.keys(); it.hasNext(); ) {
                 String k = it.next(), h = tvHost(c, k);
                 JSONObject t = known.getJSONObject(k);
                 if (k.equals(id) || h == null || !InetAddress.getByName(h).isSiteLocalAddress()
                     || System.currentTimeMillis() - t.optLong("at") > 10 * 60_000) continue;
-                boolean v = t.optBoolean("vpn");
-                if (v != vpn ? v : k.compareTo(id) < 0) { host = h; id = k; vpn = v; }
+                int v = t.optInt("vpn");
+                if (v != vpn ? v > vpn : k.compareTo(id) < 0) { host = h; id = k; vpn = v; }
             }
         } catch (Exception ignored) { }
         return host == null ? null : "http://" + host + ":" + PORT;
