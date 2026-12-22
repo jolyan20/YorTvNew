@@ -1,0 +1,90 @@
+name: Build APKs
+
+on:
+  push:
+    branches: [master]
+    paths: ['src/**', 'assets/**', 'android/**', 'version.txt', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the page
+        run: python3 src/build.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # the signing key lives only in the repository's secrets (made once with .github/tools/make_signing_key.py)
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::No release signing key configured: test builds only, nothing is released"; exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+
+      - name: Build APKs
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: gradle -p android assembleRelease --no-daemon
+
+      - name: Names and numbers
+        run: |
+          mkdir release
+          cp android/app/build/outputs/apk/release/app-release.apk release/screen.apk
+          cp android/launcher/build/outputs/apk/release/launcher-release.apk release/home.apk
+          # the apps' versionCode (android/*/build.gradle): what AppUpdater on the TV compares with its own
+          echo $((101000 + GITHUB_RUN_NUMBER)) > release/version.txt
+          echo "V=$(cat version.txt)" >> "$GITHUB_ENV"
+          ls -l release
+
+      # apksigner, not keytool: the home APK has no v1 (JAR) signature, so keytool sees no signer in it
+      - name: Which key signed them
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for f in release/*.apk; do
+            echo "$f:"; "$apksigner" verify --print-certs "$f" | grep -m2 -E 'certificate (DN|SHA-256)'
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: release/*.apk
+
+      # fixed download links: .../releases/download/apk-latest/home.apk and screen.apk
+      - name: Publish to the apk-latest release
+        if: env.ANDROID_KEYSTORE != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: YorTvNew
+          body: "${{ env.V }}, build ${{ github.run_number }}, from ${{ github.sha }}"
+          files: release/*
+          make_latest: true
+
+      # and every build kept under its own number, to go back to one
+      - name: Publish to the numbered release
+        if: env.ANDROID_KEYSTORE != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.V }}.${{ github.run_number }}
+          name: YorTvNew ${{ env.V }}.${{ github.run_number }}
+          body: "From ${{ github.sha }}"
+          files: release/*.apk
+          make_latest: false

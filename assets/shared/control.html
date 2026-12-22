@@ -1,0 +1,1136 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1713">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تلفزيوني">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>تلفزيوني</title>
+<style>
+  :root{--bg:#0a1713;--card:#10261f;--card2:#163129;--line:#26423a;--gold:#f3c969;--txt:#fff;--dim:#b9c6c0;--ok:#57D294;--bad:#EE6A50}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+  header{padding:16px 16px 4px;display:flex;gap:8px;align-items:center} header h1{flex:1}
+  h1{font-size:19px;margin:0;white-space:nowrap} h2{font-size:16px;margin:0 0 8px;color:var(--gold);font-weight:600}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 16px 10px;position:sticky;top:0;background:var(--bg);z-index:2;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--txt);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px}
+  .tabs button.on{border-color:var(--gold);color:var(--gold);background:var(--card2)}
+  section{display:none;padding:4px 16px 40px} section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+  label{display:block;color:var(--dim);font-size:14px;margin:10px 0 4px}
+  input,select,textarea{width:100%;background:#0c1c17;color:var(--txt);border:1px solid var(--line);border-radius:12px;padding:11px;font:inherit}
+  textarea{min-height:80px;resize:vertical}
+  .row{display:flex;gap:8px} .row > *{flex:1}
+  body:not(.multi) .tv-row{display:none}
+  .tvtag{color:var(--gold);font-size:.85em}
+  .tests{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tg{font-size:14px;color:var(--dim);margin:14px 0 6px;font-weight:500}
+  .tab-order{list-style:none;padding:0;margin:0} .tab-order li{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
+  .tab-order li .t{flex:1} .tab-order button{width:42px;padding:6px 0;margin:0} .tab-order button[disabled]{opacity:.3}
+  button{font:inherit;cursor:pointer}
+  .main{width:100%;margin-top:12px;background:var(--gold);color:#1a1208;border:0;border-radius:12px;padding:12px;font-weight:600}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 12px}
+  .ghost.small{padding:6px 10px;font-size:14px}
+  .danger{border-color:#5a2a22;color:#F3A595}
+  ul{list-style:none;margin:0;padding:0}
+  li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  li:last-child{border-bottom:0}
+  li .t{flex:1;min-width:0} li .t small{display:block;color:var(--dim)}
+  li.done .t{text-decoration:line-through;color:var(--dim)}
+  .x{background:none;border:0;color:var(--bad);font-size:22px;line-height:1;padding:4px 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button,.chips label{display:flex;align-items:center;gap:4px;margin:0;color:var(--txt);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+  .chips input{width:auto;margin:0}
+  .switch{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+  .switch:last-child{border-bottom:0}
+  .switch input{width:22px;height:22px;accent-color:var(--gold)}
+  .big{font-size:20px;text-align:center;padding:8px;font-weight:600}
+  .on-air{color:var(--ok)} .off-air{color:var(--dim)}
+  .muted{color:var(--dim);font-size:14px}
+  .toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:16px;right:16px;background:var(--ok);color:#06150d;border-radius:12px;padding:12px;text-align:center;display:none;z-index:9;font-weight:600}
+  .toast.err{background:var(--bad);color:#fff}
+  #pinbox{max-width:360px;margin:60px auto;padding:0 16px;text-align:center}
+  #pinbox input{text-align:center;font-size:30px;letter-spacing:.35em}
+  .team img{width:28px;height:28px;object-fit:contain}
+  .order{display:flex;gap:4px}
+  .gclock{font-size:44px;text-align:center;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums;color:var(--gold);margin:6px 0}
+  .gclock.off{color:var(--dim);font-size:22px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .grid3 button{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:12px 4px;font-size:15px}
+  .bt-row{display:flex;align-items:center;gap:10px;padding:6px 0}
+  .bt-row span{flex:0 0 70px;color:var(--dim)} .bt-row input{flex:1}
+  .show img{width:42px;height:58px;object-fit:cover;border-radius:6px;background:var(--card2)}
+  .wbar{height:10px;border-radius:5px;background:var(--card2);overflow:hidden;margin:8px 0}
+  .wbar i{display:block;height:100%;background:var(--gold)}
+  .ask{border-color:#8a5a2a;background:#2a1c10}
+  .scr{border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;background:var(--card2)}
+  .scr .top{display:flex;align-items:center;gap:8px}
+  .scr .top b{flex:1;font-size:17px}
+  .scr .ic{font-size:26px}
+  .scr .st{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .scr .st button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:20px}
+  .scr .st span{font-size:18px;color:var(--gold);min-width:70px;text-align:center}
+  .scr details{margin-top:6px} .scr summary{color:var(--dim);font-size:14px;cursor:pointer}
+  .rep{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)} .rep:last-child{border-bottom:0}
+  .rep b{color:var(--gold)}
+  .mic{width:100%;margin-top:8px;background:var(--card2);border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:12px;font-size:17px}
+  .up{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)} .up:last-child{border-bottom:0}
+  .up span{flex:1} .up input[type=file]{display:none}
+  .sch{display:flex;align-items:center;gap:6px;padding:4px 0} .sch span{flex:0 0 62px;color:var(--dim);font-size:14px} .sch input{padding:7px}
+  .tag2{font-size:12px;color:var(--gold);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-inline-start:4px}
+  .order button{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:8px;width:32px;height:32px}
+  /* the remote: arrows where they are on the TV's remote, whatever the page's direction */
+  .pad{direction:ltr;display:grid;grid-template-columns:repeat(3,1fr);grid-template-areas:". u ." "l o r" ". d .";gap:10px;max-width:320px;margin:4px auto 10px}
+  .pad button{aspect-ratio:1;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:28px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  .pad button:active,.rkeys button:active{background:var(--gold);color:#1a1208}
+  .pad .ok{background:var(--gold);color:#1a1208;font-weight:700;font-size:20px;border:0}
+  .rkeys button{font-size:17px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #rm-apps button{max-width:48%}
+</style>
+</head>
+<body>
+
+<div id="pinbox">
+  <h1>التحكم بالشاشات</h1>
+  <p class="muted">اكتب الرمز السري (٦ أرقام) الظاهر في إعدادات شاشة التوقف على التلفزيون، تحت «التحكم من الجوال».</p>
+  <input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" enterkeyhint="go">
+  <button class="main" onclick="login()">دخول</button>
+</div>
+
+<div id="app" hidden>
+  <header><h1>التحكم بالشاشات</h1><select id="device-select" aria-label="الشاشة" style="width:auto" onchange="location.search='device='+encodeURIComponent(this.value)"><option value="local">التلفزيون</option></select><button class="ghost small" onclick="logout()">خروج</button></header>
+  <nav class="tabs" id="tabs"></nav>
+
+  <section id="s-home">
+    <div class="card">
+      <h2>📺 قناة القرآن الكريم</h2>
+      <div class="big" id="quran-state">—</div>
+      <div class="row">
+        <button class="main" onclick="setQuran(true)">تشغيل</button>
+        <button class="main" style="background:#26423a;color:var(--txt)" onclick="setQuran(false)">إيقاف</button>
+      </div>
+      <p class="muted">تظهر النافذة على شاشة التوقف أو المعاينة. إذا كان التلفزيون في تطبيق، تظهر أول ما تشتغل شاشة التوقف.</p>
+    </div>
+    <div class="card ask" id="home-ask" hidden></div>
+    <div class="card">
+      <h2>👋 وضع الضيوف</h2>
+      <p class="muted">يخفي المهام والتذكيرات والمناسبات الخاصة، ويعرض ترحيب.</p>
+      <input id="guest-text" maxlength="60" placeholder="حياكم الله">
+      <div class="row" style="margin-top:8px"><button class="main" style="margin:0" onclick="setGuest(true)">تشغيل</button><button class="ghost" onclick="setGuest(false)">إيقاف</button></div>
+      <p class="muted" id="guest-state"></p>
+    </div>
+    <div class="card" id="home-msg"></div>
+    <div class="card"><h2>💊 تذكيرات اليوم</h2><ul id="home-rem"></ul></div>
+    <div class="card"><h2>✅ مهامي</h2><ul id="home-tasks"></ul></div>
+    <div class="card"><h2>🎂 أقرب مناسبة</h2><div id="home-fam" class="muted"></div></div>
+    <div class="card">
+      <h2>↕️ ترتيب القائمة</h2>
+      <p class="muted">رتّب أزرار القائمة اللي فوق كما تحب. الترتيب واحد لكل الجوالات، ومحفوظ في التلفزيونين.</p>
+      <ul id="tab-order" class="tab-order"></ul>
+      <button class="ghost" style="width:100%;margin-top:8px" onclick="resetTabOrder()">↺ الترتيب الأصلي</button>
+    </div>
+  </section>
+
+  <section id="s-tests">
+    <div class="card">
+      <h2>🧪 الاختبارات</h2>
+      <p class="muted">كل زر يشغّل الميزة الآن على كل التلفزيونات بدون انتظار وقتها، بالإعدادات المحفوظة. تظهر خلال ١٠ ثوانٍ، وكل اختبار ينتهي من نفسه بعد دقيقة أو أقل.</p>
+      <h3 class="tg">🕌 الصلاة والقرآن</h3>
+      <div class="tests">
+        <button class="ghost" onclick="runTest('adhan')">🕌 الأذان</button>
+        <button class="ghost" onclick="runTest('friday')">🕋 بث الحرم (٤٥ ثانية)</button>
+      </div>
+      <h3 class="tg">🔔 التنبيهات</h3>
+      <div class="tests">
+        <button class="ghost" onclick="testMessage()">💬 رسالة على الشاشة (٣٠ ثانية)</button>
+        <button class="ghost" onclick="runTest('overlay')">📺 التنبيه فوق التطبيقات</button>
+        <button class="ghost" onclick="runTest('weather')">🌪️ تنبيه الأرصاد</button>
+        <button class="ghost" onclick="runTest('chime')">🔔 صوت المهام</button>
+        <button class="ghost" onclick="runTest('soft')">🎵 التنبيه الناعم</button>
+      </div>
+      <h3 class="tg">⚽ المباريات</h3>
+      <div class="tests">
+        <button class="ghost" onclick="runTest('hour')">⏰ قبل المباراة بساعة</button>
+        <button class="ghost" onclick="runTest('kickoff')">⚽ بداية مباراة فريقك</button>
+        <button class="ghost" onclick="runTest('whistle')">📣 صوت الصافرة</button>
+      </div>
+      <h3 class="tg">🎬 المسلسلات</h3>
+      <div class="tests">
+        <button class="ghost" onclick="runTest('series')">🎬 حلقة مسلسل جديدة</button>
+      </div>
+      <button class="ghost danger" style="width:100%;margin-top:12px" onclick="runTest('stop')">⏹ إيقاف كل الاختبارات</button>
+      <p id="test-status" class="muted"></p>
+    </div>
+  </section>
+
+  <section id="s-remote">
+    <div class="card ask" id="rm-off" hidden>
+      <h2>شغّل الريموت مرة وحدة على التلفزيون</h2>
+      <p class="muted">إعدادات التلفزيون ← إمكانية الوصول (Accessibility) ← «YorTvNew: التحكم من الجوال» ← تشغيل. بدونه يشتغل الصوت والتشغيل والإيقاف وفتح التطبيقات وبحث يوتيوب بس.</p>
+      <button class="main" onclick="remote({do: 'settings'})">افتح الإعدادات على التلفزيون</button>
+    </div>
+    <div class="card">
+      <div class="pad" id="rm-pad">
+        <button data-k="up" style="grid-area:u" aria-label="فوق">▲</button>
+        <button data-k="left" style="grid-area:l" aria-label="يسار">◀</button>
+        <button data-k="ok" class="ok" style="grid-area:o">موافق</button>
+        <button data-k="right" style="grid-area:r" aria-label="يمين">▶</button>
+        <button data-k="down" style="grid-area:d" aria-label="تحت">▼</button>
+      </div>
+      <div class="grid3 rkeys" id="rm-keys">
+        <button data-k="back">↩︎ رجوع</button><button data-k="home">⌂ الرئيسية</button><button data-k="play">⏯ تشغيل/إيقاف</button>
+        <button data-k="voldown">🔉 أخفض</button><button data-k="mute">🔇 كتم</button><button data-k="volup">🔊 أعلى</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>⌨️ اكتب في التلفزيون</h2>
+      <input id="rm-text" maxlength="300" enterkeyhint="send" placeholder="اكتب هنا…">
+      <div class="row">
+        <button class="main" onclick="remoteType('type')">اكتب في الخانة</button>
+        <button class="main" onclick="remoteType('youtube')">ابحث في يوتيوب</button>
+      </div>
+      <p class="muted">«اكتب في الخانة» يكتب في خانة البحث أو الكتابة المفتوحة على التلفزيون. «ابحث في يوتيوب» يفتح يوتيوب على البحث مباشرة.</p>
+    </div>
+    <div class="card"><h2>📺 التطبيقات</h2><div class="chips" id="rm-apps"><span class="muted">جارٍ التحميل…</span></div></div>
+  </section>
+
+  <section id="s-message">
+    <div class="card">
+      <h2>💬 رسالة على الشاشة</h2>
+      <div class="chips" id="presets"></div>
+      <label>اسم المرسل</label><input id="msg-sender" maxlength="50" placeholder="الاسم الذي يظهر تحت الرسالة">
+      <label>الرسالة</label>
+      <textarea id="msg-text" maxlength="140" placeholder="اكتب رسالتك"></textarea>
+      <button type="button" class="mic" onclick="speak()">🎤 تحدث وتنكتب الرسالة</button>
+      <div class="row">
+        <div><label>النوع</label>
+          <select id="msg-style"><option value="info">✉️ رسالة</option><option value="alert">🔔 تنبيه</option><option value="welcome">👋 ترحيب</option><option value="urgent">⚠️ تحذير</option><option value="reminder">⏰ تذكير</option><option value="congrats">🎉 تهنئة</option><option value="announcement">📢 إعلان</option><option value="thanks">💐 شكر وتقدير</option></select></div>
+        <div><label>تبقى</label>
+          <input id="msg-dur" type="number" min="1" max="1440" value="5" step="1" aria-label="مدة العرض بالدقائق"><small>مدة العرض بالدقائق · الافتراضي 5 دقائق</small></div>
+      </div>
+      <div class="row">
+        <div><label>صوت التنبيه</label>
+          <select id="msg-sound"><option value="auto">🔔 يناسب نوع الرسالة</option><option value="off">🔕 بدون صوت</option></select></div>
+        <div><label>مقطع يوتيوب (اختياري)</label>
+          <input id="msg-clip" inputmode="url" placeholder="الصق رابط المقطع"><small>يشتغل في نافذة على الشاشة بعد صوت التنبيه</small></div>
+      </div>
+      <label>مستوى الصوت للرسالة: <b id="msg-vol-l">بدون تغيير</b></label>
+      <div class="row"><input id="msg-vol" type="range" min="0" max="100" step="5" value="30" disabled oninput="$('msg-vol-l').textContent=this.value+'٪'">
+        <label class="switch" style="flex:0 0 auto;margin:0"><input id="msg-vol-on" type="checkbox" onchange="$('msg-vol').disabled=!this.checked;$('msg-vol-l').textContent=this.checked?$('msg-vol').value+'٪':'بدون تغيير'"> حدد</label></div>
+      <div class="row">
+        <div><label>يبدأ من الثانية</label><input id="msg-clip-from" type="number" min="0" step="1" placeholder="من الرابط أو ٠"></div>
+        <div><label>مدة المقطع (ثانية)</label><input id="msg-clip-len" type="number" min="5" max="3600" step="5" value="120"></div>
+      </div>
+      <button class="main" onclick="sendMessage()">إرسال للشاشة</button>
+      <button class="ghost" style="width:100%;margin-top:8px" onclick="clearMessage()">مسح الرسالة</button>
+    </div>
+  </section>
+
+  <section id="s-tasks">
+    <div class="card">
+      <h2>✅ مهمة جديدة</h2>
+      <input id="task-text" maxlength="80" placeholder="مثلاً: دفع فاتورة الكهرباء">
+      <label>موعد (اختياري) · ينبّه قبلها بنص ساعة</label>
+      <input id="task-due" type="datetime-local">
+      <label>لمن</label><select id="task-who" class="who-sel"></select>
+      <div class="tv-row"><label>يظهر على</label><select id="task-tv" class="tv-sel"></select></div>
+      <button class="main" onclick="addTask()">إضافة</button>
+    </div>
+    <div class="card"><ul id="task-list"></ul>
+      <button class="ghost small danger" style="margin-top:8px" onclick="clearDone()">مسح المهام المكتملة</button></div>
+  </section>
+
+  <section id="s-reminders">
+    <div class="card">
+      <h2>💊 تذكير جديد</h2>
+      <input id="rem-text" maxlength="60" placeholder="مثلاً: دواء الضغط">
+      <label>الوقت</label>
+      <input id="rem-time" type="time" value="08:00">
+      <label>لمن</label><select id="rem-who" class="who-sel"></select>
+      <div class="tv-row"><label>يظهر على</label><select id="rem-tv" class="tv-sel"></select></div>
+      <label>الأيام</label>
+      <div class="chips" id="rem-days"></div>
+      <div class="chips" style="margin-top:8px">
+        <button type="button" onclick="pickDays([0,1,2,3,4,5,6])">كل يوم</button>
+        <button type="button" onclick="pickDays([0,1,2,3,4])">أيام الدوام</button>
+        <button type="button" onclick="pickDays([5,6])">نهاية الأسبوع</button>
+      </div>
+      <button class="main" onclick="addReminder()">إضافة</button>
+    </div>
+    <div class="card"><ul id="rem-list"></ul></div>
+  </section>
+
+  <section id="s-family">
+    <div class="card">
+      <h2>🎂 مناسبة جديدة</h2>
+      <input id="fam-name" maxlength="40" placeholder="مثلاً: ميلاد نايا، سفرة أبها">
+      <div class="row">
+        <div><label>التاريخ (بالسنة الحقيقية: سنة الميلاد أو الزواج)</label><input id="fam-date" type="date"></div>
+        <div><label>النوع</label>
+          <select id="fam-kind"><option value="🎂|1">🎂 عيد ميلاد</option><option value="💍|1">💍 ذكرى زواج</option><option value="✈️|0">✈️ سفرة</option><option value="📅|0">📅 موعد</option><option value="🎓|0">🎓 تخرج</option><option value="💒|0">💒 زواج</option><option value="👶|0">👶 مولود</option><option value="🏥|0">🏥 موعد طبي</option><option value="🏠|0">🏠 انتقال</option><option value="🎉|0">🎉 مناسبة</option></select></div>
+      </div>
+      <div class="tv-row"><label>يظهر على</label><select id="fam-tv" class="tv-sel"></select></div>
+      <button class="main" onclick="addFamily()">إضافة</button>
+    </div>
+    <div class="card"><ul id="fam-list"></ul></div>
+  </section>
+
+<section id="s-video"><div class="card"><h2>🎞️ فيديو الأذان</h2>      <p class="muted">فيديو الأذان يظهر مكان البطاقات مع الصوت، ثم تعود البطاقات عند انتهائه. MP4 حتى 64 ميجابايت، ويفضّل H.264 بصوت AAC. الفيديو محفوظ على هذا التلفزيون.</p>
+      <div class="up"><span id="ad-video-main-l">فيديو الأذان الأساسي</span><label class="ghost small">رفع فيديو<input type="file" accept="video/mp4,.mp4" onchange="upload('adhan-video-main',this.files[0])"></label><button class="x" id="ad-video-main-x" onclick="unload('adhan-video-main')">×</button></div>
+      <div class="up"><span id="ad-video-fajr-l">فيديو أذان الفجر (اختياري)</span><label class="ghost small">رفع فيديو<input type="file" accept="video/mp4,.mp4" onchange="upload('adhan-video-fajr',this.files[0])"></label><button class="x" id="ad-video-fajr-x" onclick="unload('adhan-video-fajr')">×</button></div>
+      <p class="muted">يُشغّل الملف الصوتي أدناه إذا لم يوجد فيديو أو تعذّر تشغيله. لا يُستخدم يوتيوب للأذان.</p>
+      <div class="up"><span id="ad-main-l">ملف الأذان الأساسي (من الجوال أو الكمبيوتر)</span><label class="ghost small">رفع<input type="file" accept="audio/*" onchange="upload('adhan-main', this.files[0])"></label><button class="x" onclick="unload('adhan-main')" id="ad-main-x">×</button></div>
+      <div class="up"><span id="ad-fajr-l">ملف أذان الفجر (اختياري)</span><label class="ghost small">رفع<input type="file" accept="audio/*" onchange="upload('adhan-fajr', this.files[0])"></label><button class="x" onclick="unload('adhan-fajr')" id="ad-fajr-x">×</button></div>
+</div></section>
+  <section id="s-screen">
+    <div class="card">
+      <h2>📍 المدينة</h2>
+      <p class="muted tv-row">المدينة خاصة بكل تلفزيون: هذي مدينة <b class="me-name"></b>.</p>
+      <select id="city"><option>…</option></select>
+      <button class="main" onclick="saveCity()">حفظ المدينة</button>
+    </div>
+    <div class="card">
+      <h2>⚽ الأندية اللي تتابعها</h2>
+      <ul id="teams"></ul>
+      <label>أضف نادي (بالإنجليزي، مثل Hilal أو Arsenal)</label>
+      <div class="row"><input id="team-q" enterkeyhint="search"><button class="ghost" style="flex:0 0 auto" onclick="searchTeam()">بحث</button></div>
+      <ul id="team-results"></ul>
+    </div>
+    <div class="card tv-row">
+      <h2>📺 الإعدادات لـ</h2>
+      <select id="disp-tv" onchange="render()"></select>
+      <p class="muted" id="disp-tv-note">الإعدادات العامة تنطبق على كل التلفزيونات. اختر تلفزيوناً لتعطيه إعدادات خاصة فيه.</p>
+      <button class="ghost small" id="disp-tv-reset" hidden onclick="resetTvDisplay()">رجّع هذا التلفزيون للإعدادات العامة</button>
+    </div>
+    <div class="card">
+      <h2>🗂️ البطاقات جنب الساعة</h2>
+      <div id="cards"></div>
+      <div class="row">
+        <div><label>مدة كل بطاقة</label>
+          <select id="card-sec"><option value="15">١٥ ثانية</option><option value="20">٢٠ ثانية</option><option value="30">٣٠ ثانية</option><option value="45">٤٥ ثانية</option><option value="60">دقيقة</option></select></div>
+        <div><label>تغيير صورة الخلفية</label>
+          <select id="photo-min"><option value="15">كل ربع ساعة</option><option value="30">كل نص ساعة</option><option value="60">كل ساعة</option><option value="120">كل ساعتين</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📺 نافذة قناة القرآن</h2>
+      <div class="row">
+        <div><label>الحجم</label><select id="q-size"><option value="s">صغيرة</option><option value="m">متوسطة</option><option value="l">كبيرة</option></select></div>
+        <div><label>المكان</label><select id="q-pos"><option value="tc">فوق بالوسط</option><option value="tr">فوق يمين</option><option value="tl">فوق يسار</option><option value="bc">تحت بالوسط</option><option value="br">تحت يمين</option><option value="bl">تحت يسار</option></select></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🕌 صوت الأذان</h2>
+      <p class="muted">أذان المسجد الحرام وقت دخول كل صلاة (والشاشة شغالة).</p>
+      <div class="row">
+        <div><label>الصلوات</label><select id="adhan-mode"><option value="full">الأذان كامل</option><option value="takbir">أول تكبيرتين</option><option value="off">بدون صوت</option></select></div>
+        <div><label>الفجر</label><select id="adhan-fajr-mode"><option value="full">الأذان كامل</option><option value="takbir">أول تكبيرتين</option><option value="off">بدون صوت</option></select></div>
+      </div>
+      <label>مستوى صوت الأذان (من ١٠٠)، ويرجع صوت التلفزيون كما كان بعده</label><input id="adhan-volume" type="number" min="0" max="100" step="1" inputmode="numeric">
+      <p class="muted">رفع الفيديو والملف الصوتي متاح في تبويب «فيديو الأذان».</p>
+      <div class="switch"><span>بث الحرم المكي تلقائياً وقت صلاة الجمعة والتراويح (متوقف إلا إذا شغّلته)</span><input id="auto-quran" type="checkbox"></div>
+      <div class="switch"><span>تفتح الشاشة أول ما يشتغل التلفزيون</span><input id="start-power" type="checkbox"></div>
+      <div class="switch"><span>صوت تنبيه مباريات فريقك (قبلها بساعة، وصافرة البداية)</span><input id="match-sound" type="checkbox"></div>
+      <label>صوت الصافرة</label><select id="whistle"><option value="2">صافرة حقيقية</option><option value="1">صافرة ناعمة</option></select>
+      <div class="switch"><span>تنبيه صغير وقت المهام والتذكيرات</span><input id="task-sound" type="checkbox"></div>
+      <div class="switch"><span>وقت الأذان وأنتم تشاهدون تطبيقاً: تنبيه فوقه ويخفض صوته، ويرجع بعد الأذان</span><input id="adhan-apps" type="checkbox"></div>
+      <label>الوضع الخفيف (بدون حركات): للتلفزيون الضعيف</label><select id="low-ram"><option value="auto">تلقائي حسب ذاكرة التلفزيون</option><option value="on">يعمل دائماً</option><option value="off">متوقف</option></select>
+<p class="muted">حدد إجازتي جهة الصرف: إذا وقع موعد الراتب داخلهما، يُنقل لأقرب يوم عمل قبل الإجازة أو بعدها (عند التعادل يُقدّم). الموعد الاستثنائي المعلن أدناه له الأولوية.</p><div class="row"><div><label>بداية إجازة الفطر</label><input type="date" id="salary-fitr-from"></div><div><label>نهاية إجازة الفطر</label><input type="date" id="salary-fitr-to"></div></div><div class="row"><div><label>بداية إجازة الأضحى</label><input type="date" id="salary-adha-from"></div><div><label>نهاية إجازة الأضحى</label><input type="date" id="salary-adha-to"></div></div><label>موعد صرف الراتب الاستثنائي حسب الإعلان (اختياري)</label><input type="date" id="salary-date"><p class="muted">الافتراضي يوم 27 ميلادي، الجمعة يُقدّم للخميس والسبت يؤخّر للأحد. أدخل الموعد المعلن عند تغييره في الأعياد.</p>
+      <button class="main" onclick="saveDisplay()">حفظ إعدادات الشاشة</button>
+    </div>
+    <div class="card">
+      <h2>📥 استيراد من تلفزيون ثاني</h2>
+      <p class="muted">بعد تثبيت التطبيق من جديد: يسحب هذا التلفزيون كل البيانات من تلفزيون ثاني في البيت (المهام والتذكيرات والمناسبات والشاشات والنجوم والمسلسلات والإعدادات والمدينة والفرق). وإذا كان الثاني محدّث بعد، ينربطون للمزامنة.</p>
+      <button class="ghost" onclick="findTvs()">🔍 ابحث عن التلفزيونات</button>
+      <div class="chips" id="imp-found"></div>
+      <div class="row">
+        <div><label>عنوان التلفزيون الثاني</label><input id="imp-host" inputmode="decimal" placeholder="192.168.1.20"></div>
+        <div><label>رمزه السري</label><input id="imp-pin" inputmode="numeric" placeholder="الرمز اللي في إعداداته"></div>
+      </div>
+      <div class="row">
+        <div><label>اسم هذا التلفزيون</label><input id="imp-me" maxlength="30" placeholder="المجلس"></div>
+        <div><label>اسم التلفزيون الثاني</label><input id="imp-other" maxlength="30" placeholder="Haier"></div>
+      </div>
+      <button class="main" onclick="importTv()">استورد البيانات</button>
+      <p id="imp-status" class="muted"></p>
+    </div>
+    <div class="card">
+      <h2>📺 اسم التلفزيون</h2>
+      <p class="muted">الاسم اللي يظهر في القوائم وفي «يظهر على». ينحفظ للتلفزيون المختار أعلى الصفحة.</p>
+      <div class="row"><input id="tv-name" maxlength="30" placeholder="مثلاً: الصالة"><button class="ghost" style="flex:0 0 auto" onclick="saveTvName()">حفظ الاسم</button></div>
+    </div>
+    <div class="card">
+      <h2>💾 نسخة احتياطية</h2>
+      <p class="muted">ملف فيه المناسبات والمهام والتذكيرات والشاشات وإعداداتها. ترجّعه إذا تغيّر تلفزيون أو انحذف التطبيق، فيرجع كل شيء للتلفزيونات كلها.</p>
+      <div class="row"><button class="ghost" onclick="exportBackup()">تنزيل نسخة احتياطية</button>
+        <label class="ghost" style="text-align:center;cursor:pointer">استرجاع من ملف<input type="file" accept="application/json,.json" style="display:none" onchange="importBackup(this.files[0]); this.value=''"></label></div>
+    </div>
+    <div class="card">
+      <h2>⬇️ تحديث التطبيق</h2>
+      <p class="muted">ينزّل التلفزيون آخر نسخة بنفسه، وبعدها اضغط «تثبيت» على الشاشة بالريموت.</p>
+      <p id="app-update" class="muted"></p>
+      <button class="ghost" onclick="appUpdate(false)">تحقق</button>
+      <button class="main" onclick="appUpdate(true)">حدّث الآن</button>
+    </div>
+  </section>
+
+  <section id="s-sleep">
+    <div class="card">
+      <h2>🛏️ وقت النوم</h2>
+      <p class="muted">حدد وقت النوم لكل يوم. قبلها بساعة يظهر عد تنازلي على الشاشة، وقبلها بـ٣ ساعات تظهر بطاقة «وقت النوم».</p>
+      <div id="bt-days"></div>
+      <div class="row" style="margin-top:6px"><input id="bt-all" type="time" value="22:00"><button class="ghost" style="flex:0 0 auto" onclick="btAll()">نفس الوقت لكل الأيام</button></div>
+      <div class="switch"><span>تفعيل وقت النوم</span><input id="bt-on" type="checkbox" checked></div>
+      <button class="main" onclick="saveBedtime()">حفظ وقت النوم</button>
+    </div>
+    <div class="card">
+      <h2>🌙 وضع النوم</h2>
+      <p class="muted">الساعة والتاريخ بس، بإضاءة خفيفة.</p>
+      <div class="row">
+        <div><label>يبدأ</label><input id="sleep-from" type="time" value="00:00"></div>
+        <div><label>ينتهي</label><input id="sleep-to" type="time" value=""></div>
+      </div>
+      <p class="muted">إذا تركت «ينتهي» فاضي، ينتهي وقت الفجر.</p>
+      <div class="switch"><span>إيقاف وضع النوم</span><input id="sleep-off" type="checkbox"></div>
+      <button class="main" onclick="saveSleep()">حفظ</button>
+    </div>
+  </section>
+  <section id="s-game">
+    <div class="card">
+      <h2>🎮 وقت اللعب</h2>
+      <div class="gclock" id="g-clock">—</div>
+      <p class="muted" id="g-note"></p>
+      <div class="grid3">
+        <button onclick="startGame(30)">٣٠ دقيقة</button><button onclick="startGame(60)">ساعة</button><button onclick="startGame(90)">ساعة ونص</button>
+        <button onclick="startGame(120)">ساعتين</button><button onclick="addGame(15)">+١٥ دقيقة</button><button onclick="stopGame()">إيقاف</button>
+      </div>
+      <label>أو لين الساعة</label>
+      <div class="row"><input id="g-until" type="time"><button class="ghost" style="flex:0 0 auto" onclick="gameUntil()">ابدأ</button></div>
+      <div class="switch" style="margin-top:10px"><span>لما ينتهي الوقت وهو على البلايستيشن يرجع التلفزيون للشاشة الرئيسية</span><input id="g-home" type="checkbox" checked></div>
+      <p class="muted">يظهر عد تنازلي صغير في زاوية الشاشة فوق البلايستيشن، ويصير برتقالي آخر ٥ دقائق. لما ينتهي الوقت ما يغطي شي الشاشة إذا كنتم على قناة أو تطبيق ثاني؛ «انتهى وقت اللعب» تظهر بس على البلايستيشن، ولو أحد اختاره بعدها نفس اليوم، لين تعطونه وقت جديد. التعرف على البلايستيشن يكون أدق إذا «الريموت من الجوال» شغّال على التلفزيون.</p>
+      <div id="g-perm" class="muted" style="display:none;border:1px solid #f06a5a;border-radius:10px;padding:10px;margin-top:8px">
+        ⚠️ هذا التلفزيون ما عنده إذن «العرض فوق التطبيقات»، فالعد ما يظهر فوق البلايستيشن (تظهر تنبيهات قصيرة بداله).
+        <button class="ghost" style="width:100%;margin-top:8px" onclick="api('/api/openoverlay', {}).then(() => toast('افتح الإذن على التلفزيون وفعّله')).catch(() => {})">افتح الإذن على التلفزيون</button></div>
+      <p class="muted">وقت اللعب خاص بالتلفزيون المختار فوق (اللي عليه البلايستيشن).</p>
+    </div>
+    <div class="card">
+      <h2>🔒 قفل البلايستيشن</h2>
+      <p class="muted" id="g-used"></p>
+      <p class="muted">إذا تفعّل: ما يفتح البلايستيشن إلا وقت لعب تبدأه من هنا. أي محاولة ثانية ترجع التلفزيون للرئيسية ويوصلك طلب هنا.</p>
+      <div class="switch"><span>قفل البلايستيشن بدون موافقة</span><input id="g-lock" type="checkbox"></div>
+      <label>مدخل البلايستيشن</label>
+      <select id="g-port"><option>HDMI 1</option><option>HDMI 2</option><option>HDMI 3</option><option selected>HDMI 4</option></select>
+      <button class="main" onclick="saveLock()">حفظ</button>
+    </div>
+    <div class="card" id="g-rules">
+      <h2>🗓️ ساعات اللعب المسموحة</h2>
+      <p class="muted">داخل هالأوقات يفتح البلايستيشن بدون طلب، وبرّاها يتقفل. اترك اليوم فاضي إذا ما فيه لعب.</p>
+      <div class="switch"><span>تفعيل الجدول</span><input id="g-sch-on" type="checkbox"></div>
+      <div id="g-sch"></div>
+      <label>الحد اليومي</label>
+      <select id="g-max"><option value="0">بدون حد</option><option value="30">نص ساعة</option><option value="60">ساعة</option><option value="90">ساعة ونص</option><option value="120">ساعتين</option><option value="180">٣ ساعات</option></select>
+      <button class="main" onclick="saveRules()">حفظ القواعد</button>
+    </div>
+  </section>
+
+  <section id="s-wird">
+    <div class="card">
+      <h2>📖 الورد اليومي والختمة</h2>
+      <div class="big" id="w-now">—</div>
+      <div class="wbar"><i id="w-bar" style="width:0"></i></div>
+      <p class="muted" id="w-note"></p>
+      <button class="main" onclick="wirdDone()">قرأت ورد اليوم ✔</button>
+      <button class="ghost" style="width:100%;margin-top:8px" onclick="wirdUndo()">تراجع</button>
+    </div>
+    <div class="card">
+      <h2>⚙️ الإعداد</h2>
+      <div class="row">
+        <div><label>صفحات كل يوم</label><select id="w-per"><option value="1">صفحة (ختمة بالسنة تقريباً)</option><option value="2">صفحتين</option><option value="4">٤ صفحات (جزء كل ٥ أيام)</option><option value="10">١٠ صفحات (ختمة بشهرين)</option><option value="20">٢٠ صفحة (ختمة بالشهر)</option></select></div>
+        <div><label>الصفحة الحالية</label><input id="w-page" type="number" min="1" max="604" inputmode="numeric"></div>
+      </div>
+      <div class="switch"><span>بطاقة الورد على الشاشة</span><input id="w-on" type="checkbox" checked></div>
+      <button class="main" onclick="wirdSave()">حفظ</button>
+      <button class="ghost small danger" style="margin-top:8px" onclick="wirdNew()">ختمة جديدة من البداية</button>
+    </div>
+  </section>
+
+  <section id="s-screens">
+    <div class="card">
+      <h2>👥 الشاشات</h2>
+      <p class="muted">شاشة العائلة دايم موجودة. أضف شاشة لكل شخص: تعرض مهامه وتذكيراته والبطاقات اللي تختارها له. الأسهم يمين ويسار في الريموت تنقل بين الشاشات.</p>
+      <label>التبديل التلقائي بين الشاشات</label>
+      <select id="scr-rotate"><option value="0">بدون تبديل</option><option value="2">كل دقيقتين</option><option value="5">كل ٥ دقائق</option><option value="10">كل ١٠ دقائق</option><option value="15">كل ربع ساعة</option><option value="30">كل نص ساعة</option></select>
+      <div id="scr-list"></div>
+    </div>
+    <div class="card">
+      <h2>➕ شخص جديد</h2>
+      <div class="row"><input id="scr-name" maxlength="20" placeholder="الاسم"><select id="scr-icon" style="flex:0 0 80px"><option>👨</option><option>👩</option><option>👦</option><option>👧</option><option>🧒</option><option>👶</option><option>🧕</option><option>👴</option><option>👵</option></select></div>
+      <div class="switch"><span>طفل (له نجوم)</span><input id="scr-kid" type="checkbox"></div>
+      <button class="main" onclick="addScreen()">إضافة</button>
+    </div>
+  </section>
+
+  <section id="s-report">
+    <div class="card"><h2>📊 تقرير آخر ٧ أيام</h2><div id="report"></div></div>
+  </section>
+
+  <section id="s-alarm">
+    <div class="card">
+      <h2>⏰ المنبه الصباحي</h2>
+      <p class="muted">في الوقت المحدد يشتغل التلفزيون وتبدأ أذكار الصباح بصوت هادئ.</p>
+      <div class="switch"><span>تشغيل المنبه</span><input id="al-on" type="checkbox"></div>
+      <label>الوقت</label><input id="al-time" type="time" value="06:30">
+      <label>الأيام</label><div class="chips" id="al-days"></div>
+      <label>الصوت</label>
+      <select id="al-video"><option value="OIWahnI8rSI">أذكار الصباح · مشاري العفاسي</option><option value="fD4uDIoCn3M">أذكار الصباح · أحمد النفيس</option><option value="custom">رابط يوتيوب من عندي</option></select>
+      <input id="al-link" placeholder="الصق رابط يوتيوب" style="margin-top:8px" hidden>
+      <label>مستوى الصوت: <b id="al-vol-l"></b>٪</label><input id="al-vol" type="range" min="10" max="100" step="5" value="30" oninput="$('al-vol-l').textContent=this.value">
+      <button class="main" onclick="saveAlarm()">حفظ المنبه</button>
+      <p class="muted">إذا كان التلفزيون مطفي من الفيش ما يقدر يشتغل. من الريموت (وضع الاستعداد) يشتغل بإذن الله.</p>
+    </div>
+  </section>
+
+  <section id="s-series">
+    <div class="card">
+      <h2>🎬 مسلسلاتي وأفلامي</h2>
+      <p class="muted">تظهر على الشاشة ببوستراتها: الحلقة القادمة وموعدها، وإذا نزلت حلقة أو فيلم جديد يطلع تنبيه.</p>
+      <ul id="series-list"></ul>
+      <label>ابحث بالعربي أو بالإنجليزي: مسلسل خليجي، تركي، كوري، أنمي، أو فيلم</label>
+      <div class="row"><input id="series-q" enterkeyhint="search"><button class="ghost" style="flex:0 0 auto" onclick="searchSeries()">بحث</button></div>
+      <ul id="series-results"></ul>
+    </div>
+    <div class="card">
+      <h2>🔑 مفتاح TMDB</h2>
+      <p class="muted" id="tmdb-state"></p>
+      <input id="tmdb-token" type="password" autocomplete="off" placeholder="الصق API Read Access Token أو API Key">
+      <button class="main" onclick="saveTmdb()">حفظ المفتاح</button>
+      <p class="muted">من themoviedb.org ← Settings ← API. يتحفظ على التلفزيونات بس.</p>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TABS = [['home','🏠 الرئيسية'],['remote','🕹️ الريموت'],['video','🎞️ فيديو الأذان'],['screens','👥 الشاشات'],['message','💬 رسالة'],['tasks','✅ مهامي'],['reminders','💊 تذكيرات'],['family','🎂 مناسبات'],['wird','📖 الورد'],['game','🎮 اللعب'],['series','🎬 مسلسلاتي'],['alarm','⏰ المنبه'],['report','📊 التقرير'],['sleep','🌙 النوم'],['screen','🖥️ الشاشة'],['tests','🧪 الاختبارات']];
+const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const PRESETS = ['العشاء جاهز 🍽️','الغداء جاهز','حياكم الله 🌹','وقت النوم 🌙','لا تنسون أغراضكم'];
+const CARDS = [['adhkar','أذكار الصباح والمساء'],['verse','آية اليوم'],['hadith','حديث اليوم'],['wisdom','مختارات'],['summary','ملخص اليوم (الصباح)'],['stars','النجوم (للأطفال)'],['family','مناسبة اليوم (مع الصورة)'],['wird','الورد اليومي'],['tasks','مهامي وتذكيراتي'],['bedtime','وقت النوم'],['series','مسلسلاتي'],['weather','الطقس'],['matches','مباريات فرقك']];
+// the PIN is sent once; the TV answers with a session key (30 days), kept on this phone instead of the PIN
+const DEVICE=new URLSearchParams(location.search).get('device')||'local';
+let KEY = localStorage.getItem('tvkey') || '', STATE = {}, PREFS = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const t12 = hm => { const [h, m] = String(hm).split(':').map(Number); return (h % 12 || 12) + ':' + String(m).padStart(2,'0') + (h < 12 ? ' ص' : ' م'); };
+
+async function findTvs(){
+  $('imp-status').textContent = 'جارٍ البحث في شبكة البيت… (حتى ٢٥ ثانية)'; $('imp-found').innerHTML = '';
+  try{
+    const tvs = (await (await fetch('/api/import', {headers: {'X-Device': 'local', 'X-Key': KEY}})).json()).tvs || [];   // this TV searches, never relayed
+    $('imp-found').innerHTML = tvs.map(t => `<button class="chip" onclick="$('imp-host').value='${esc(t.host)}'">📺 ${esc(t.host)}</button>`).join('');
+    $('imp-status').textContent = tvs.length ? 'اختر التلفزيون الثاني، واكتب رمزه السري' : 'ما لقيت تلفزيون ثاني. تأكد إنه شغّال على نفس الواي فاي، أو اكتب عنوانه';
+    if(tvs.length === 1) $('imp-host').value = tvs[0].host;
+  }catch(e){ $('imp-status').textContent = 'تعذر البحث'; }
+}
+const IMPORT_NAMES = {tasks:'المهام', reminders:'التذكيرات', family:'المناسبات', sleep:'ساعات النوم', display:'إعدادات الشاشة', series:'المسلسلات',
+  bedtime:'وقت النوم', wird:'الورد', screens:'الشاشات والنجوم', alarm:'المنبه', tmdb:'حساب الأفلام', prefs:'المدينة والفرق'};
+async function importTv(){
+  const host = $('imp-host').value.trim(), pin = $('imp-pin').value.trim();
+  if(!host || !pin) return toast('اكتب العنوان والرمز السري', true);
+  if(!confirm('تستبدل بيانات هذا التلفزيون ببيانات التلفزيون الثاني؟')) return;
+  $('imp-status').textContent = 'جارٍ الاستيراد…';
+  try{
+    const r = await fetch('/api/import', {method:'POST', headers:{'X-Device': 'local', 'X-Key': KEY, 'Content-Type':'application/json'},
+      body: JSON.stringify({host, pin, myName: $('imp-me').value, otherName: $('imp-other').value})});
+    const j = await r.json();
+    if(!r.ok) throw new Error(j.error || 'تعذر الاستيراد');
+    $('imp-status').textContent = 'تم ✔ استوردت: ' + (j.took || []).map(k => IMPORT_NAMES[k] || k).join('، ')
+      + (j.paired ? ' · وانربط التلفزيونين للمزامنة' : ' · الربط للمزامنة بعد ما تحدّث التلفزيون الثاني وتستورد منه هذا');
+    STATE = await api('/api/state'); render();
+  }catch(e){ $('imp-status').textContent = '✖ ' + e.message; }
+}
+async function appUpdate(now){
+  $('app-update').textContent = 'جارٍ التحقق…';
+  try{
+    $('app-update').textContent = (await api('/api/appupdate', now ? {} : undefined)).status;
+    // follow the download on the TV: «جارٍ تنزيل التحديث · ٤٥٪», until it is done
+    if(now){ clearInterval(appUpdate.t); appUpdate.t = setInterval(async () => {
+      try{ const st = (await api('/api/appupdate')).status; $('app-update').textContent = st; if(!/^جارٍ/.test(st)) clearInterval(appUpdate.t); }
+      catch(e){ clearInterval(appUpdate.t); }
+    }, 1500); }
+  }
+  catch(e){ $('app-update').textContent = 'تعذر الوصول للتلفزيون'; }
+}
+// the screen reads the test within 10 s (it asks this TV for the settings that often)
+async function runTest(what){
+  $('test-status').textContent = what === 'stop' ? 'يتوقف على الشاشات خلال ١٠ ثوانٍ…' : 'أُرسلت، تظهر على الشاشات خلال ١٠ ثوانٍ…';
+  try{ await api('/api/test', {what}); }
+  catch(e){ $('test-status').textContent = 'تعذر الوصول للتلفزيون'; }
+}
+function toast(t, err){ const e = $('toast'); e.textContent = t; e.className = 'toast' + (err ? ' err' : ''); e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 2200); }
+async function api(path, body){
+  const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'X-Device': DEVICE, 'X-Key': KEY, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status === 401){ expired(); throw new Error('pin'); }
+  if(!r.ok){if(r.status===503)toast('الشاشة المختارة غير متصلة، تأكد أنها مشغلة',true);throw new Error('http ' + r.status);}
+  return r.json();
+}
+async function login(){
+  const pin = $('pin').value.trim();
+  try{
+    const r = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pin})});
+    if(r.status === 429){ const j = await r.json(); return toast(`محاولات كثيرة، حاول بعد ${j.minutes} دقيقة`, true); }
+    if(!r.ok) return toast('الرمز غير صحيح', true);
+    KEY = (await r.json()).key; localStorage.setItem('tvkey', KEY); $('pin').value = '';
+    await start();
+  }catch(e){ toast('تعذر الاتصال بالتلفزيون', true); }
+}
+$('pin').addEventListener('keydown', e => { if(e.key === 'Enter') login(); });
+function logout(){ if(KEY) fetch('/api/logout', {method: 'POST', headers: {'X-Key': KEY}}).catch(() => {}); expired(); }
+function expired(){ localStorage.removeItem('tvkey'); localStorage.removeItem('tvpin'); KEY = ''; $('app').hidden = true; $('pinbox').hidden = false; }
+async function save(section, value, quiet){
+  try{ await api('/api/save', {section, value}); STATE[section] = value; render(); if(!quiet) toast('تم الحفظ'); }
+  catch(e){ if(e.message !== 'pin') toast('تعذر الحفظ، تأكد من الاتصال', true); }
+}
+
+async function start(){
+  const devicesResponse=await fetch('/api/devices',{headers:{'X-Key':KEY}});
+  if(devicesResponse.status===401){expired();return;}
+  const devices=await devicesResponse.json(); $('device-select').innerHTML=devices.map(d=>`<option value="${esc(d.id)}" ${d.id===DEVICE?'selected':''}>${esc(d.name)}</option>`).join('');
+  STATE = await api('/api/state');
+  $('pinbox').hidden = true; $('app').hidden = false;
+  renderTabs();
+  $('tabs').onclick = e => { const k = e.target.dataset.k; if(k) openTab(k); };
+  openTab(location.hash.slice(1)||localStorage.getItem('tvtab') || 'home');
+  $('rem-days').innerHTML = DAYS.map((d, i) => `<label><input type="checkbox" value="${i}" checked>${d}</label>`).join('');
+  $('presets').innerHTML = PRESETS.map(p => `<button type="button">${esc(p)}</button>`).join('');
+  $('presets').onclick = e => { if(e.target.tagName === 'BUTTON') $('msg-text').value = e.target.textContent; };
+  render();
+  loadPrefs();
+  setInterval(async () => { if(document.hidden) return; try{ STATE = await api('/api/state'); render(); }catch(e){} }, 20000);
+}
+// the menu in the household's order, the same on every phone (kept on the TVs: section «menu»; tabs added later go at the end)
+function tabsInOrder(){
+  const o = Array.isArray(STATE && STATE.menu) ? STATE.menu : [];
+  const known = o.map(k => TABS.find(t => t[0] === k)).filter(Boolean);
+  return known.concat(TABS.filter(t => !known.includes(t)));
+}
+function renderTabs(){
+  const list = tabsInOrder(), cur = localStorage.getItem('tvtab') || 'home';
+  renderTabs.last = JSON.stringify(STATE.menu || []);
+  $('tabs').innerHTML = list.map(([k, t]) => `<button data-k="${k}"${k === cur ? ' class="on"' : ''}>${t}</button>`).join('');
+  $('tab-order').innerHTML = list.map(([k, t], i) => `<li><span class="t">${t}</span>`
+    + `<button class="ghost" aria-label="فوق" onclick="moveTab(${i},-1)"${i ? '' : ' disabled'}>▲</button>`
+    + `<button class="ghost" aria-label="تحت" onclick="moveTab(${i},1)"${i < list.length - 1 ? '' : ' disabled'}>▼</button></li>`).join('');
+}
+function moveTab(i, d){
+  const list = tabsInOrder().map(t => t[0]), j = i + d;
+  if(j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  STATE.menu = list; renderTabs(); save('menu', list, true);
+}
+function resetTabOrder(){ STATE.menu = []; renderTabs(); save('menu', [], true); toast('رجع الترتيب الأصلي'); }
+// a sample message on every screen (and over the apps), gone by itself in 30 seconds
+function testMessage(){
+  save('message', {text: 'هذه رسالة تجريبية من لوحة التحكم', sender: 'الاختبارات', style: 'alert', sound: 'auto', until: Date.now() + 30000, at: Date.now()});
+  $('test-status').textContent = 'أُرسلت، تظهر على الشاشات خلال ثوانٍ…';
+}
+function openTab(k){
+  if(!TABS.some(t => t[0] === k)) k = 'home';
+  localStorage.setItem('tvtab', k);
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 's-' + k));
+  if(k === 'remote') remoteStatus(true);
+}
+
+// ---------- the remote: each press is sent in order (a quick run of arrows lands as pressed) ----------
+let REMOTE_Q = Promise.resolve(), REMOTE_APPS = false;
+const REMOTE_WHY = {off: 'شغّل «YorTvNew: التحكم من الجوال» في إعدادات التلفزيون أول', field: 'ما فيه خانة كتابة مفتوحة على التلفزيون، افتح البحث وجرّب',
+  youtube: 'يوتيوب ما هو موجود على هذا التلفزيون', app: 'تعذر فتح التطبيق', text: 'اكتب شي أول', fail: 'ما ضبط، جرّب مرة ثانية'};
+function remote(o){
+  REMOTE_Q = REMOTE_Q.then(async () => {
+    try{
+      const r = await api('/api/remote', o);
+      $('rm-off').hidden = r.on !== false;
+      if(!r.ok && REMOTE_WHY[r.why]) toast(REMOTE_WHY[r.why], true);
+      else if(r.ok && o.do !== 'key') toast(o.do === 'settings' ? 'انفتحت الإعدادات على التلفزيون' : 'تم');
+    }catch(e){ if(e.message !== 'pin') toast('تعذر الوصول للتلفزيون', true); }
+  });
+}
+function remoteKey(k){ if(navigator.vibrate) navigator.vibrate(12); remote({do: 'key', key: k}); }
+function remoteType(how){ const t = $('rm-text').value.trim(); if(!t) return toast(REMOTE_WHY.text, true); remote({do: how, text: t}); }
+async function remoteStatus(apps){
+  try{
+    const r = await api('/api/remote');
+    $('rm-off').hidden = !!r.on;
+    if(apps || !REMOTE_APPS){
+      REMOTE_APPS = true;
+      $('rm-apps').innerHTML = (r.apps || []).map(a => `<button type="button" data-pkg="${esc(a.pkg)}">${esc(a.name)}</button>`).join('') || '<span class="muted">ما لقيت تطبيقات</span>';
+    }
+  }catch(e){}
+}
+// a held arrow repeats, as on the remote
+(() => {
+  let hold = null;
+  const stop = () => { clearTimeout(hold); clearInterval(hold); hold = null; };
+  const press = e => {
+    const b = e.target.closest('button[data-k]'); if(!b) return;
+    e.preventDefault(); stop(); remoteKey(b.dataset.k);
+    if(['up', 'down', 'left', 'right', 'volup', 'voldown'].includes(b.dataset.k))
+      hold = setTimeout(() => { hold = setInterval(() => remoteKey(b.dataset.k), 180); }, 450);
+  };
+  ['rm-pad', 'rm-keys'].forEach(id => { const el = $(id); el.addEventListener('pointerdown', press); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => el.addEventListener(t, stop)); });
+  $('rm-apps').onclick = e => { const b = e.target.closest('button[data-pkg]'); if(b) remote({do: 'open', pkg: b.dataset.pkg}); };
+  $('rm-text').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); remoteType('type'); } });
+  // an iPad's keyboard: its arrows, Enter and Esc on the remote tab
+  document.addEventListener('keydown', e => {
+    if(!$('s-remote').classList.contains('on') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    const k = {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Escape: 'back'}[e.key];
+    if(k){ e.preventDefault(); remoteKey(k); }
+  });
+  setInterval(() => { if(!document.hidden && $('s-remote').classList.contains('on')) remoteStatus(false); }, 6000);
+})();
+
+function render(){
+  if(JSON.stringify(STATE.menu || []) !== renderTabs.last) renderTabs();   // another phone changed the order
+  { const gp = document.getElementById('g-perm'); if(gp) gp.style.display = STATE.overlay === false ? 'block' : 'none'; }
+  $('quran-state').innerHTML = STATE.quran ? '<span class="on-air">● البث شغّال</span>' : '<span class="off-air">○ البث متوقف</span>';
+  const m = STATE.message, live = m && m.text && (!m.until || m.until > Date.now());
+  $('home-msg').innerHTML = '<h2>💬 الرسالة</h2>' + (live
+    ? `<p>«${esc(m.text)}»<br><span class="muted">${m.until ? 'تختفي ' + new Date(m.until).toLocaleTimeString('ar-SA-u-nu-latn', {hour:'numeric', minute:'2-digit'}) : 'لين تمسحها'}</span></p><button class="ghost small" onclick="clearMessage()">مسح</button>`
+    : '<p class="muted">ما فيه رسالة على الشاشة.</p><button class="ghost small" onclick="openTab(\'message\')">إرسال رسالة</button>');
+  const wd = new Date().getDay(), rems = (STATE.reminders || []).map((r, i) => ({r, i})).filter(x => (x.r.days || []).includes(wd)).sort((a, b) => String(a.r.time).localeCompare(String(b.r.time)));
+  $('home-rem').innerHTML = rems.length ? rems.map(({r, i}) => `<li class="${r.doneOn === today() ? 'done' : ''}"><span class="t">${esc(r.text)}<small>${t12(r.time)}</small></span>
+      <button class="ghost small" onclick="doneToday(${i})">${r.doneOn === today() ? 'تراجع' : 'تم ✔'}</button></li>`).join('') : '<li class="muted">ما فيه تذكيرات اليوم</li>';
+  const open = (STATE.tasks || []).map((t, i) => ({t, i})).filter(x => !x.t.done);
+  $('home-tasks').innerHTML = open.length ? open.slice(0, 5).map(({t, i}) => `<li><input type="checkbox" style="width:auto" onchange="toggleTask(${i})"><span class="t">${esc(t.text)}${t.due ? `<small>${esc(t.due.replace('T', ' '))}</small>` : ''}</span></li>`).join('') : '<li class="muted">ما فيه مهام مفتوحة 👌</li>';
+  const fam = nextFamily();
+  $('home-fam').textContent = fam ? `${fam.icon || ''} ${fam.name} · ${fam.days === 0 ? 'اليوم 🎉' : 'بعد ' + fam.days + ' يوم'}` : 'ما فيه مناسبات';
+  const tasks = STATE.tasks || [];
+  $('task-list').innerHTML = tasks.length ? tasks.map((t, i) => `<li class="${t.done ? 'done' : ''}">
+      <input type="checkbox" style="width:auto" ${t.done ? 'checked' : ''} onchange="toggleTask(${i})">
+      <span class="t">${esc(t.text)}${t.due ? `<small>${esc(t.due.replace('T', ' '))}</small>` : ''}${tvTag(t)}</span>
+      <button class="x" onclick="delItem('tasks', ${i})" aria-label="حذف">×</button></li>`).join('') : '<li class="muted">ما فيه مهام</li>';
+  const all = STATE.reminders || [];
+  $('rem-list').innerHTML = all.length ? all.map((r, i) => `<li><span class="t">${esc(r.text)}<small>${t12(r.time)} · ${r.days.length === 7 ? 'كل يوم' : r.days.map(d => DAYS[d]).join('، ')}${tvTag(r)}</small></span>
+      <button class="x" onclick="delItem('reminders', ${i})" aria-label="حذف">×</button></li>`).join('') : '<li class="muted">ما فيه تذكيرات</li>';
+  const famAll = STATE.family || [];
+  $('fam-list').innerHTML = famAll.length ? famAll.map((f, i) => { const ph = f.id && hasFile('fam-' + f.id);
+      return `<li><span class="t">${esc(f.icon || '')} ${esc(f.name)}<small>${esc(f.date)} · ${f.yearly ? 'كل سنة' : 'مرة وحدة'}${ph ? ' · 📷 فيه صورة' : ''}${tvTag(f)}</small></span>
+      <label class="ghost small">📷<input type="file" accept="image/*" style="display:none" onchange="famPhoto(${i}, this.files[0])"></label>
+      ${ph ? `<button class="ghost small" onclick="unload('fam-${esc(f.id)}')">بدون صورة</button>` : ''}
+      <button class="x" onclick="delItem('family', ${i})" aria-label="حذف">×</button></li>`; }).join('') : '<li class="muted">ما فيه مناسبات</li>';
+  const sl = STATE.sleep || {};
+  $('sleep-from').value = sl.from || '00:00'; $('sleep-to').value = sl.to || ''; $('sleep-off').checked = !!sl.off;
+  renderTvs();
+  const d = dispFor($('disp-tv').value), cards = d.cards || {}; $('salary-date').value=d.salaryDate||''; ['fitr','adha'].forEach((k,i)=>{const h=(d.salaryHolidays||[])[i]||{}; $('salary-'+k+'-from').value=h.from||''; $('salary-'+k+'-to').value=h.to||'';});
+  $('cards').innerHTML = CARDS.map(([k, t]) => `<div class="switch"><span>${t}</span><input type="checkbox" data-card="${k}" ${cards[k] === false ? '' : 'checked'}></div>`).join('');
+  $('card-sec').value = String(d.cardSec || 30); $('photo-min').value = String(d.photoMin || 15);
+  $('q-size').value = d.quranSize || 's'; $('q-pos').value = d.quranPos || 'tc';
+  const am = m => ['full', 'takbir', 'off'].includes(m) ? m : null;
+  $('adhan-mode').value = d.adhanSound === false ? 'off' : am(d.adhanMode) || 'full';
+  $('adhan-volume').value = d.adhanVolume == null ? 20 : d.adhanVolume;
+  $('adhan-fajr-mode').value = d.adhanSound === false ? 'off' : am(d.adhanFajrMode) || (d.adhanFajr === false ? 'off' : am(d.adhanMode) || 'full');
+  $('auto-quran').checked = d.autoQuran === true; $('match-sound').checked = d.matchSound !== false;
+  $('whistle').value = d.whistle === '1' ? '1' : '2'; $('task-sound').checked = d.taskSound !== false;
+  renderScreens(); renderReport(); renderAlarm(); renderRules();
+  $('start-power').checked = d.startOnPower !== false;
+  $('adhan-apps').checked = d.adhanOverApps !== false; $('low-ram').value = ['on', 'off'].includes(d.lowRam) ? d.lowRam : 'auto';
+  ['main','fajr'].forEach(k=>{$('ad-video-'+k+'-l').textContent=(hasFile('adhan-video-'+k)?'✔ ':'')+(k==='main'?'فيديو الأذان الأساسي':'فيديو أذان الفجر');$('ad-video-'+k+'-x').hidden=!hasFile('adhan-video-'+k);});
+  $('ad-main-l').textContent = hasFile('adhan-main') ? '✔ ملف الأذان مرفوع' : 'الملف الصوتي الاحتياطي للأذان'; $('ad-main-x').hidden = !hasFile('adhan-main');
+  $('ad-fajr-l').textContent = hasFile('adhan-fajr') ? '✔ ملف أذان الفجر مرفوع' : 'ملف أذان الفجر (اختياري)'; $('ad-fajr-x').hidden = !hasFile('adhan-fajr');
+  const tk = (STATE.tmdb || {}).token || '';
+  $('tmdb-state').textContent = tk ? '✔ المفتاح محفوظ: البحث بالعربي والبوسترات شغّالة' : 'بدون المفتاح يكون البحث بالإنجليزي وبدون مسلسلات عربية.';
+  const g0 = STATE.guest || {};
+  $('guest-state').textContent = g0.on ? '● وضع الضيوف شغّال' : '';
+  if(document.activeElement !== $('guest-text')) $('guest-text').value = g0.text || '';
+  const opts = '<option value="">الكل (العائلة)</option>' + screensList().map(x => `<option value="${esc(x.id)}">${esc(x.icon || '')} ${esc(x.name)}</option>`).join('');
+  document.querySelectorAll('.who-sel').forEach(el => { const v = el.value; el.innerHTML = opts; el.value = v; });
+  const bt = STATE.bedtime || {}, times = bt.times || [];
+  if(!$('bt-days').dataset.done){
+    $('bt-days').innerHTML = DAYS.map((n, i) => `<div class="bt-row"><span>${n}</span><input type="time" data-bt="${i}"></div>`).join('');
+    $('bt-days').dataset.done = 1;
+  }
+  document.querySelectorAll('[data-bt]').forEach(x => { if(document.activeElement !== x) x.value = times[+x.dataset.bt] || ''; });
+  $('bt-on').checked = bt.on !== false;
+  const ser = STATE.series || [];
+  $('series-list').innerHTML = ser.length ? ser.map((x, i) => `<li class="show">${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}<span class="t">${esc(x.name)}<small>${esc(x.net || '')} ${esc(x.year || '')}</small></span>
+      <button class="x" onclick="delItem('series', ${i})" aria-label="حذف">×</button></li>`).join('') : '<li class="muted">ما فيه مسلسلات</li>';
+  renderGame();
+  const w = wirdNow(), pages = Math.min(604, w.page) - 1, left = Math.max(0, 605 - w.page), days = Math.ceil(left / w.per);
+  $('w-now').textContent = w.page > 604 ? 'ختمت القرآن 🤲' : (w.lastDone === today() ? '✔ تم ورد اليوم · ' : '') + 'صفحة ' + w.page + (w.per > 1 ? '–' + Math.min(604, w.page + w.per - 1) : '');
+  $('w-bar').style.width = Math.round(pages / 604 * 100) + '%';
+  $('w-note').textContent = `الختمة ${Math.round(pages / 604 * 100)}٪ · باقي ${left} صفحة · تختم بعد ${days} يوم تقريباً`;
+  if(document.activeElement !== $('w-page')) $('w-page').value = Math.min(604, w.page);
+  $('w-per').value = String(w.per); $('w-on').checked = w.on;
+  const g = STATE.game || {};
+  $('g-lock').checked = !!g.lock; $('g-port').value = g.port || 'HDMI 4';
+  const asked = STATE.gameAsk && Date.now() - STATE.gameAsk < 30*60000 && !(g.until > Date.now());
+  $('home-ask').hidden = !asked;
+  if(asked) $('home-ask').innerHTML = `<h2>🎮 طلب لعب</h2><p>أحد حاول يفتح البلايستيشن الساعة ${new Date(STATE.gameAsk).toLocaleTimeString('ar-SA-u-nu-latn', {hour:'numeric', minute:'2-digit'})}.</p>
+    <div class="grid3"><button onclick="startGame(30)">موافقة ٣٠ د</button><button onclick="startGame(60)">موافقة ساعة</button><button onclick="openTab('game')">المزيد</button></div>`;
+}
+// game time: the countdown here follows the TV's
+function renderGame(){
+  const g = STATE.game || {}, left = (g.until || 0) - Date.now();
+  if(left > 0){
+    const t = Math.ceil(left / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
+    $('g-clock').className = 'gclock'; $('g-clock').textContent = (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+    $('g-note').textContent = 'ينتهي ' + new Date(g.until).toLocaleTimeString('ar-SA-u-nu-latn', {hour:'numeric', minute:'2-digit'});
+  }else{ $('g-clock').className = 'gclock off'; $('g-clock').textContent = 'ما فيه وقت لعب شغّال'; $('g-note').textContent = ''; }
+  if(g.home !== undefined && document.activeElement !== $('g-home')) $('g-home').checked = g.home !== false;
+}
+setInterval(() => { if(!$('app').hidden) renderGame(); }, 1000);
+// game time keeps the lock settings; the lock keeps the game time
+const gameBase = () => { const g = STATE.game || {}; return {lock: !!g.lock, port: g.port || 'HDMI 4', home: g.home !== false, schedule: g.schedule, dailyMax: g.dailyMax || 0}; };
+const gameHist = () => ((STATE.game || {}).history || []).filter(x => x.from > Date.now() - 30*86400000).slice(-60);
+function startGame(min){ const until = Date.now() + min*60000; save('game', Object.assign(gameBase(), {until, minutes: min, home: $('g-home').checked, at: Date.now(), history: [...gameHist(), {from: Date.now(), until}]}), true).then(() => toast('بدأ وقت اللعب: ' + min + ' دقيقة')); }
+function addGame(min){ const g = STATE.game || {}; if(!(g.until > Date.now())) return startGame(min);
+  const h = gameHist(); if(h.length) h[h.length - 1] = Object.assign({}, h[h.length - 1], {until: g.until + min*60000});
+  save('game', Object.assign({}, g, {until: g.until + min*60000, history: h}), true).then(() => toast('تمت إضافة ' + min + ' دقيقة')); }
+function stopGame(){ const h = gameHist(); if(h.length && (h[h.length - 1].until || 0) > Date.now()) h[h.length - 1] = Object.assign({}, h[h.length - 1], {to: Date.now()});
+  save('game', Object.assign(gameBase(), {until: 0, at: Date.now(), history: h}), true).then(() => toast('تم إيقاف وقت اللعب')); }
+function saveLock(){ save('game', Object.assign({}, STATE.game || {}, {lock: $('g-lock').checked, port: $('g-port').value})); }
+// the wird: N pages a day; «قرأت» moves on to the next pages
+function wirdNow(){ const w = STATE.wird || {}; return {page: Math.min(604, Math.max(1, +w.page || 1)), per: +w.perDay || 1, on: w.on !== false, lastDone: w.lastDone || '', prev: w.prev}; }
+function wirdDone(){ const w = wirdNow(); if(w.lastDone === today()) return toast('ورد اليوم مسجّل');
+  save('wird', {page: Math.min(605, w.page + w.per), perDay: w.per, on: w.on, lastDone: today(), prev: {page: w.page, lastDone: w.lastDone}, hist: [...((STATE.wird || {}).hist || []).slice(-60), today()]}, true).then(() => toast(w.page + w.per > 604 ? 'ختمت القرآن، تقبل الله 🤲' : 'تقبل الله ✔')); }
+function wirdUndo(){ const w = wirdNow(); if(!w.prev) return toast('ما فيه شي للتراجع'); save('wird', {page: w.prev.page, perDay: w.per, on: w.on, lastDone: w.prev.lastDone || '', hist: ((STATE.wird || {}).hist || []).filter(d => d !== today())}); }
+function wirdSave(){ const pg = Math.min(604, Math.max(1, +$('w-page').value || 1)); const w = wirdNow(); save('wird', Object.assign({}, STATE.wird || {}, {page: pg, perDay: +$('w-per').value, on: $('w-on').checked, lastDone: w.lastDone})); }
+function wirdNew(){ if(!confirm('تبدأ ختمة جديدة من صفحة ١؟')) return; const w = wirdNow(); save('wird', Object.assign({}, STATE.wird || {}, {page: 1, perDay: w.per, on: w.on, lastDone: ''})); }
+// ---- screens: one per person ----
+const screensList = () => ((STATE.screens || {}).list || []);
+function saveScreens(list, extra, quiet){ return save('screens', Object.assign({}, STATE.screens || {}, {list}, extra || {}), quiet); }
+const SCARDS = [['summary','ملخص اليوم'],['adhkar','الأذكار'],['verse','آية اليوم'],['hadith','حديث اليوم'],['wisdom','مختارات'],['wird','الورد'],['tasks','مهامي'],['stars','النجوم'],['bedtime','وقت النوم'],['series','مسلسلاتي'],['weather','الطقس'],['matches','المباريات']];
+function renderScreens(){
+  const l = screensList();
+  if(document.activeElement !== $('scr-rotate')) $('scr-rotate').value = String((STATE.screens || {}).rotate || 0);
+  $('scr-rotate').onchange = () => save('screens', Object.assign({}, STATE.screens || {}, {list: l, rotate: +$('scr-rotate').value}));
+  $('scr-list').innerHTML = `<div class="scr"><div class="top"><span class="ic">🏠</span><b>العائلة</b><button class="ghost small" onclick="showNow('family')">اعرض الحين</button></div></div>`
+    + l.map((x, i) => `<div class="scr"><div class="top"><span class="ic">${esc(x.icon || '👤')}</span><b>${esc(x.name)}</b>
+        <button class="ghost small" onclick="showNow('${esc(x.id)}')">اعرض الحين</button><button class="x" onclick="delScreen(${i})" aria-label="حذف">×</button></div>
+      ${x.kid ? `<div class="st"><button onclick="setStars('${esc(x.id)}', ${(+x.stars || 0) - 1})">−</button><span>⭐ ${+x.stars || 0}</span><button onclick="setStars('${esc(x.id)}', ${(+x.stars || 0) + 1})">+</button></div>` : ''}
+      <details><summary>البطاقات في شاشته</summary>${SCARDS.filter(([k]) => k !== 'stars' || x.kid).map(([k, t]) => `<div class="switch"><span>${t}</span><input type="checkbox" ${(x.cards || {})[k] === false ? '' : 'checked'} onchange="setCard(${i}, '${k}', this.checked)"></div>`).join('')}</details></div>`).join('');
+}
+function addScreen(){
+  const name = $('scr-name').value.trim(); if(!name) return toast('اكتب الاسم', true);
+  const l = screensList(); if(l.length >= 8) return toast('الحد ٨ أشخاص', true);
+  saveScreens([...l, {id: uid(), name, icon: $('scr-icon').value, kid: $('scr-kid').checked, stars: 0, cards: {}}]);
+  $('scr-name').value = ''; $('scr-kid').checked = false;
+}
+function delScreen(i){ if(!confirm('حذف شاشة ' + screensList()[i].name + '؟')) return; const l = screensList().slice(); l.splice(i, 1); saveScreens(l); }
+function setCard(i, k, on){ const l = screensList().map(x => Object.assign({}, x)); l[i].cards = Object.assign({}, l[i].cards || {}, {[k]: on}); saveScreens(l, null, true); }
+// the total, and each day's stars (the TV shows the last seven days)
+function setStars(id, n, quiet){
+  const l = screensList().map(x => {
+    if(x.id !== id) return x;
+    const delta = Math.max(0, n) - (+x.stars || 0), daily = Object.assign({}, x.daily || {});
+    daily[today()] = Math.max(0, (+daily[today()] || 0) + delta);
+    for(const d of Object.keys(daily)) if(new Date(d + 'T12:00:00').getTime() < Date.now() - 40*86400000) delete daily[d];
+    return Object.assign({}, x, {stars: Math.max(0, n), daily});
+  });
+  return saveScreens(l, null, quiet);
+}
+function showNow(id){ saveScreens(screensList(), {now: {id, at: Date.now()}}, true).then(() => toast('تظهر الحين على التلفزيون')); }
+function setGuest(on){ save('guest', {on, text: $('guest-text').value.trim()}); }
+// ---- speak: the phone's own dictation ----
+function speak(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR || !window.isSecureContext){ $('msg-text').focus(); return toast('اضغط زر المايك 🎤 في الكيبورد وتكلم'); }
+  const r = new SR(); r.lang = 'ar-SA'; r.interimResults = false;
+  r.onresult = e => { $('msg-text').value = e.results[0][0].transcript; };
+  r.onerror = () => { $('msg-text').focus(); toast('اضغط زر المايك 🎤 في الكيبورد وتكلم'); };
+  r.start(); toast('تكلم الحين…');
+}
+// ---- the week's report ----
+function renderReport(){
+  const wk = Date.now() - 7*86400000, g = STATE.game || {}, h = (g.history || []).filter(x => x.from > wk);
+  const gameMin = h.reduce((a, x) => a + Math.max(0, Math.round((Math.min(x.to || x.until || Date.now(), Date.now()) - x.from) / 60000)), 0);
+  const w = STATE.wird || {}, wd = (w.hist || []).filter(d => new Date(d + 'T12:00:00').getTime() > wk);
+  const done = (STATE.tasks || []).filter(t => t.done && t.doneAt > wk);
+  const per = {}; done.forEach(t => { const n = (screensList().find(x => x.id === t.who) || {name: 'العائلة'}).name; per[n] = (per[n] || 0) + 1; });
+  const row = (k, v) => `<div class="rep"><span>${k}</span><b>${v}</b></div>`;
+  $('report').innerHTML = row('🎮 وقت البلايستيشن', gameMin >= 60 ? `${Math.floor(gameMin / 60)} ساعة و${gameMin % 60} دقيقة` : `${gameMin} دقيقة`)
+    + row('🎮 مرات اللعب', h.length)
+    + row('📖 أيام الورد', `${wd.length} من ٧`)
+    + row('✅ مهام منجزة', done.length)
+    + Object.entries(per).map(([n, c]) => row('　· ' + esc(n), c)).join('')
+    + screensList().filter(x => x.kid).map(x => row(`⭐ نجوم ${esc(x.name)}`, +x.stars || 0)).join('');
+}
+// ---- the morning alarm ----
+function renderAlarm(){
+  const a = STATE.alarm || {};
+  if(!$('al-days').dataset.done){ $('al-days').innerHTML = DAYS.map((d, i) => `<label><input type="checkbox" value="${i}">${d}</label>`).join(''); $('al-days').dataset.done = 1;
+    $('al-video').onchange = () => $('al-link').hidden = $('al-video').value !== 'custom'; }
+  if(document.activeElement && document.activeElement.closest && document.activeElement.closest('#s-alarm')) return;
+  $('al-on').checked = !!a.on; $('al-time').value = a.time || '06:30';
+  const days = a.days || [0, 1, 2, 3, 4];
+  document.querySelectorAll('#al-days input').forEach(x => x.checked = days.includes(+x.value));
+  const known = ['OIWahnI8rSI', 'fD4uDIoCn3M'];
+  $('al-video').value = !a.video || known.includes(a.video) ? (a.video || 'OIWahnI8rSI') : 'custom';
+  $('al-link').hidden = $('al-video').value !== 'custom'; if($('al-video').value === 'custom') $('al-link').value = 'https://youtu.be/' + a.video;
+  $('al-vol').value = a.volume || 30; $('al-vol-l').textContent = a.volume || 30;
+}
+function saveAlarm(){
+  let video = $('al-video').value;
+  if(video === 'custom'){ const m = /(?:v=|youtu\.be\/|live\/|embed\/)([A-Za-z0-9_-]{11})/.exec($('al-link').value); if(!m) return toast('الرابط غير صحيح', true); video = m[1]; }
+  const days = [...document.querySelectorAll('#al-days input:checked')].map(x => +x.value);
+  save('alarm', {on: $('al-on').checked, time: $('al-time').value || '06:30', days, video, volume: +$('al-vol').value});
+}
+function saveTmdb(){ const t = $('tmdb-token').value.trim(); if(t.length < 32) return toast('المفتاح قصير، تأكد إنك نسخته كامل', true); save('tmdb', {token: t}); $('tmdb-token').value = ''; }
+// ---- files sent to the TV: the adhan, birthday photos ----
+async function upload(name, file){
+  if(!file) return;
+  const video=name.startsWith('adhan-video-');
+  if(video && !/\.mp4$/i.test(file.name))return toast('اختر فيديو MP4',true);
+  if(file.size > (video?64e6:12e6)) return toast(video?'الفيديو أكبر من 64 ميجابايت':'الملف أكبر من 12 ميجابايت',true);
+  toast('جاري الرفع…');
+  try{
+    const r = await fetch('/api/upload?name=' + name, {method: 'POST', headers: {'X-Device': DEVICE, 'X-Key': KEY, 'Content-Type': video ? 'video/mp4' : file.type || 'audio/mpeg'}, body: file});
+    if(r.status === 401) return expired();
+    if(!r.ok) return toast('نوع الملف غير مقبول', true);
+    STATE = await api('/api/state'); render(); toast('تم الرفع ✔');
+  }catch(e){ toast('تعذر الرفع', true); }
+}
+async function unload(name){
+  if(!confirm('حذف الملف؟')) return;
+  try{ await fetch('/api/upload?name=' + name + '&del=1', {method: 'POST', headers: {'X-Device': DEVICE,'X-Key': KEY}}); STATE = await api('/api/state'); render(); }catch(e){}
+}
+const hasFile = n => (STATE.files || {})[n] && STATE.files[n].size > 0;
+// a photo for a family occasion: made smaller on the phone first (720 px, JPEG)
+async function famPhoto(i, file){
+  if(!file) return;
+  const fam = (STATE.family || []).slice();
+  if(!fam[i].id){ fam[i] = Object.assign({}, fam[i], {id: uid()}); await save('family', fam, true); }
+  const img = await createImageBitmap(file), k = Math.min(1, 720 / Math.max(img.width, img.height));
+  const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85));
+  upload('fam-' + fam[i].id, new File([blob], 'p.jpg', {type: 'image/jpeg'}));
+}
+// ---- PlayStation rules: until a clock time, allowed hours per day, a daily limit ----
+function gameUntil(){
+  const v = $('g-until').value; if(!v) return toast('اختر الساعة', true);
+  const [h, m] = v.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
+  if(d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+  startGame(Math.round((d.getTime() - Date.now()) / 60000));
+}
+function renderRules(){
+  const g = STATE.game || {}, sch = g.schedule || {}, days = sch.days || [];
+  if(!$('g-sch').dataset.done){
+    $('g-sch').innerHTML = DAYS.map((n, i) => `<div class="sch"><span>${n}</span><input type="time" data-sf="${i}"><span style="flex:0 0 auto">إلى</span><input type="time" data-st="${i}"></div>`).join('');
+    $('g-sch').dataset.done = 1;
+  }
+  if(document.activeElement && document.activeElement.closest && document.activeElement.closest('#g-rules')) return;
+  document.querySelectorAll('[data-sf]').forEach(x => x.value = (days[+x.dataset.sf] || {}).from || '');
+  document.querySelectorAll('[data-st]').forEach(x => x.value = (days[+x.dataset.st] || {}).to || '');
+  $('g-sch-on').checked = !!sch.on; $('g-max').value = String(g.dailyMax || 0);
+  const u = String(STATE.gameUsed || ''), used = u.startsWith(today() + ':') ? Math.round(+u.split(':')[1] / 60) : 0;
+  $('g-used').textContent = `اليوم: ${used} دقيقة على البلايستيشن`;
+}
+function saveRules(){
+  const days = DAYS.map((_, i) => { const f = document.querySelector(`[data-sf="${i}"]`).value, t = document.querySelector(`[data-st="${i}"]`).value; return f && t ? {from: f, to: t} : null; });
+  save('game', Object.assign({}, STATE.game || {}, {schedule: {on: $('g-sch-on').checked, days}, dailyMax: +$('g-max').value}));
+}
+function btAll(){ document.querySelectorAll('[data-bt]').forEach(x => x.value = $('bt-all').value); }
+function saveBedtime(){ const times = [...document.querySelectorAll('[data-bt]')].sort((a, b) => a.dataset.bt - b.dataset.bt).map(x => x.value || ''); save('bedtime', {on: $('bt-on').checked, times}); }
+async function searchSeries(){
+  const q = $('series-q').value.trim(); if(q.length < 2) return;
+  $('series-results').innerHTML = '<li class="muted">جاري البحث…</li>';
+  try{
+    const r = await api('/api/shows?q=' + encodeURIComponent(q));
+    const LANG = {ar: 'عربي', tr: 'تركي', ko: 'كوري', ja: 'ياباني', en: 'إنجليزي', es: 'إسباني', hi: 'هندي', fr: 'فرنسي'};
+    $('series-results').innerHTML = r.length ? r.map((x, i) => `<li class="show">${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}<span class="t">${esc(x.name)}${x.type ? `<span class="tag2">${x.type === 'movie' ? 'فيلم' : 'مسلسل'}</span>` : ''}<small>${x.orig && x.orig !== x.name ? esc(x.orig) + ' · ' : ''}${esc(x.net || LANG[x.lang] || x.lang || '')} · ${esc(x.year)}${x.status === 'Ended' ? ' · انتهى' : ''}</small></span>
+        <button class="ghost small" data-i="${i}">إضافة</button></li>`).join('') : '<li class="muted">ما لقيت شي، جرّب اسم ثاني</li>';
+    $('series-results').onclick = e => { const i = e.target.dataset.i; if(i == null) return; addSeries(r[+i]); };
+  }catch(e){ if(e.message !== 'pin') $('series-results').innerHTML = '<li class="muted">تعذر البحث</li>'; }
+}
+$('series-q').addEventListener('keydown', e => { if(e.key === 'Enter') searchSeries(); });
+function addSeries(x){
+  const list = STATE.series || [], k = s => (s.src || 'tvm') + s.id;
+  if(list.some(s => k(s) === k(x))) return toast('موجود في قائمتك');
+  if(list.length >= 12) return toast('الحد ١٢', true);
+  save('series', [...list, {src: x.src || '', type: x.type || 'tv', id: x.id, name: x.name, net: x.net || '', year: x.year, img: x.img}]);
+  $('series-results').innerHTML = ''; $('series-q').value = '';
+}
+function nextFamily(){
+  const t0 = new Date(today() + 'T00:00:00').getTime();
+  return (STATE.family || []).map(f => {
+    const [y, m, d] = String(f.date).split('-').map(Number); let t = new Date(y, m-1, d).getTime();
+    if(f.yearly){ const ty = new Date().getFullYear(); t = new Date(ty, m-1, d).getTime(); if(t < t0) t = new Date(ty + 1, m-1, d).getTime(); }
+    return t < t0 ? null : Object.assign({}, f, {days: Math.round((t - t0) / 86400000)});
+  }).filter(Boolean).sort((a, b) => a.days - b.days)[0];
+}
+
+async function setQuran(on){
+  try{ await api('/api/quran', {on}); STATE.quran = on; render(); toast(on ? 'تم تشغيل البث' : 'تم إيقاف البث'); }
+  catch(e){ if(e.message !== 'pin') toast('تعذر الاتصال بالتلفزيون', true); }
+}
+function sendMessage(){
+  const text = $('msg-text').value.trim(); if(!text) return toast('اكتب الرسالة', true);
+  const mins = +$('msg-dur').value;
+  if(!Number.isInteger(mins)||mins<1||mins>1440)return toast('أدخل مدة من دقيقة إلى 1440 دقيقة',true);
+  const link = $('msg-clip').value.trim(), clip = link ? youtubeClip(link) : null;
+  if(link && !clip) return toast('رابط يوتيوب غير صحيح', true);
+  if(clip){
+    const from = $('msg-clip-from').value;
+    if(from !== '') clip.start = Math.max(0, Math.round(+from || 0));
+    clip.end = clip.start + Math.max(5, Math.min(3600, Math.round(+$('msg-clip-len').value || 120)));
+  }
+  save('message', {text, sender:$('msg-sender').value.trim() || 'النظام', style: $('msg-style').value, sound: $('msg-sound').value,
+    ...($('msg-vol-on').checked ? {volume: +$('msg-vol').value} : {}),
+    ...(clip ? {clip} : {}), until: Date.now() + mins*60000, at: Date.now()});
+}
+// youtu.be/ID, youtube.com/watch?v=ID, /shorts/ID, /live/ID or /embed/ID, with its t= start (90, 1m30s)
+function youtubeClip(link){
+  let u; try{ u = new URL(/^https?:/i.test(link) ? link : 'https://' + link); }catch(e){ return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  let id = host === 'youtu.be' ? u.pathname.slice(1) : host === 'youtube.com' ? (u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/?#]+)/) || [])[1]) : null;
+  if(!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+  const t = u.searchParams.get('t') || u.searchParams.get('start') || '', m = String(t).match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+  const start = m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+  return {id, start};
+}
+function clearMessage(){ save('message', {text: '', until: 0, at: Date.now()}); }
+function addTask(){
+  const text = $('task-text').value.trim(); if(!text) return toast('اكتب المهمة', true);
+  save('tasks', [...(STATE.tasks || []), {id: uid(), text, due: $('task-due').value || '', done: false, who: $('task-who').value || '', ...tvOf('task-tv')}]);
+  $('task-text').value = ''; $('task-due').value = '';
+}
+function toggleTask(i){
+  const t = (STATE.tasks || []).slice(), done = !t[i].done;
+  t[i] = Object.assign({}, t[i], {done, doneAt: done ? Date.now() : 0});
+  save('tasks', t, true);
+  const sc = screensList().find(x => x.id === t[i].who);
+  if(sc && sc.kid) setStars(sc.id, (+sc.stars || 0) + (done ? 1 : -1), true);
+}
+function clearDone(){ save('tasks', (STATE.tasks || []).filter(t => !t.done)); }
+function delItem(section, i){ if(!confirm('حذف؟')) return; const a = (STATE[section] || []).slice(); a.splice(i, 1); save(section, a); }
+function pickDays(list){ document.querySelectorAll('#rem-days input').forEach(x => x.checked = list.includes(+x.value)); }
+function addReminder(){
+  const text = $('rem-text').value.trim(); if(!text) return toast('اكتب التذكير', true);
+  const days = [...document.querySelectorAll('#rem-days input:checked')].map(x => +x.value);
+  if(!days.length) return toast('اختر يوماً واحداً على الأقل', true);
+  save('reminders', [...(STATE.reminders || []), {id: uid(), text, time: $('rem-time').value || '08:00', days, who: $('rem-who').value || '', ...tvOf('rem-tv')}]);
+  $('rem-text').value = '';
+}
+function doneToday(i){
+  const a = (STATE.reminders || []).slice();
+  a[i] = Object.assign({}, a[i], {doneOn: a[i].doneOn === today() ? '' : today()});
+  save('reminders', a, true);
+}
+function addFamily(){
+  const name = $('fam-name').value.trim(), date = $('fam-date').value;
+  if(!name || !date) return toast('اكتب المناسبة وتاريخها', true);
+  const [icon, yearly] = $('fam-kind').value.split('|');
+  save('family', [...(STATE.family || []), {id: uid(), name, date, icon, yearly: yearly === '1', ...tvOf('fam-tv')}]);
+  $('fam-name').value = '';
+}
+function saveSleep(){ save('sleep', {from: $('sleep-from').value || '00:00', to: $('sleep-to').value || '', off: $('sleep-off').checked}); }
+function saveDisplay(){
+  const cards = {}; document.querySelectorAll('[data-card]').forEach(x => cards[x.dataset.card] = x.checked);
+  const base = STATE.display || {}, tv = $('disp-tv').value;
+  const put = v => save('display', tv ? {...base, perTv: {...(base.perTv || {}), [tv]: v}} : {...base, ...v});
+  put({salaryDate:$('salary-date').value, salaryHolidays:['fitr','adha'].map(k=>({from:$('salary-'+k+'-from').value,to:$('salary-'+k+'-to').value})), cards, cardSec: +$('card-sec').value, photoMin: +$('photo-min').value, quranSize: $('q-size').value, quranPos: $('q-pos').value,
+    adhanMode: $('adhan-mode').value, adhanFajrMode: $('adhan-fajr-mode').value, adhanVolume: $('adhan-volume').value === '' ? 20 : Math.max(0, Math.min(100, Math.round(+$('adhan-volume').value || 0))), autoQuran: $('auto-quran').checked, matchSound: $('match-sound').checked,
+    whistle: $('whistle').value, taskSound: $('task-sound').checked, startOnPower: $('start-power').checked,
+    adhanOverApps: $('adhan-apps').checked, lowRam: $('low-ram').value});
+}
+async function saveTvName(){
+  const name = $('tv-name').value.trim(); if(!name) return toast('اكتب اسم التلفزيون', true);
+  try{ await api('/api/tvname', {name}); toast('تم حفظ الاسم'); STATE = await api('/api/state'); render(); }
+  catch(e){ if(e.message !== 'pin') toast('تعذر الحفظ، تأكد من الاتصال', true); }
+}
+// what a backup holds: the household's data and its settings (not the passing message or game time)
+const BACKUP = ['tasks', 'reminders', 'family', 'sleep', 'display', 'series', 'bedtime', 'wird', 'screens', 'alarm', 'tmdb'];
+function exportBackup(){
+  const data = {app: 'YorTvNew', at: new Date().toISOString(), sections: {}};
+  BACKUP.forEach(k => { if(STATE[k] != null) data.sections[k] = STATE[k]; });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], {type: 'application/json'}));
+  a.download = 'yortvnew-backup-' + today() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('تم تنزيل النسخة');
+}
+async function importBackup(file){
+  if(!file) return;
+  let data; try{ data = JSON.parse(await file.text()); }catch(e){ return toast('الملف غير صالح', true); }
+  const secs = data && data.sections;
+  if(!secs || !['YorTvNew', 'YourTV V2'].includes(data.app)) return toast('هذا مو ملف نسخة احتياطية من تلفزيونك', true);
+  const keys = BACKUP.filter(k => secs[k] != null);
+  if(!keys.length || !confirm('يرجّع ' + keys.length + ' أقسام ويستبدل الموجود الحين في كل التلفزيونات. متأكد؟')) return;
+  for(const k of keys) await save(k, secs[k], true);
+  toast('تم الاسترجاع');
+}
+function resetTvDisplay(){
+  const base = STATE.display || {}, tv = $('disp-tv').value, per = {...(base.perTv || {})};
+  if(!tv || !confirm('يرجع هذا التلفزيون للإعدادات العامة؟')) return;
+  delete per[tv]; save('display', {...base, perTv: per});
+}
+// the household's TVs (once more than one shares this data): an item or the screen options can be for one of them
+const tvList = () => STATE.tvs || [];
+const tvName = id => (tvList().find(t => t.id === id) || {}).name || id;
+const tvOf = sel => $(sel).value ? {tv: $(sel).value} : {};
+const tvTag = x => x.tv ? ` <span class="tvtag">· 📺 ${esc(tvName(x.tv))}</span>` : '';
+function dispFor(tv){ const b = STATE.display || {}; return tv ? {...b, ...((b.perTv || {})[tv] || {})} : b; }
+function renderTvs(){
+  const l = tvList(), me = STATE.me || {};
+  document.body.classList.toggle('multi', l.length > 1);
+  const opts = '<option value="">📺 كل التلفزيونات</option>' + l.map(t => `<option value="${esc(t.id)}">${esc(t.name)}${t.id === me.id ? ' (هذا)' : ''}</option>`).join('');
+  document.querySelectorAll('.tv-sel').forEach(el => { const v = el.value; el.innerHTML = opts; el.value = v; });
+  const ds = $('disp-tv'), v = ds.value;
+  ds.innerHTML = '<option value="">الإعدادات العامة (كل التلفزيونات)</option>' + l.map(t => `<option value="${esc(t.id)}">${esc(t.name)} فقط${(STATE.display && STATE.display.perTv && STATE.display.perTv[t.id]) ? ' ✎' : ''}</option>`).join('');
+  ds.value = v;
+  $('disp-tv-reset').hidden = !(ds.value && STATE.display && STATE.display.perTv && STATE.display.perTv[ds.value]);
+  $('disp-tv-note').textContent = ds.value ? `تحفظ لـ«${tvName(ds.value)}» وحده، والبقية على الإعدادات العامة.` : 'الإعدادات العامة تنطبق على كل التلفزيونات. اختر تلفزيوناً لتعطيه إعدادات خاصة فيه.';
+  if(document.activeElement !== $('tv-name')) $('tv-name').value = me.name || '';
+  document.querySelectorAll('.me-name').forEach(el => el.textContent = me.name || 'هذا التلفزيون');
+}
+
+// the screensaver's own settings: city and teams
+async function loadPrefs(){
+  try{ PREFS = await api('/api/prefs'); }catch(e){ return; }
+  $('city').innerHTML = PREFS.regions.map(r => `<optgroup label="${esc(r.name)}">${r.cities.map(c => `<option${c === PREFS.city[0] ? ' selected' : ''}>${esc(c)}</option>`).join('')}</optgroup>`).join('');
+  renderTeams();
+}
+function renderTeams(){
+  const t = PREFS.teams;
+  $('teams').innerHTML = t.length ? t.map((x, i) => `<li><span class="t">${esc(x.name)}</span><span class="order">
+      <button onclick="moveTeam(${i},-1)" aria-label="فوق">↑</button><button onclick="moveTeam(${i},1)" aria-label="تحت">↓</button></span>
+      <button class="x" onclick="removeTeam(${i})" aria-label="حذف">×</button></li>`).join('') : '<li class="muted">ما فيه أندية</li>';
+}
+async function savePrefs(body, msg){
+  try{ await api('/api/prefs', body); toast(msg || 'تم الحفظ، والشاشة تتحدث'); }
+  catch(e){ if(e.message !== 'pin') toast('تعذر الحفظ', true); }
+}
+function saveCity(){ if(!PREFS) return; PREFS.city[0] = $('city').value; savePrefs({city: $('city').value}, 'تم تغيير المدينة'); }
+function moveTeam(i, d){ const t = PREFS.teams, j = i + d; if(j < 0 || j >= t.length) return; [t[i], t[j]] = [t[j], t[i]]; renderTeams(); savePrefs({teams: t}); }
+function removeTeam(i){ if(!confirm('إزالة ' + PREFS.teams[i].name + '؟')) return; PREFS.teams.splice(i, 1); renderTeams(); savePrefs({teams: PREFS.teams}); }
+async function searchTeam(){
+  const q = $('team-q').value.trim(); if(q.length < 2) return;
+  $('team-results').innerHTML = '<li class="muted">جاري البحث…</li>';
+  try{
+    const r = await api('/api/teams?q=' + encodeURIComponent(q));
+    $('team-results').innerHTML = r.length ? r.map((x, i) => `<li class="team">${x.badge ? `<img src="${esc(x.badge)}/tiny" alt="">` : ''}<span class="t">${esc(x.name)}<small>${esc(x.league)} · ${esc(x.country)}</small></span>
+        <button class="ghost small" data-i="${i}">إضافة</button></li>`).join('') : '<li class="muted">ما لقيت شي، جرّب اسم ثاني بالإنجليزي</li>';
+    $('team-results').onclick = e => { const i = e.target.dataset.i; if(i == null) return; addTeam(r[+i]); };
+  }catch(e){ if(e.message !== 'pin') $('team-results').innerHTML = '<li class="muted">تعذر البحث</li>'; }
+}
+$('team-q').addEventListener('keydown', e => { if(e.key === 'Enter') searchTeam(); });
+function addTeam(x){
+  if(!PREFS) return;
+  if(PREFS.teams.some(t => t.id === x.id)) return toast('النادي موجود');
+  if(PREFS.teams.length >= 10) return toast('الحد ١٠ أندية', true);
+  PREFS.teams.push({id: x.id, name: x.name}); renderTeams(); savePrefs({teams: PREFS.teams}, 'تمت إضافة ' + x.name);
+  $('team-results').innerHTML = ''; $('team-q').value = '';
+}
+
+if(KEY) start().catch(() => { $('pinbox').hidden=true;$('app').hidden=false;toast('تعذر الاتصال بالشاشة المختارة. اختر الشاشة الأخرى من الأعلى.',true); });
+</script>
+</body>
+</html>

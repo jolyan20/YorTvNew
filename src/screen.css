@@ -1,0 +1,243 @@
+/* «شاشة الحرم»: drawn on a 1920×1080 board. Every px here is a board pixel; src/build.py turns
+   it into vw, so the screen is the same drawing at any size and pixel density. */
+@font-face{font-family:T;font-weight:400;font-display:block;src:url("__F_REGULAR__") format("woff2")}
+@font-face{font-family:T;font-weight:500;font-display:block;src:url("__F_MEDIUM__") format("woff2")}
+@font-face{font-family:D;font-weight:700;font-display:block;src:url("__F_DISPLAY__") format("woff2")}
+/* ﷺ and ﴿﴾ only (2 KB of Noto Naskh Arabic, OFL): Thmanyah has no glyph for them */
+@font-face{font-family:M;src:url("__F_MARKS__") format("woff2")}
+
+:root{--ink:#fff;--soft:#c3d0da;--past:#9aabb9;--fill:#081a2ceb;--ln:#ffffff24;--gold:#f3c969;--teal:#4fd1c5}
+html.night{--soft:#b9c6c0;--past:#8d9c95;--fill:#0a1713e6}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#040e09;color:var(--ink);cursor:none;-webkit-user-select:none;user-select:none;
+  font:22px/32px T,system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+/* hidden until the clock, the last panels and the photo are in place, then shown at once; the delay shows it anyway
+   if the script ever fails */
+body{opacity:0;animation:show .3s 2.5s forwards}
+html.ready body{opacity:1;animation:none;transition:opacity .3s}
+@keyframes show{to{opacity:1}}
+h2{font-size:inherit;font-weight:inherit}ul{list-style:none}img,svg{display:block}
+small{font-size:18px}b{font-weight:500}
+
+.photo{position:fixed;inset:0;background:#040e09 center/cover no-repeat}
+/* each photo's own veil (photos/index.json), so the panels stay calm on it */
+.photo::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,.05)}
+.stage{position:fixed;inset:0;transition:transform 1s}
+.c{position:absolute;background:var(--fill);border-radius:18px;padding:18px 26px;overflow:hidden}
+.md .c,.rowc .c{position:relative;min-width:0}
+.l{font-size:18px;line-height:26px;color:var(--soft)}
+.m{font-weight:500}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n36{font-weight:500;white-space:nowrap}
+.n48{font:700 28px/40px D,T;white-space:nowrap}
+.hd{display:flex;align-items:center;gap:12px;font-weight:500;color:#dce5e0;white-space:nowrap;padding-bottom:12px;border-bottom:1px solid var(--ln);margin-bottom:16px}
+.hd .l{font-weight:400;line-height:32px}
+.hd>.e{margin-inline-start:auto;display:flex;align-items:center;gap:10px}
+.tl{flex:none;width:28px;height:28px;display:grid;place-items:center;color:var(--k,var(--soft))}
+.tl .ic{width:26px;height:26px}
+.ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.saw,.orn{font-family:M,T}
+.orn{color:var(--gold)}
+
+/* the clock and the day */
+.rt{right:56px;top:36px;width:456px;height:740px;padding:26px}
+.clock-face{position:relative;width:400px;height:400px;margin:0 auto}
+.clock-face img{position:absolute;inset:0;width:100%;height:100%}
+.clock-face .wnight{opacity:var(--night,0)}
+.clock-face svg{position:absolute;inset:0;width:100%;height:100%}
+.clock-face .bl{fill:#15171b}.clock-face .ml{stroke:#3b3f46;stroke-width:3}
+.clock-face.lit .bl{fill:#fff}.clock-face.lit .ml{stroke:#c9d8d0}
+.clock-face.beam{box-shadow:0 0 0 4px #f3c969,0 0 36px 4px #f3c96966}
+.clock-face.beam-adhan{box-shadow:0 0 0 4px #f3c969,0 0 60px 16px #f3c96966}
+.now{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-bottom:14px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.time{font:700 46px/44px D,T;letter-spacing:-.01em}
+.nx{text-align:left}.nx .l{color:#fff}
+.np{font:700 28px/38px D,T;color:var(--gold)}
+.dn{font:700 28px/38px D,T;margin:9px 0;padding-bottom:9px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
+.dn .l{font:400 18px/26px T}
+.dn .l b{font-weight:400}
+.ds{display:grid;grid-template-columns:32px 1fr 36px 118px;column-gap:14px;line-height:33px;align-items:center;white-space:nowrap}
+.ds>div{display:contents}
+.ds u{text-decoration:none;font-size:18px;line-height:22px;text-align:center;border:1px solid #ffffff4d;border-radius:7px;color:var(--soft)}
+.ds .y{text-align:left}
+
+/* prayers, weather, alerts */
+.md{position:absolute;left:792px;top:36px;width:592px;height:740px;display:grid;grid-template-rows:240px 206px 246px;gap:24px}
+.pr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 0;margin:-4px -10px 0;text-align:center;white-space:nowrap}
+.pr>div{border-radius:12px;padding:4px 0;font-size:18px;line-height:26px;color:var(--soft)}
+.pr b{display:block;font-size:22px;line-height:30px;color:#fff}
+.pr small{margin-inline-start:5px}
+.pr .p,.pr .p b{color:var(--past)}
+.pr .on{background:#f3c96924}
+.pr .on,.pr .on b{color:var(--gold)}
+.wx{display:grid;grid-template-columns:1fr 340px;align-items:center;white-space:nowrap}
+.wx .w0{display:flex;align-items:center;gap:12px}
+.wx .w0 .ic{width:42px;height:42px}
+.wx .days{display:grid;grid-template-columns:repeat(4,1fr);border-inline-start:1px solid var(--ln);padding-inline-start:10px;margin-inline-end:-10px;text-align:center;font-size:18px;line-height:28px;color:var(--soft)}
+.wx .days .ic{width:32px;height:32px;margin:4px auto}
+.wx .days b{color:#fff}
+.coat{display:flex;align-items:center;gap:8px;color:#9fcbe4}
+.coat .ic{width:24px;height:24px}
+.al{display:grid;gap:12px}
+.al>div{display:flex;align-items:center;gap:14px;white-space:nowrap;min-width:0}
+.al b{color:var(--k)}
+.warn .tl{color:#fff}.warn .hd{border-color:#ffffff40;color:#fff}.warn .l{color:#ffe3da}
+.warn3{background:#74231af5}.warn2{background:#7a3f10f5}.warn1{background:#5f4a0ef5}
+.warn .tx{font:700 28px/38px D,T;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.warn .tx.two{font-size:22px;line-height:32px}
+.warn .ot{margin-top:9px;padding-top:7px;border-top:1px solid #ffffff40;font-size:18px;line-height:26px}
+
+/* the turning card, and the children's stars in one line under it */
+.lt{left:56px;top:36px;width:712px;height:628px;display:flex;flex-direction:column}
+.nokids .lt{height:740px}
+.nokids .ks{display:none}
+.wbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.lt .hd{margin-bottom:0}
+.lt .hd>span:first-child{display:flex;align-items:center;gap:12px;min-width:0}
+.dots{gap:9px!important}
+.dots i{width:9px;height:9px;border-radius:50%;background:#ffffff38}
+.dots i.on{width:26px;border-radius:5px;background:#ffffffb3}
+#week-list{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.ks{left:56px;top:688px;width:712px;height:88px;display:flex;align-items:center;padding:0 26px}
+.ks .hd{border:0;margin:0;padding:0;padding-inline-end:26px;line-height:44px;border-inline-end:1px solid var(--ln)}
+.ks .kids{flex:1;display:flex;justify-content:space-between;padding-inline-start:26px;color:var(--soft);font-size:18px;white-space:nowrap}
+.ks .kids>span{display:flex;align-items:center;gap:7px}
+.ks .kids .ic,.gold{color:var(--gold)}
+.ks .kids .ic{width:20px;height:20px;margin-bottom:5px}
+.ks b{font-size:22px;color:#fff}
+.xf-in{animation:rise .7s cubic-bezier(.22,.61,.36,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.remote-focus{box-shadow:0 0 0 3px var(--gold)}
+
+/* its texts: a verse, a hadith, a saying. The size (--q) is the largest that fits the card (fitCard) */
+.week .quote,.week .src,.week .bio,.week .mh,.week .sh{text-align:center;flex:none}
+.week .quote{font:700 var(--q,44px)/1.9 D,T;text-wrap:balance}
+.week .hadith,.week .wird{font-family:T;font-weight:400;line-height:1.75}
+.week .quote .nar{color:var(--soft)}
+.week .src{margin-top:16px;color:var(--soft);font-size:18px;line-height:26px}
+.week .bio{margin-top:10px;font-size:20px;line-height:32px;color:var(--soft);text-wrap:balance}
+.week .mh,.week .sh{color:var(--gold);font-weight:500;margin-bottom:10px}
+.week .an{color:var(--gold);font-family:M,T;font-size:.8em;white-space:nowrap}
+.week .txt::before,.week .txt::after{content:"";margin:auto}
+.week .empty{margin:auto;color:var(--soft)}
+.week .big{font:700 56px/84px D,T;text-align:center}
+.week .mid{margin:auto 0;text-align:center;display:grid;justify-items:center;gap:10px}
+
+/* rows: tasks, reminders, the day's summary, lists */
+.tk{display:grid;grid-template-columns:28px 1fr auto;gap:18px;align-items:center;flex:0 1 88px;min-height:0;border-top:1px solid #ffffff14}
+.tk:first-child,.fx:first-child{border-top:0}
+.tk i{width:26px;height:26px;border-radius:50%;border:2px solid #ffffff80}
+.tk .ic{width:26px;height:26px;color:var(--k,var(--soft))}
+.tk .l{text-align:left;white-space:nowrap}
+.tk .l b{display:block;font-size:22px;color:#fff}
+.tk.ok,.tk.ok b{color:var(--past)}.tk.ok i{background:var(--past);border-color:var(--past)}
+.tk.late .l{color:#ff9d8f}.tk.go{color:var(--gold)}
+.sm{display:grid;grid-template-columns:28px 130px 1fr;gap:16px;align-items:center;flex:0 1 104px;min-height:0;border-top:1px solid #ffffff14}
+.sm:first-child{border-top:0}
+.sm .k{color:var(--soft)}
+/* the followed teams' games */
+.fx{display:grid;grid-template-columns:56px 1fr 130px 1fr 56px;column-gap:16px;align-items:center;flex:0 1 112px;min-height:0;border-top:1px solid #ffffff14;text-align:center;white-space:nowrap}
+.crest{display:grid;grid:100%/100%;place-items:center;width:56px;height:56px;color:var(--soft)}
+.crest img,.crest .ic{width:100%;height:100%;object-fit:contain}
+.fx .crest{grid-row:1/3}
+.fx .crest.a{grid-column:5}
+.fx .cp{grid-column:2/5;grid-row:1;display:flex;justify-content:center;align-items:center;gap:10px;align-self:end}
+.fx .cp i{width:4px;height:4px;border-radius:50%;background:#ffffff66}
+.fx .fx-n,.fx .n36{grid-row:2;align-self:start;margin-top:4px}
+.fx .fx-n{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.lgo{flex:none;width:26px;height:26px;object-fit:contain}
+.win{color:var(--gold)}.lose{color:var(--past)}
+.nowlive{color:var(--gold)}
+/* a child's stars of the week, bedtime, a guest's welcome, the day's own occasion */
+.wk,.bt2{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;text-align:center;font-size:18px;line-height:26px;color:var(--soft);padding-top:18px;border-top:1px solid var(--ln)}
+.wk span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:210px}
+.wk i{width:34px;border-radius:6px;background:var(--gold);margin:6px 0;min-height:3px}
+.wk b,.bt2 b{display:block;color:#fff}
+.bt2 .on,.bt2 .on b{color:var(--gold)}
+.bday{display:grid;justify-items:center;align-content:center;gap:14px;flex:1;text-align:center}
+.bday .ph{width:260px;height:260px;border-radius:50%;background:center/cover;border:4px solid var(--gold)}
+.bday .ph svg{width:100%;height:100%;padding:34px}
+.wp{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding-top:12px;border-top:1px solid var(--ln);flex:none;font-size:18px;color:var(--soft)}
+.wp .bar{height:6px;border-radius:3px;background:#ffffff1f;overflow:hidden}
+.wp .bar i{display:block;height:100%;background:var(--gold)}
+.posters{margin:auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:26px;text-align:center}
+.posters .pst{width:100%;height:290px;margin-bottom:12px}
+.posters b{display:block}
+
+/* the updates */
+.rowc{position:absolute;left:56px;top:800px;width:1808px;height:244px;display:grid;grid-template-columns:374px 350px 660px 352px;gap:24px}
+.nofam #p-fam{display:none}
+.nofam #p-occ{grid-column:1/3}
+.occ{display:grid;grid-template-columns:64px 1fr;column-gap:18px;align-items:center}
+.occ>div{min-width:0}
+.oc-ic svg,.oc-ic img{width:64px;height:64px;object-fit:contain}
+.occ .n48{color:var(--teal)}
+.occ .l span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shows{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+.show{display:grid;grid-template-columns:92px 1fr;gap:18px;align-items:center;min-width:0}
+.show+.show{border-inline-start:1px solid var(--ln);padding-inline-start:26px}
+.show>div:last-child{min-width:0}
+.show .nm{line-height:30px;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.show .l{margin:4px 0;white-space:nowrap}
+.pst{position:relative;width:92px;height:138px;border-radius:8px;overflow:hidden;display:grid;place-items:center;font:700 40px/1 D,T;color:#d9c79c;background:linear-gradient(160deg,#28594b,#10291f)}
+.pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pst .new{position:absolute;bottom:0;left:0;right:0;text-align:center;font:500 16px/26px T;color:#1b1506;background:var(--gold)}
+.none{color:var(--soft);height:138px;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;white-space:nowrap}
+.shows .none{grid-column:1/3}
+.gm{display:grid;grid-template-columns:80px 1fr 80px;align-items:center;text-align:center;white-space:nowrap;padding:4px 8px 0}
+.gm .crest{width:76px;height:76px;margin:0 auto 8px}
+.gm .m{width:130px;margin:0 -25px;overflow:hidden;text-overflow:ellipsis}
+.gm .cp{display:grid;justify-items:center;gap:2px}
+.gm .cp .l{white-space:normal;line-height:21px}
+.gm .lgo{width:36px;height:36px}
+.cr{position:absolute;right:56px;top:1050px;max-width:900px;font-size:16px;line-height:24px;padding:0 12px;border-radius:7px;background:var(--fill);color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr:empty{display:none}
+.who{right:auto;left:56px}
+
+/* the adhan, the dua, the Haram's broadcast and a kick-off take the turning card's place */
+.week>div:not(.wbody){display:none;position:absolute;inset:0;padding:18px 26px}
+.week>.on{display:grid!important}
+.week>.on~.wbody{visibility:hidden}
+.week>.on~.on{display:none!important}
+.big0{font:700 80px/112px D,T;color:var(--gold)}
+.adhan{align-content:center;justify-items:center;text-align:center}
+.adhan .iq{margin-top:26px;padding-top:20px;border-top:1px solid var(--ln);display:flex;gap:14px;align-items:baseline}
+.dua{align-content:start}
+.dua p{margin:auto;font:700 32px/66px D,T;text-align:center;text-wrap:balance}
+.dua .hd{margin-bottom:0}
+.dua{grid-template-rows:auto 1fr auto}
+.dua>.l{text-align:center}
+.week>div.pic{padding:0;grid-template-rows:400px 1fr;align-content:stretch;justify-items:stretch;text-align:right}
+.pic video,.pic .v{width:100%;height:400px;object-fit:cover;background:#000}
+.pic .v{display:grid;place-items:center;color:var(--soft)}
+.bt{display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 34px;border-top:1px solid var(--ln)}
+.bt .big{font:700 56px/84px D,T;color:var(--gold);white-space:nowrap;text-align:start}
+.bt>div:last-child{text-align:center;padding-inline-start:34px;border-inline-start:1px solid var(--ln)}
+.dot{display:inline-flex;align-items:center;gap:10px}
+.dot::before{content:"";width:12px;height:12px;border-radius:50%;background:#ff6b5c}
+.kick{align-content:center;justify-items:center;gap:26px;text-align:center}
+.kick .gm{grid-template-columns:190px 160px 190px;padding:0}
+.kick .crest{width:130px;height:130px}
+
+/* the phone's message: over the screen, in its middle */
+.msgbox{display:none;position:fixed;inset:0;background:#00000099}
+.msgbox.on{display:block}
+.ms{left:440px;top:50%;width:1040px;transform:translateY(-52%);background:#0a1e33;padding:26px 40px 30px;border-radius:24px}
+.night .ms{background:#0b1c17}
+.ms .hd{padding-bottom:14px;margin-bottom:22px;gap:14px;color:var(--k)}
+.ms .tl,.ms .tl .ic{width:32px;height:32px}
+.ms .m-tx{font:700 56px/84px D,T;text-align:center;text-wrap:balance;overflow-wrap:break-word}
+.ms.long .m-tx{font-size:40px;line-height:62px}
+.ms .ft{display:flex;justify-content:space-between;margin-top:22px;padding-top:16px;border-top:1px solid var(--ln)}
+.ms .br{height:4px;border-radius:2px;background:#ffffff1f;margin-top:16px;overflow:hidden}
+.ms .br i{display:block;height:4px;background:var(--k);transform-origin:right;transition:transform 1s linear}
+/* the broadcast's window is the app's own, above the page: the message steps to its side */
+html.qcard .ms{left:808px;width:1056px}
+
+/* the night's dimming, and the hours of sleep: a faint clock alone */
+.dimmer{position:fixed;inset:0;background:#000;opacity:0;transition:opacity 6s linear;pointer-events:none}
+.sleep .md,.sleep .lt,.sleep .ks,.sleep .rowc,.sleep .cr{display:none}
+.sleep .photo::after{opacity:.8}
+.sleep .rt{right:732px;top:170px;background:none;opacity:.55}
+/* a TV with little memory: nothing moves */
+.lowram *,.lowram *::after{animation:none!important;transition:none!important}

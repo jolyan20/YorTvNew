@@ -1,0 +1,267 @@
+// The screen in a real Chrome: node tests/page.test.mjs
+// Its household is made up (demo.mjs), its clock stands on a Thursday afternoon, and nothing reaches the network.
+import { launch, ownFiles, PAGE, wait } from './browser.mjs';
+import { clockAt, demo } from './demo.mjs';
+
+let failed = 0;
+const check = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
+const browser = await launch(), json = x => ({ body: JSON.stringify(x) });
+const AT = Date.parse('2027-01-14T16:10:00+03:00'), H = 36e5, DAY = 24 * H, SIZES = [[1920, 1080], [1280, 720], [960, 540]];
+
+async function open(hash = '', { at = AT, route = demo(at), size = [1920, 1080], seed = '' } = {}) {
+  const p = await browser.open(PAGE + '#' + hash, { width: size[0], height: size[1], route, init: clockAt(at) + seed });
+  if (!await p.until(() => document.documentElement.classList.contains('ready'), 5000)) p.errors.push('never shown');
+  return p;
+}
+// what is drawn outside its own panel, or off the screen
+const spills = () => {
+  document.getAnimations().forEach(a => { try { if (a.effect.getTiming().iterations !== Infinity) a.finish(); } catch (e) { } });
+  const out = [];
+  document.querySelectorAll('.stage > .c, .md > .c, .bottom > .c').forEach(box => {
+    const B = box.getBoundingClientRect();
+    if (getComputedStyle(box).display === 'none' || !B.width) return;
+    if (B.left < -1 || B.top < -1 || B.right > innerWidth + 1 || B.bottom > innerHeight + 1) out.push('off screen: ' + box.className);
+    box.querySelectorAll('*').forEach(e => {
+      const cs = getComputedStyle(e), R = e.getBoundingClientRect();
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0' || (e.closest('svg') && e.tagName !== 'svg') || !R.width || !R.height) return;
+      if (R.left < B.left - 1 || R.right > B.right + 1 || R.top < B.top - 1 || R.bottom > B.bottom + 1)
+        out.push((box.id || box.className) + ' › ' + (e.textContent || e.tagName).trim().slice(0, 30));
+    });
+  });
+  return out;
+};
+const loaded = () => WX && PRAYERS.length && TODAY_GAMES.length && Object.keys(SERIES).length > 3;
+
+const TESTS = {
+  // ---- three screens, with the household's data and with none at all
+  async screens() {
+    for (const size of SIZES) for (const online of [true, false]) {
+      const p = await open('city=' + encodeURIComponent('جدة') + '&lat=21.5433&lon=39.1728', { size, route: online ? demo(AT) : ownFiles });
+      if (online) await p.until(loaded, 8000);
+      await wait(700);
+      const tag = `${size.join('x')}${online ? '' : ' without the internet'}`;
+      const r = await p.evaluate(() => {
+        const t = id => document.getElementById(id).textContent, f = document.querySelector('.clock-face').getBoundingClientRect(), b = document.querySelector('.clockwrap').getBoundingClientRect();
+        return { h: t('ck-h'), m: t('ck-m'), city: t('city'), photo: document.querySelector('.photo').style.backgroundImage, indic: document.body.innerText.match(/[٠-٩۰-۹]+/g) || [],
+          round: Math.abs(f.width - f.height) < 2 && f.left >= b.left - 1 && f.right <= b.right + 1 && f.top >= b.top - 1 && f.width > .3 * innerHeight };
+      });
+      const out = await p.evaluate(spills);
+      check(`${tag}: shown, no script errors`, !p.errors.length, p.errors.join('; '));
+      check(`${tag}: 12-hour clock, the settings' city, a photo, Western digits`, r.h === '4' && r.m === '10' && r.city === 'جدة' && /photos\/spa-/.test(r.photo) && !r.indic.length, JSON.stringify(r));
+      check(`${tag}: the watch, whole with its frame, inside its panel`, r.round);
+      check(`${tag}: everything inside its panel`, !out.length, out.slice(0, 5).join(' | '));
+      await p.close();
+    }
+  },
+
+  // ---- the turning card: each one, at each size, drawn inside its panel
+  async cards() {
+    for (const size of SIZES) {
+      const p = await open('teams=136013&panel=verse', { size });
+      await p.until(loaded, 8000);
+      const r = await p.evaluate(async spillsText => {
+        const spills = eval(spillsText), seen = {}, bad = [], fix = (id, h, a, hrs, hs, as, st) => ({ idEvent: id, idLeague: '4668', strLeague: 'Saudi Pro League', strHomeTeam: h, strAwayTeam: a, idHomeTeam: '136013', idAwayTeam: '9',
+          strTimestamp: new Date(Date.now() + hrs * 36e5).toISOString(), intHomeScore: hs, intAwayScore: as, strStatus: st });
+        TEAM_FIX = [fix('1', 'Al-Hilal', 'Al-Nassr', -20, 2, 1, 'FT'), fix('2', 'Al-Ittihad', 'Al-Hilal', 50), fix('3', 'Al-Hilal', 'Al-Ahli', 120), fix('4', 'Al-Hilal', 'Al-Fateh', 190), fix('5', 'Al-Shabab', 'Al-Hilal', 260)];
+        WEEK_POOL = [1, 2, 3, 4, 5, 6, 7].map(i => ({ name: 'مسلسل طويل الاسم جدًا في هذا الأسبوع ' + i, date: '2027-01-1' + (3 + i % 6), ep: 'الموسم 2، الحلقة ' + i, rating: 7.4 }));
+        CTRL.family = [...CTRL.family, { id: 'z', name: 'ميلاد عبدالرحمن بن عبدالعزيز', date: '2019-01-14', yearly: true }]; FAM_CACHE.key = ''; tickFamily();
+        const draw = name => {
+          renderPanel(); const t = document.getElementById('week-hd').textContent.trim(), n = document.querySelectorAll('#week-list li').length;
+          seen[t] = n; if (!t || !n) bad.push(name + ': empty'); spills().filter(x => x.startsWith('c lt')).forEach(x => bad.push(t + ' ' + x));
+        };
+        for (const panel of ['prayers', 'forecast', 'shows']) { CONFIG.panel = panel; CARD_TURN = 0; draw(panel); }
+        CONFIG.panel = 'verse'; window.summaryTime = () => true; window.kahfTime = () => true;
+        for (CARD_TURN = 0; CARD_TURN < cardSlides().length; CARD_TURN++) draw('card ' + CARD_TURN);
+        const s = bedtimeSlide(); setHTML(document.getElementById('week-list'), s.rows.join('')); spills().forEach(x => bad.push('bedtime ' + x));
+        return { seen, bad };
+      }, `(${spills})`);
+      const want = ['سورة الكهف', 'مواقيت', 'الطقس', 'هذا الأسبوع', 'مباريات فرقك', 'الورد', 'آية اليوم', 'حديث اليوم', 'أذكار', 'مهام', 'نجوم', 'مسلسلاتي', 'مناسبة اليوم'];
+      const missing = want.filter(w => !Object.keys(r.seen).some(t => t.includes(w)));
+      check(`${size.join('x')}: ${Object.keys(r.seen).length} different cards, none missing`, !missing.length, missing.join('، ') + ' in ' + Object.keys(r.seen).join('، '));
+      check(`${size.join('x')}: every card inside its panel`, !r.bad.length && !p.errors.length, r.bad.slice(0, 5).join(' | ') + p.errors.join('; '));
+      await p.close();
+    }
+  },
+
+  // ---- every verse and hadith fits
+  async verses() {
+    for (const size of SIZES) {
+      const p = await open('panel=verse', { size });
+      const r = await p.evaluate(() => {
+        const ul = document.getElementById('week-list'), bad = [];
+        let least = 99;
+        for (const s of [...VERSES.keys()].map(verseOfDay).concat([...HADITH.keys()].map(hadithOfDay))) {
+          ul.className = 'txt'; ul.innerHTML = s.rows.join(''); fitCard(ul);
+          const C = document.querySelector('.week').getBoundingClientRect(), last = ul.lastElementChild.getBoundingClientRect(), q = ul.querySelector('.quote').getBoundingClientRect();
+          least = Math.min(least, parseFloat(getComputedStyle(ul.querySelector('.quote')).fontSize) / innerWidth * 1920);
+          if (last.bottom > C.bottom - 2 || q.top < C.top || q.left < C.left || q.right > C.right) bad.push(ul.textContent.slice(0, 40));
+        }
+        return { n: VERSES.length + HADITH.length, bad, least: Math.round(least) };
+      });
+      check(`${size.join('x')}: all ${r.n} verses and hadith fit, none smaller than ${r.least}`, !r.bad.length && r.least >= 20, r.bad.length + ' spill: ' + r.bad.slice(0, 3).join(' | '));
+      await p.close();
+    }
+  },
+
+  // ---- long names everywhere, a warning, a message, the adhan's words and the dua
+  async longNames() {
+    for (const size of SIZES) {
+      const p = await open('teams=136013', { size });
+      await p.until(loaded, 8000);
+      await p.evaluate(() => {
+        const now = Date.now(), day = 864e5;
+        CTRL.screens = { list: ['عبدالرحمن', 'عبدالعزيز', 'لطيفة', 'نورة'].map((name, i) => ({ id: 'k' + i, name, kid: true, stars: 128 + i })) };
+        CTRL.family = [{ name: 'زواج خالد بن عبدالله بن عبدالرحمن', date: new Date(now + 9 * day).toISOString().slice(0, 10), kind: 'wedding' }];
+        SERIES = { tvm1: { name: 'المؤسس عثمان الموسم السادس', next: { t: now + 3 * day, code: 'م6 ح12' } }, tvm2: { name: 'Dune: Part Three', movie: true, next: { t: now + 40 * day, dateOnly: true } } };
+        CTRL.series = [{ src: 'tvm', id: '1' }, { src: 'tvm', id: '2' }];
+        TODAY_GAMES = [{ t: now - 2 * 36e5, ev: { idEvent: 'x', strHomeTeam: 'Wolverhampton Wanderers', strAwayTeam: 'Borussia Mönchengladbach', idHomeTeam: '1', idAwayTeam: '2',
+          strLeague: 'دوري أبطال آسيا للنخبة', intHomeScore: 10, intAwayScore: 11, strStatus: 'FT', strTimestamp: new Date(now - 2 * 36e5).toISOString() } }];
+        NCM = [{ lvl: 3, text: 'أمطار غزيرة مصحوبة بزخات من البرد ورياح شديدة السرعة وجريان السيول', from: 0, to: now + 4 * 36e5 }];
+        loadControl = () => { }; FAM_CACHE.key = ''; tickFamily(); renderV2(); renderMatches(); renderAlerts(); tickDates();
+      });
+      await wait(500);
+      const out = await p.evaluate(spills);
+      check(`${size.join('x')}: long names and a warning stay inside`, !out.length && !p.errors.length, out.slice(0, 5).join(' | ') + p.errors.join('; '));
+      const two = await p.evaluate(spillsText => {
+        const spills = eval(spillsText), out = [];
+        showDua('k'); if (!document.getElementById('dua').classList.contains('on')) out.push('no dua'); out.push(...spills().map(x => 'dua ' + x));
+        navigateCard(1); if (document.getElementById('dua').classList.contains('on')) out.push('the arrow did not close the dua');
+        CTRL.message = { text: 'موعد الطيارة الساعة تسع ونص، اللي يبي يروح معي للمطار يكون جاهز قبلها بساعة إن شاء الله', style: 'urgent', sender: 'أبو سلمان <b>', at: Date.now(), until: Date.now() + 6e4, sound: 'off' };
+        renderMessage(); const m = document.getElementById('msgbox'), B = m.firstElementChild.getBoundingClientRect();
+        if (!m.classList.contains('on') || !m.textContent.includes('تحذير') || !m.textContent.includes('أبو سلمان <b>')) out.push('message: ' + m.textContent);
+        if (B.left < 0 || B.right > innerWidth || B.top < 0 || B.bottom > innerHeight) out.push('message off screen');
+        CTRL.message.until = Date.now() - 1; renderMessage(); if (m.classList.contains('on')) out.push('a message past its time');
+        return out;
+      }, `(${spills})`);
+      check(`${size.join('x')}: the dua and a message, shown, inside, and gone in time`, !two.length, two.slice(0, 4).join(' | '));
+      await p.close();
+    }
+  },
+
+  // ---- addresses with the settings of older versions, and the last panels back at once
+  async links() {
+    for (const [hash, panel, shown] of [['', 'shows', true], ['week=0', 'none', false], ['panel=none', 'none', false], ['panel=bogus', 'shows', true]]) {
+      const p = await open(hash, { route: ownFiles });
+      const r = await p.evaluate(() => [CONFIG.panel, getComputedStyle(document.querySelector('.week')).display !== 'none']);
+      check(`#${hash || '(empty)'}: ${panel}, card ${shown ? 'shown' : 'hidden'}`, !p.errors.length && r[0] === panel && r[1] === shown, JSON.stringify(r) + p.errors.join('; '));
+      await p.close();
+    }
+    const p = await open('panel=shows', { route: ownFiles });
+    await p.evaluate(() => { document.getElementById('v2-forecast').innerHTML = '<div class="wx">SAVED</div>'; saveSnap(); window.__old = 1; setTimeout(() => location.reload(), 0); });
+    await p.until(() => !window.__old && document.readyState === 'complete');
+    check('the last panels are back at once on the next start', await p.evaluate(() => document.getElementById('v2-forecast').textContent.includes('SAVED')));
+    await p.close();
+  },
+
+  // ---- two TVs switched on at different times agree on the card and the message's moment
+  async together() {
+    const a = await open('panel=verse'); await wait(1500);
+    const b = await open('panel=verse', { at: AT + 1500 }), both = (f, ...x) => Promise.all([a.evaluate(f, ...x), b.evaluate(f, ...x)]);
+    const off = await a.evaluate(() => { const t = Date.now(); window.setClockOffset(5000); const d = [Date.now() - t, new Date().getTime() - t]; window.setClockOffset(0); return d; });
+    check('the household clock moves the page\'s clock', off.every(x => x >= 4990 && x < 5200), JSON.stringify(off));
+    await Promise.all([a, b].map(p => p.until(loaded, 8000)));
+    const [t0, t1] = await both(() => Date.now());
+    await a.evaluate(() => { watchRev = () => { }; });   // no word from the TV's own server about the clock
+    await b.evaluate(d => { watchRev = () => { }; window.setClockOffset(d); }, t0 - t1);
+    const cards = await both(() => { turnCard(); return [CARD_TURN, rotatingCard().title]; });
+    check('the same card on both', JSON.stringify(cards[0]) === JSON.stringify(cards[1]), JSON.stringify(cards));
+    const at = await a.evaluate(() => Date.now()) + 1500;
+    await both(at => { loadControl = () => { }; CTRL.message = { text: 'العشاء جاهز', style: 'info', at: at - 1500, showAt: at, until: at + 6e4, sound: 'off' }; renderMessage(); }, at);
+    const on = () => document.getElementById('msgbox').classList.contains('on'), early = await both(on);
+    await wait(2100);
+    const later = await both(on);
+    check('a message waits for its moment, then shows on both', !early[0] && !early[1] && later[0] && later[1], JSON.stringify([early, later]));
+    check('two TVs: no script errors', !a.errors.length && !b.errors.length, a.errors.concat(b.errors).join('; '));
+    await a.close(); await b.close();
+  },
+
+  // ---- games: the followed team's, a score kept for a day, both sources down, and the small things around them
+  async games() {
+    const p = await open('teams=136013&panel=verse', { route: ownFiles });
+    const r = await p.evaluate(() => {
+      const ev = (id, hrs, score, st) => ({ idEvent: id, strHomeTeam: 'Al-Hilal', strAwayTeam: 'Al-Nassr', idHomeTeam: '136013', idAwayTeam: '1', idLeague: '9999', strLeague: 'AFC Champions League Elite',
+        strTimestamp: new Date(Date.now() + hrs * 36e5).toISOString(), intHomeScore: score ? score[0] : null, intAwayScore: score ? score[1] : null, strStatus: st });
+      const card = () => { const d = document.createElement('div'); d.innerHTML = matchCard().join(' '); return d; }, text = () => card().textContent.replace(/\s+/g, ' '), out = {};
+      MATCHES['136013'] = ev('own', 2, null, 'NS'); TODAY_BY = {}; buildToday(); out.own = TODAY_GAMES.some(x => x.ev.idEvent === 'own');
+      TOP_LEAGUES.forEach(([id]) => TODAY_FAILED.add(id)); TODAY_GAMES = []; renderMatches(); out.failed = document.getElementById('match-row').textContent;
+      MATCHES['136013'] = ev('g1', -1.8, [2, 1], 'FT'); const d = card(); out.done = text(); out.win = (d.querySelector('.win') || {}).textContent; out.lose = (d.querySelector('.lose') || {}).textContent;
+      keepResult('136013', MATCHES['136013']); MATCHES['136013'] = ev('g2', 72, null, 'NS'); RESULTS = {}; out.next = text();
+      KEPT['136013'] = [ev('g1', -27, [2, 1], 'FT')]; out.day = text();
+      out.ep = seriesEp({ next: { code: 'م6 ح12' } }) + ' | ' + seriesEp({ movie: true });
+      out.left = [1, 2, 5, 12, 100].map(daysLeft).join(' ');
+      return out;
+    });
+    const score = t => /الهلال\D*2\D+1\D*النصر/.test(t);
+    check('a followed team\'s game today is among today\'s games, whatever its league', r.own);
+    check('sources that do not answer say so', /تعذّر الوصول إلى مصدر المباريات/.test(r.failed), r.failed);
+    check('the final score at once, the winner bright and the loser faded', score(r.done) && !/مباشر/.test(r.done) && /الهلال/.test(r.win) && /النصر/.test(r.lose), JSON.stringify(r));
+    check('the score stays when the source moves on, and goes a day later', score(r.next) && !score(r.day) && /الهلال/.test(r.day), r.next + ' || ' + r.day);
+    check('under a series: its part and episode', r.ep === 'الجزء 6، الحلقة 12 | فيلم', r.ep);
+    check('days left in good Arabic', r.left === 'يوم واحد يومان 5 أيام 12 يومًا 100 يوم', r.left);
+    check('games: no script errors', !p.errors.length, p.errors.join('; '));
+    await p.close();
+
+    const live = await open('panel=verse', { route: url => ownFiles(url) || (/site\.api\.espn\.com/.test(url) ? json({ leagues: [{}], events: url.includes('/ksa.1/') ? [{ id: '1', date: new Date(AT - 50 * 6e4).toISOString(),
+      status: { displayClock: "55'", type: { state: 'in', name: 'STATUS_SECOND_HALF' } }, competitions: [{ competitors: [{ homeAway: 'home', score: '2', team: { id: '9', displayName: 'Al Hilal', logo: 'https://a.espncdn.com/h.png' } },
+        { homeAway: 'away', score: '1', team: { id: '8', displayName: 'Al Nassr', logo: 'https://a.espncdn.com/n.png' } }] }] }] : [] }) : null) });
+    await live.until(() => TODAY_GAMES.length > 0, 15000); await wait(200);
+    const l = await live.evaluate(() => [document.querySelector('.p-match').innerText.replace(/\s+/g, ' '), document.querySelector('#match-row').innerHTML]);
+    check('today\'s games from the second source: names in Arabic, the score and the minute', /الهلال/.test(l[0]) && /النصر/.test(l[0]) && /2/.test(l[0]) && /1/.test(l[0]) && /55/.test(l[0]) && /espncdn\.com\/h\.png/.test(l[1]), l[0]);
+    await live.close();
+
+    const files = [], iso = t => new Date(t).toISOString().slice(0, 19);
+    const game = (idEvent, t, h, a, hi, ai) => ({ idEvent, idLeague: '4668', strTimestamp: iso(t), strHomeTeam: h, strAwayTeam: a, idHomeTeam: hi, idAwayTeam: ai, strStatus: 'NS' });
+    const f = await open('teams=136013&panel=verse', { route: url => {
+      if (/lookupteam\.php\?id=136013/.test(url)) return json({ teams: [{ idTeam: '136013', strTeam: 'Al-Hilal', strTeamAlternate: 'Al Hilal SFC', idLeague: '4668' }] });
+      if (!/data-fixtures\/fixtures\//.test(url)) return ownFiles(url);
+      files.push(url);
+      return json({ id: '4668', events: /\/4668\.json$/.test(url) ? [game('f1', AT + 2 * H, 'Al-Hilal', 'Al-Nassr', '136013', '136137'), game('f2', AT + 5 * DAY, 'Al-Ittihad', 'Al-Hilal', '136135', '136013'),
+        game('espn7', AT + 9 * DAY, 'Al Hilal', 'Al Diriyah', 'espn929', 'espn131746')] : [] });
+    } });
+    await f.until(() => TODAY_GAMES.length > 0 && TEAM_FIX.length > 1, 15000);
+    const t = await f.evaluate(() => [document.querySelector('.p-match').innerText, matchCard().join(' ').replace(/<[^>]+>/g, ' ')]);
+    check('with both sources down, the games come from the project\'s own files', /الهلال/.test(t[0]) && /الاتحاد/.test(t[1]) && files.length >= 8, t.join(' || ').slice(0, 300) + ' ' + files.length);
+    check('a game known by its team\'s name alone', await f.until(() => TEAM_FIX.some(ev => ev.idEvent === 'espn7'), 60000));
+    await f.close();
+  },
+
+  // ---- private: the household's names, tasks, reminders, films, message and sender never leave the TV
+  async private() {
+    const answer = demo(AT), out = [];
+    const p = await open('teams=136013&panel=verse&city=' + encodeURIComponent('الرياض') + '&lat=24.71355&lon=46.67529', { route: (url, q) => { if (!/^http:\/\/127\.0\.0\.1:8766\//.test(url)) out.push(url + ' ' + (q.postData || '')); return answer(url); } });
+    await p.until(loaded, 8000);
+    await p.evaluate(() => {
+      CTRL.message = { text: 'رسالة خاصة بالعائلة', sender: 'أبو سلمان', style: 'info', at: Date.now(), until: Date.now() + 6e4, sound: 'off' }; renderMessage();
+      for (let i = 0; i < cardSlides().length; i++) { CARD_TURN = i; renderPanel(); }
+    });
+    await wait(2500);
+    const secret = ['سلمان', 'لجين', 'فيصل', 'العُلا', 'الصيانة', 'هدية', 'مكتبة', 'الزرع', 'حقائب', 'رسالة خاصة', 'مرافئ', 'بستان', '24.71355', '46.67529'];
+    const plain = out.map(u => { try { return decodeURIComponent(u); } catch (e) { return u; } });
+    const leaks = plain.filter(u => secret.some(s => u.includes(s)));
+    check(`private: none of ${out.length} outside requests carries a name, a task, a message or the exact place`, out.length > 8 && !leaks.length, leaks.slice(0, 3).join(' | '));
+    const known = ['umqserv.kacst.gov.sa', 'api.aladhan.com', 'www.ncm.gov.sa', 'api.open-meteo.com', 'air-quality-api.open-meteo.com', 'site.api.espn.com', 'www.thesportsdb.com', 'r2.thesportsdb.com', 'www.wikidata.org',
+      'api.tvmaze.com', 'static.tvmaze.com', 'api.themoviedb.org', 'image.tmdb.org', 'raw.githubusercontent.com', 'api.alquran.cloud', 'cdn.mp3quran.net', 'a.espncdn.com'];
+    const hosts = [...new Set(out.map(u => new URL(u.split(' ')[0]).host))], odd = hosts.filter(h => !known.includes(h));
+    check('private: only the public sources in the README are asked', !odd.length, odd.join(' '));
+    await p.close();
+  },
+
+  // ---- quick: shown at once, from nothing, on a processor six times slower
+  async quick() {
+    const p = await browser.open('about:blank', { route: demo(AT), init: clockAt(AT) });
+    await p.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    const t = Date.now();
+    await p.send('Page.navigate', { url: PAGE + '#panel=verse' });
+    await p.until(() => document.documentElement.classList.contains('ready') && document.getElementById('ck-h').textContent !== '--', 15000);
+    const ms = Date.now() - t;
+    check(`quick: shown in ${ms} ms on a processor six times slower`, ms < 6000);
+    await p.close();
+  },
+};
+
+const only = process.argv.slice(2), names = Object.keys(TESTS).filter(n => !only.length || only.includes(n));
+await Promise.all(names.filter(n => n !== 'quick').map(n => TESTS[n]().catch(e => check(n, false, e.stack))));
+if (names.includes('quick')) await TESTS.quick();   // alone: the others would slow it
+await browser.close();
+console.log(failed ? `\n${failed} failed` : '\nall screen tests passed');
+process.exit(failed ? 1 : 0);

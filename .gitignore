@@ -1,0 +1,10 @@
+*.apk
+__pycache__/
+node_modules/
+android/.gradle/
+android/build/
+android/*/build/
+android/local.properties
+*.p12
+*.jks
+*.keystore
