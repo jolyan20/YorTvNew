@@ -117,6 +117,7 @@ final class ControlStore {
             }
             o.put(KEY_QURAN, quran(c));
             o.put("quranUp", QuranWindow.playing());   // on the screen now, not only turned on
+            o.put("quranBy", QuranWindow.by());        // «live»: from the broadcaster, «youtube»: the stand-in
             o.put("quranCard", quran(c) && p.contains("quranBox"));   // it covers the cards
             o.put("gameAsk", p.getLong("gameAsk", 0));   // the PlayStation was locked and someone asked
             o.put("gameUsed", p.getString("gameUsed", ""));

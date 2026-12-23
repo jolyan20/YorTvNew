@@ -180,7 +180,7 @@ final class ControlServer implements Runnable {
             if ("GET".equals(method) && "/live.m3u8".equals(path)) {   // LivePlayer: the broadcast's latest pieces
                 if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
                 String list = null;
-                try { list = LiveSource.list(); } catch (Exception ignored) { }
+                try { list = LiveSource.list(get(h, "user-agent", "")); } catch (Exception ignored) { }
                 if (list == null) reply(s, 503, "text/plain", "no broadcast", false);
                 else reply(s, 200, "application/vnd.apple.mpegurl", list, false);
                 return;

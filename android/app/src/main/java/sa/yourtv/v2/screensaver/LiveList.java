@@ -40,6 +40,12 @@ final class LiveList {
         return out.toString();
     }
 
+    /** the address of the first piece in a list from whole() */
+    static String first(String list) throws Exception {
+        for (String row : list.split("\n")) if (!row.isEmpty() && row.charAt(0) != '#') return row;
+        throw new Exception("no pieces");
+    }
+
     /** when the first piece in the list was filmed (ms), or 0 when it does not say */
     static long filmed(String list) {
         Matcher m = Pattern.compile("#EXT-X-PROGRAM-DATE-TIME:(\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d)(?:\\.(\\d{1,3})\\d*)?Z").matcher(list);

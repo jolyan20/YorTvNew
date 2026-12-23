@@ -63,17 +63,14 @@ final class LivePlayer implements TextureView.SurfaceTextureListener {
         openedAt = now();
         nextOpen = Long.MAX_VALUE;
         new Thread(() -> {
-            long at = 0;
             boolean ok = true;
-            try { at = LiveSource.open(); } catch (Exception e) { ok = false; }
-            final long first = at;
+            try { LiveSource.open(); } catch (Exception e) { ok = false; }
             final boolean found = ok;
-            view.post(() -> { if (!closed && mine == turn) { if (found) prepare(mine, first); else again(); } });
+            view.post(() -> { if (!closed && mine == turn) { if (found) prepare(mine); else again(); } });
         }, "live-open").start();
     }
 
-    private void prepare(final int mine, long first) {
-        filmed = first;
+    private void prepare(final int mine) {
         try {
             mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
@@ -88,7 +85,7 @@ final class LivePlayer implements TextureView.SurfaceTextureListener {
             });
             mp.setOnPreparedListener(p -> {
                 if (mine != turn) return;
-                LiveSource.opened();
+                filmed = LiveSource.opened();
                 long wait = filmed == 0 ? 0 : filmed + BEHIND - ClockSync.now();   // the household's moment for this piece
                 view.postDelayed(() -> { if (mine == turn) begin(); }, Math.max(0, Math.min(BEHIND, wait)));
             });

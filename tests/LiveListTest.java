@@ -24,6 +24,7 @@ final class LiveListTest {
         String list = "#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:7\n#EXT-X-PROGRAM-DATE-TIME:2026-01-02T03:04:05.916Z\n#EXTINF:4,\nl_7.ts\n#EXT-X-PROGRAM-DATE-TIME:2026-01-02T03:04:09.916Z\n#EXTINF:4,\nl_8.ts\n";
         String whole = LiveList.whole(list, base);
         same(whole.contains("\nhttps://example.org/live/l_7.ts\n") && whole.endsWith("https://example.org/live/l_8.ts\n"), true, "every piece with its whole address");
+        same(LiveList.first(whole), "https://example.org/live/l_7.ts", "the first piece, asked for before the player starts");
         same(LiveList.filmed(whole), 1767323045916L, "when the first piece was filmed");
         same(LiveList.filmed("#EXTM3U\n#EXTINF:4,\nx.ts\n"), 0, "a list that does not say when");
         boolean refused = false;

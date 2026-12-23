@@ -41,6 +41,7 @@ final class QuranWindow {
     private LivePlayer live;
     private WebView web;              // YouTube: a clip, or the channel standing in
     private boolean clip, away, ended;
+    private int standIns;   // times YouTube stood in with no good opening of the broadcaster between them
     private long tubeSince, tubeSeen, tubeTry;   // the stand-in: up since, last seen playing, the broadcaster last asked again
     private long okAt;
     private final Runnable clipOver = this::endClip;
@@ -79,6 +80,7 @@ final class QuranWindow {
         if (box == null) { openLive(); return; }
         if (live != null) {
             live.beat();
+            if (live.playing() && live.fails() == 0) standIns = 0;
             if (live.fails() >= GIVE_UP && live.fails() % GIVE_UP == 0 && !live.playing()) tryYouTube();
         } else standIn();
     }
@@ -132,6 +134,12 @@ final class QuranWindow {
     private void volume(float v) {
         if (live != null) live.volume(v);
         else if (web != null && !clip) web.evaluateJavascript("P&&P.setVolume&&P.setVolume(" + Math.round(v * 100) + ")", null);
+    }
+
+    /** where the broadcast on the screen comes from: «live», «youtube», or nothing */
+    static String by() {
+        QuranWindow q = shown;
+        return !playing() ? "" : q != null && q.live != null ? "live" : "youtube";
     }
 
     /** is the broadcast on the screen now (the phone page tells «on» from «comes back with the screen») */
@@ -274,16 +282,18 @@ final class QuranWindow {
             root.post(() -> {
                 if (id == null || ended || live != tired || live == null || live.playing()) return;
                 close();
+                standIns++;
                 tubeSince = tubeSeen = tubeTry = now();
                 openWeb(null, 0, 0, 0);
             });
         }, "live-stand-in").start();
     }
 
-    /** while YouTube stands in: the broadcaster is asked again every 5 minutes, every minute if YouTube is silent too */
+    /** while YouTube stands in: the broadcaster is asked again after 5 minutes, then 10, 20… up to an hour (it cuts YouTube
+     *  for some seconds when it answers and still cannot be played), every minute if YouTube is silent too */
     private void standIn() {
         boolean silent = now() - tubeSeen > 30_000;
-        if (now() - tubeTry < (silent ? 60_000 : 300_000)) return;
+        if (now() - tubeTry < (silent ? 60_000 : Math.min(3_600_000, 300_000L << Math.max(0, Math.min(4, standIns - 1))))) return;
         tubeTry = now();
         final WebView mine = web;
         new Thread(() -> {
