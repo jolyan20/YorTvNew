@@ -1657,8 +1657,8 @@ function whenDates(it, now){
 function fitName(el, min, two){
   if(!el || el.__fit === el.textContent) return;
   el.__fit = el.textContent; el.style.fontSize = ''; el.classList.remove('two');
-  for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth + 1 && s > min; ) el.style.fontSize = --s + 'px';
-  if(two && el.scrollWidth > el.clientWidth + 1){ el.style.fontSize = ''; el.classList.add('two'); }
+  for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && s > min; ) el.style.fontSize = --s + 'px';
+  if(two && el.scrollWidth > el.clientWidth){ el.style.fontSize = ''; el.classList.add('two'); }
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`

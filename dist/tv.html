@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZEKmnC2ZB35cCJYg9e3PAZRODoCdoJROq3zo+ZWmNa0=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XzQOMXAR+pxqwgpoBjDSZE0d2XQNbYKcgAWsDlHepEo=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -200,7 +200,7 @@ small{font-size:.9375vw}b{font-weight:500}
 .show .pst{width:4.5833vw;height:6.875vw}
 .show>div:last-child{min-width:0}
 .show>div:last-child{display:grid;grid-template-rows:2.2917vw 1.3542vw 1.4583vw 1.7708vw;align-items:center;white-space:nowrap}
-.show .nm{font-weight:500;overflow:hidden}
+.show .nm{font-weight:500;overflow:hidden;padding-left:.1562vw}
 .show .nm.two{font-size:.9375vw;line-height:1.1458vw;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .show .wd{color:#fff;font-size:.8854vw}
 .lf{color:var(--teal)}.out{color:var(--gold)}
@@ -1984,8 +1984,8 @@ function whenDates(it, now){
 function fitName(el, min, two){
   if(!el || el.__fit === el.textContent) return;
   el.__fit = el.textContent; el.style.fontSize = ''; el.classList.remove('two');
-  for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth + 1 && s > min; ) el.style.fontSize = --s + 'px';
-  if(two && el.scrollWidth > el.clientWidth + 1){ el.style.fontSize = ''; el.classList.add('two'); }
+  for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && s > min; ) el.style.fontSize = --s + 'px';
+  if(two && el.scrollWidth > el.clientWidth){ el.style.fontSize = ''; el.classList.add('two'); }
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`

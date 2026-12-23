@@ -224,7 +224,7 @@ small{font-size:18px}b{font-weight:500}
 /* a line each, at the same height in both columns: the name (a long one on two smaller lines in the same place), the part and
    the episode, the day, what is left in its own colour */
 .show>div:last-child{display:grid;grid-template-rows:44px 26px 28px 34px;align-items:center;white-space:nowrap}
-.show .nm{font-weight:500;overflow:hidden}
+.show .nm{font-weight:500;overflow:hidden;padding-left:3px}
 .show .nm.two{font-size:18px;line-height:22px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .show .wd{color:#fff;font-size:17px}
 .lf{color:var(--teal)}.out{color:var(--gold)}
