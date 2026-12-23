@@ -21,8 +21,7 @@ public class MainActivity extends Activity {
 
     private final SharedPreferences.OnSharedPreferenceChangeListener follow = (p, key) -> {
         if (quran == null) return;
-        if (ControlStore.KEY_QURAN.equals(key) || "quranAt".equals(key) || "quranBox".equals(key)) quran.changed();   // on or off, with the other TVs
-        else if ("display".equals(key)) quran.place();   // maybe a new size or place
+        if (ControlStore.KEY_QURAN.equals(key) || "quranAt".equals(key)) quran.changed();   // on or off, with the other TVs
         else if ("adhanPlay".equals(key)) quran.clip(p.getString(key, "{}"));
     };
 

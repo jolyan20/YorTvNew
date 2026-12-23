@@ -207,6 +207,9 @@ hosts = {h for f in tracked("android/*.java") for h in re.findall(r'"https?://([
 public = {"raw.githubusercontent.com", "github.com", "www.ncm.gov.sa", "geocoding-api.open-meteo.com", "www.thesportsdb.com", "api.tvmaze.com", "api.themoviedb.org",
           "www.youtube.com", "image.tmdb.org", "umqserv.kacst.gov.sa", "www.wikidata.org", "aloula.faulio.com",
           "jolyan20.github.io"}   # the last one is only the name the page gives YouTube's player, never opened
+window = (ROOT / "android/app/src/main/java/sa/yourtv/v2/screensaver/QuranWindow.java").read_text(encoding="utf-8")
+check("the Quran channel comes from its broadcaster only: no YouTube in its place, so no advertisements",
+      "/live\"" not in window and "openWeb(" not in window.split("private void openLive()")[1].split("/** YouTube's own player")[0])
 check("private: the apps ask public sources only", hosts <= public, sorted(hosts - public))
 
 screen = (ROOT / "src/screen.js").read_text(encoding="utf-8")

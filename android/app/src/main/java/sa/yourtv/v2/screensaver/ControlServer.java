@@ -161,9 +161,7 @@ final class ControlServer implements Runnable {
                 if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
-                JSONArray b = a.optJSONArray("box");   // where the cards are on the page, as shares of the screen
-                ControlStore.setQuranCard(app, a.optBoolean("on"), b == null || b.length() != 4 ? null
-                    : b.optDouble(0) + "," + b.optDouble(1) + "," + b.optDouble(2) + "," + b.optDouble(3), a.optLong("until"));
+                ControlStore.setQuranUntil(app, a.optBoolean("on"), a.optLong("until"));
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
             if ("/api/adhanvolume".equals(path)) {   // the screensaver page: the adhan at its own level, then back
@@ -173,11 +171,13 @@ final class ControlServer implements Runnable {
                 adhanVolume(a.optBoolean("on"), a.has("level") ? a.optInt("level") : -1);   // a message's own level, else the adhan's
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
-            if ("/api/quiet".equals(path)) {   // the screen page sounds something: the broadcast waits («hold» seconds, 0: over) or is lower («duck» ms)
+            if ("/api/quiet".equals(path)) {   // the screen page sounds something: the broadcast waits («hold» seconds, 0: over), is lower («duck» ms) or moves («shift»)
                 if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 if (a.has("hold")) QuranWindow.hold(Math.min(7200, a.optInt("hold")));
+                JSONArray m = a.optJSONArray("shift");   // the page has moved a little: its window with it
+                if (m != null && m.length() == 2) QuranWindow.shift((float) m.optDouble(0, 0), (float) m.optDouble(1, 0));
                 if (a.has("duck")) QuranWindow.duck(Math.max(500, Math.min(20_000, a.optInt("duck"))));
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
@@ -253,11 +253,6 @@ final class ControlServer implements Runnable {
                 if (!ControlSync.keyMatches(app, get(h, "x-sync", ""))) { failed(who); reply(s, 401, "text/plain", "sync", false); return; }
                 if ("clock=1".equals(query)) {   // ClockSync: this TV's household time and what it goes by
                     reply(s, 200, "application/json", new JSONObject().put("ms", ClockSync.now()).put("id", ClockSync.name(app)).toString(), false); return;
-                }
-                if (query.startsWith("qt=")) {   // the leading TV's place in the Quran stream: «qt=<ms in the stream>a<household ms>»
-                    String[] v = query.substring(3).split("a");
-                    if (v.length == 2 && v[0].matches("[0-9]{1,12}") && v[1].matches("[0-9]{1,15}")) QuranWindow.follow(Long.parseLong(v[0]), Long.parseLong(v[1]));
-                    reply(s, 200, "application/json", "{\"ok\":true}", false); return;
                 }
                 if (query.startsWith("test=")) runTest(query.substring(5));
                 else if (query.startsWith("quran=")) {   // «quran=1a<household ms>»: on (or off) at that moment, as on the TV that was asked
@@ -384,8 +379,8 @@ final class ControlServer implements Runnable {
             if ("POST".equals(method)) {
                 JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 if ("/api/quran".equals(path)) {
-                    // every TV starts (or stops) the stream at the same household moment, 3 s from now
-                    long at = ClockSync.now() + 3000;
+                    // every TV starts the stream at the same household moment, 3 s from now (or stops it, in half a second)
+                    long at = ClockSync.now() + (o.optBoolean("on") ? 3000 : 500);
                     ControlStore.setQuran(app, o.optBoolean("on"), at);
                     ControlSync.tell(app, "quran=" + (o.optBoolean("on") ? 1 : 0) + "a" + at);   // the household's other TVs too
                     if (o.optBoolean("on")) openScreen();

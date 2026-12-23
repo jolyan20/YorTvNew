@@ -21,7 +21,7 @@ const pass = s => console.log('PASS ' + s);
     const tags = [], asked = [], none = { add() {}, remove() {}, toggle() {} };
     let back = 0;
     const host = { classList: none, replaceChildren() {}, prepend() {} }, week = { classList: none };
-    const c = vm.createContext({ TV: p => p, kahfStop() {}, quiet: o => asked.push(o.hold), HARAM_HELD: false, haramLive() {}, ADHAN_DONE: '', ADHAN_FINISHED: '', ADHAN_ACTIVE: false, ADHAN_STOP: null, Date, Math,
+    const c = vm.createContext({ TV: p => p, kahfStop() {}, quiet: o => asked.push(o.hold), quietForDua: () => asked.push('dua'), ADHAN_CUT: () => '', adhanOn() {}, ADHAN_DONE: '', ADHAN_FINISHED: '', ADHAN_ACTIVE: false, ADHAN_STOP: null, Date, Math,
       todayKey: () => 'day', adhanMode: () => mode, adhanWords: () => '', adhanVolume() {}, CTRL: { files, adhanDefault: given }, renderPanel: () => back++, setTimeout: () => 1, clearTimeout() {},
       localStorage: { getItem: () => null, setItem() {} },
       document: { getElementById: () => host, querySelector: () => week, createElement: tag => { const m = { tag, currentTime: 0, setAttribute() {}, removeAttribute() {}, load() {}, pause() {}, play: () => Promise.resolve() }; tags.push(m); return m; } } });
@@ -31,7 +31,7 @@ const pass = s => console.log('PASS ' + s);
   let t = tv({ 'adhan-video-main': f, 'adhan-main': f });
   t.play(); assert.equal(t.tags[0].tag, 'video'); assert(t.c.ADHAN_ACTIVE);
   t.tags[0].onended(); assert(!t.c.ADHAN_ACTIVE); assert.equal(t.back(), 1);
-  t.play(); assert.equal(t.tags.length, 1); assert.deepEqual(t.asked, [660, 0]);   // the broadcast waits for it, and is told when it is over
+  t.play(); assert.equal(t.tags.length, 1); assert.deepEqual(t.asked, [660, 'dua']);   // the broadcast waits for it, and is told when it is over
   pass('adhan: the video first, the card back after it, once for each prayer');
   t = tv({ 'adhan-video-main': f, 'adhan-main': f });
   t.play(); t.tags[0].onerror(); assert.equal(t.tags[1].tag, 'audio'); t.tags[1].onended(); assert.equal(t.back(), 1);
@@ -54,27 +54,27 @@ const pass = s => console.log('PASS ' + s);
 }
 
 { // ---- the Haram's broadcast by itself
-  const code = cut('let HARAM_HELD', 'function renderLive(');
+  const code = cut('const LIVE = ', 'function renderLive(');
   const tv = (o = {}) => {
     const posts = [], store = {};
     const c = vm.createContext({ TV: p => p, fetch: (u, q) => { const b = JSON.parse(q.body); posts.push(b); c.CTRL.quran = b.on; return Promise.resolve(); }, loadControl() {}, Date, Math, JSON,
       kahfStop() {}, ADHAN_ACTIVE: false, DUA_UNTIL: 0, _Q: new URLSearchParams(o.home ? 'home=1' : ''), CTRL: { quran: false }, DISP: () => ({ autoQuran: !o.off }),
-      document: { querySelector: () => ({ getBoundingClientRect: () => ({ left: 25, top: 11, width: 356, height: 305 }) }) }, innerWidth: 960, innerHeight: 540,
       computePrayers: () => ({ Dhuhr: '12:20', Isha: '19:00' }), hm2m: s => { const [a, b] = s.split(':'); return a * 60 + +b; }, now: [12, 0], weekdayOf: () => c.day || 'Fri',
       riyadhParts: () => ({ h: c.now[0], mi: c.now[1] }), todayKey: () => 'd1', hijriMonthNow: () => c.month || 7,
       localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } } });
-    vm.runInContext(code + ';globalThis.go=autoQuran;globalThis.hold=()=>{HARAM_HELD=true;haramLive(false)}', c);
+    vm.runInContext(code + ';globalThis.go=autoQuran', c);
     return { c, posts, at(h, m) { c.now = [h, m]; c.go(); } };
   };
   let t = tv();
   t.at(12, 0); assert.equal(t.posts.length, 0);
-  t.at(12, 5); assert.equal(t.posts.length, 1); assert(t.posts[0].on); assert.deepEqual([...t.posts[0].box], [.026, .0204, .3708, .3704]);
+  t.at(12, 5); assert.equal(t.posts.length, 1); assert(t.posts[0].on);
   t.at(12, 6); assert.equal(t.posts.length, 1); t.at(13, 10); assert.equal(t.posts.length, 2); assert(!t.posts[1].on);
-  pass('Friday: on 15 minutes before the prayer, over the turning card, and off 50 minutes after it');
-  t = tv(); t.at(12, 5); t.c.hold(); t.c.ADHAN_ACTIVE = true; t.at(12, 21); assert(!t.c.CTRL.quran);
-  t.c.ADHAN_ACTIVE = false; t.c.DUA_UNTIL = Date.now() + 60000; t.at(12, 25); assert(!t.c.CTRL.quran);
-  t.c.DUA_UNTIL = 0; t.at(12, 26); assert(t.c.CTRL.quran); t.at(13, 10); assert(!t.c.CTRL.quran);
-  pass('the broadcast gives way to the adhan and its dua, comes back, and ends on time');
+  pass('Friday: on 15 minutes before the prayer, and off 50 minutes after it');
+  t = tv(); t.at(12, 5); t.c.ADHAN_ACTIVE = true; t.at(12, 21); assert(t.c.CTRL.quran); t.c.ADHAN_ACTIVE = false; t.at(12, 26); assert.equal(t.posts.length, 1); t.at(13, 10); assert(!t.c.CTRL.quran);
+  t = tv(); t.c.ADHAN_ACTIVE = true; t.at(12, 5); assert.equal(t.posts.length, 0); t.c.ADHAN_ACTIVE = false; t.at(12, 9); assert(t.c.CTRL.quran);
+  pass('the broadcast is not turned off for an adhan (the app holds it), never starts in one, and ends on time');
+  t = tv(); t.at(12, 5); t.c.CTRL.quran = false; t.at(12, 20); t.c.CTRL.quran = true; t.at(13, 10); assert(t.c.CTRL.quran); assert.equal(t.posts.length, 1);
+  pass('turned on by hand after the Friday broadcast was closed, it is not turned off with it');
   t = tv(); t.at(12, 5); t.c.CTRL.quran = false; t.at(12, 30); assert.equal(t.posts.length, 1);
   t = tv(); t.c.CTRL.quran = true; t.at(12, 5); t.at(13, 10); assert.equal(t.posts.length, 0);
   pass('closed by hand it stays closed, and one already on by hand is left as it is');

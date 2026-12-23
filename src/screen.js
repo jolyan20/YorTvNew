@@ -84,7 +84,10 @@ function cdText(ms){
   const hms = (h ? h + ':' + pad(m) : m) + ':' + pad(x);
   return d ? (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + (d <= 10 ? ' أيام' : ' يومًا')) + ' و' + hms : hms;
 }
-const cdn = (t, done) => `<span class="cdn" data-to="${t}" data-done="${done || 'الآن'}">${cdText(t - Date.now())}</span>`;
+// the font's digits are not of one width (a 1 is far narrower than a 0): a countdown keeps the room of its digits, so that
+// neither it nor the words around it move with every second
+const cdWide = s => /^[\d:]+$/.test(s) ? (s.replace(/:/g, '').length * .62 + (s.split(':').length - 1) * .33).toFixed(2) + 'em' : '';
+const cdn = (t, done) => { const s = cdText(t - Date.now()); return `<span class="cdn" data-to="${t}" data-done="${done || 'الآن'}" style="width:${cdWide(s) || 'auto'}">${s}</span>`; };
 // An hourglass beside a countdown, from `a` to `z`: the sand above is the part of that time still left and the sand below the
 // part gone, by volume as in a real one, so it narrows and falls faster towards the end. Drawn again only when the sand has
 // moved (200 steps in all); the falling grains move by themselves, once a second on a TV with little memory.
@@ -119,7 +122,9 @@ function tickCountdowns(){
   tickGlass();
   document.querySelectorAll('[data-to]').forEach(el => {
     const left = +el.dataset.to - now, txt = left > 0 ? cdText(left) : el.dataset.done;
-    if(el.textContent !== txt) el.textContent = txt;
+    if(el.textContent === txt) return;
+    if(el.textContent.length !== txt.length) el.style.width = cdWide(txt);
+    el.textContent = txt;
   });
 }
 const GREG = 'ar-SA-u-ca-gregory-nu-arab';
@@ -483,10 +488,11 @@ const lowRam = () => { const m = (typeof CTRL !== 'undefined' && CTRL.display &&
 const applyLowRam = () => document.documentElement.classList.toggle('lowram', lowRam());
 
 // ---------- alerts: the panel under the weather, three at a time ----------
-const AL = {prayer: ['dome', '#f3c969'], fast: ['moon', '#5cc8d4'], fri: ['star', '#8fd19e'], sleepy: ['moon', '#a9b8ea'], rem: ['bell', '#c39bf5'],
-  wird: ['book', '#8fd19e'], match: ['ball', '#8fb0f5'], live: ['ball', '#ff9d8f'], series: ['tv', '#f0b27a'], game: ['game', '#8fb0f5']};
+const AL = {prayer: ['dome', '#f3c969'], fast: ['moon', '#72d3dd'], fri: ['star', '#97d6a5'], sleepy: ['moon', '#b6c3ef'], rem: ['bell', '#d3b6fa'],
+  wird: ['book', '#97d6a5'], match: ['ball', '#acc6fb'], live: ['ball', '#ffada1'], series: ['tv', '#f3b985'], game: ['game', '#acc6fb']};
 // one alert: its icon, the word before the colon in its colour, the rest in white
-const pill = (k, text) => `<div class="al-${k}" style="--k:${AL[k][1]}">${tl(AL[k][0])}<span class="one">${text.replace(/^([^<:]{1,14}:)\s*/, '<b>$1</b> ')}</span></div>`;
+const pill = (k, text) => { const m = text.match(/^([^<:]{1,14}):\s*/) || ['', ''];
+  return `<div class="al-${k}" style="--k:${AL[k][1]};--t:${AL[k][1]}22"><b class="ty">${ic(AL[k][0])}${m[1]}</b><span class="one">${text.slice(m[0].length)}</span></div>`; };
 const digitsOf = s => +String(s).replace(/[^0-9]/g, '');
 function hijriOf(d){
   const p = IDF('en-u-ca-islamic-umalqura',{timeZone:CONFIG.timezone,day:'numeric',month:'numeric'})
@@ -544,9 +550,9 @@ function matchAlerts(now){
     const both = `${esc(shortTeam(teamAr(ev.strHomeTeam, ev.idHomeTeam)))} و${esc(shortTeam(teamAr(ev.strAwayTeam, ev.idAwayTeam)))}`;
     const scored = ev.intHomeScore != null && ev.intAwayScore != null;
     if(now >= t && now < t + 2.5*3600000 && !FINAL.includes((ev.strStatus || '').toUpperCase()))
-      out.push(pill('live', `الآن: ${both}${scored ? ` <bdi dir="rtl">${+ev.intHomeScore} : ${+ev.intAwayScore}</bdi>` : ''}`));
+      out.push(pill('live', `مباشر: ${both}${scored ? ` <bdi dir="rtl">${+ev.intHomeScore} : ${+ev.intAwayScore}</bdi>` : ''}`));
     else if(t > now && t - now <= 3*3600000)
-      out.push(pill('match', `اليوم: ${both} بعد ${cdn(t, 'الآن')}${channelOf(ev) ? ' <small>' + esc(channelOf(ev)) + '</small>' : ''}`));
+      out.push(pill('match', `مباراة: ${both} بعد ${cdn(t, 'الآن')}${channelOf(ev) ? ' <small>على ' + esc(channelOf(ev)) + '</small>' : ''}`));
   });
   return out;
 }
@@ -574,7 +580,7 @@ function renderAlerts(){
   // fasting: today until Maghrib, then tomorrow
   const day = mins < maghrib ? new Date() : new Date(now + 86400000);
   const why = fastReasons(day);
-  if(why.length) out.push(pill('fast', `${mins < maghrib ? 'اليوم' : 'غدًا'}: صيام ${why.join('، ')}`));
+  if(why.length) out.push(pill('fast', `صيام: ${mins < maghrib ? 'اليوم' : 'غدًا'}، ${why.join('، ')}`));
   if(!GUEST()) out.push(...bedtimeAlerts(now), ...gameAlerts(now), ...wirdAlerts(), ...reminderAlerts(), ...taskAlerts(), ...seriesAlerts(now));
   out.push(...matchAlerts(now));
   ALERTS = out;
@@ -647,7 +653,7 @@ function renderDua(){
     + '<div class="l">رواه البخاري</div>');
   clearTimeout(renderDua.t); renderDua.t = setTimeout(renderDua, DUA_UNTIL - Date.now() + 50);
 }
-function closeDua(){ if(Date.now() >= DUA_UNTIL) return false; DUA_UNTIL = 0; renderDua(); return true; }
+function closeDua(){ if(Date.now() >= DUA_UNTIL) return false; DUA_UNTIL = 0; renderDua(); quiet({hold: 0}); return true; }
 // the first five minutes of an adhan, in the turning card's place: the prayer, its time and the iqama's countdown;
 // under the picture when a video plays (pic), else alone
 function adhanWords(cur, pic){
@@ -663,14 +669,19 @@ function renderAdhan(mins){
   const cur = PRAYERS.find(x => mins >= x.h*60 + x.mi && mins < x.h*60 + x.mi + 5);
   if(ADHAN_ACTIVE && !(cur && mins < cur.h*60 + cur.mi + 1 && ADHAN_DONE.endsWith('Test'))) return;
   if(ADHAN_ACTIVE) ADHAN_STOP(true);   // a test still playing when a prayer's time comes: the real adhan takes its place
-  if(cur && ADHAN_FINISHED !== todayKey() + cur.key && mins >= cur.h*60 + cur.mi + 2.5){   // no adhan played here: its words give way to the dua
-    ADHAN_FINISHED = todayKey() + cur.key; showDua(ADHAN_FINISHED);
+  const cut = cur && ADHAN_CUT() === todayKey() + cur.key && ADHAN_DONE !== todayKey() + cur.key;
+  if(cur && !cut && ADHAN_FINISHED !== todayKey() + cur.key && mins >= cur.h*60 + cur.mi + 2.5){   // no adhan played here: its words give way to the dua
+    ADHAN_FINISHED = todayKey() + cur.key; if(!LIVE()) showDua(ADHAN_FINISHED);
   }
   if(!cur || ADHAN_FINISHED===todayKey()+cur.key){ el.classList.remove('on'); return; }
   setHTML(el, adhanWords(cur));
   el.classList.add('on');
-  if(mins < cur.h*60 + cur.mi + 1) playAdhan(cur);
+  if(mins < cur.h*60 + cur.mi + 1 || cut) playAdhan(cur);
+  if(LIVE() && !ADHAN_ACTIVE) el.classList.remove('on');   // it does not sound here: the broadcast goes on, in the same place
 }
+// the adhan that was playing when the page was closed or started again: it goes on from its place in time
+const ADHAN_CUT = () => { try{ return localStorage.getItem('adhanOn') || ''; }catch(e){ return ''; } };
+const adhanOn = k => { try{ k ? localStorage.setItem('adhanOn', k) : localStorage.removeItem('adhanOn'); }catch(e){} };
 // The adhan, once per prayer in its first minute: the household's own file (video or sound), or the project's where it
 // has sent none (not at Fajr, whose adhan has a line more), in the cards' place,
 // in full or the opening takbirs only (its first 30 s). Chosen on the phone page, Fajr apart: full | takbir | off.
@@ -685,16 +696,17 @@ function playAdhan(cur){
   kahfStop();   // the adhan stops the recitation
   const key=todayKey()+cur.key;
   if(ADHAN_DONE===key)return;
-  const mode=adhanMode(cur.key==='Fajr');ADHAN_DONE=key;
+  const mode=adhanMode(cur.key==='Fajr'),cut=ADHAN_CUT()===key;ADHAN_DONE=key;
   if(mode==='off')return;
   const files=CTRL.files || {}, own=n=>files[n] && files[n].size>0;
   const video=cur.key==='Fajr' && own('adhan-video-fajr') ? 'adhan-video-fajr' : own('adhan-video-main') ? 'adhan-video-main' : null;
   const audio=cur.key==='Fajr' && own('adhan-fajr') ? 'adhan-fajr' : own('adhan-main') ? 'adhan-main' : null;
   const given=!video && !audio && cur.key!=='Fajr' && CTRL.adhanDefault ? 'adhan-default' : null;
+  if(!video && !audio && !given)return;   // its words alone
   const host=document.getElementById('adhan'), week=document.querySelector('.week');
   let media=null, timer=null, finished=false;
   const stopMedia=()=>{clearTimeout(timer);if(media){media.onended=media.onerror=media.onplaying=media.ontimeupdate=null;media.pause();media.removeAttribute('src');media.load();media=null;}};
-  const finish=over=>{if(finished)return;finished=true;stopMedia();ADHAN_ACTIVE=false;if(over!==true){adhanVolume(false);if(cur.key!=='Test')ADHAN_FINISHED=key;if(typeof showDua==='function')showDua(key);}week.classList.remove('adhan-playing');host.classList.remove('on','pic');host.replaceChildren();host.__h=null;if(over!==true)quiet({hold:0});renderPanel();};
+  const finish=over=>{if(finished)return;finished=true;stopMedia();adhanOn('');ADHAN_ACTIVE=false;if(over!==true){adhanVolume(false);if(cur.key!=='Test')ADHAN_FINISHED=key;if(typeof showDua==='function')showDua(key);}week.classList.remove('adhan-playing');host.classList.remove('on','pic');host.replaceChildren();host.__h=null;if(over!==true)quietForDua();renderPanel();};
   ADHAN_STOP=finish;   // «إيقاف الاختبار» on the phone
   // Whole, and together with the other TVs: every TV fetches the file first and starts it 2.5 s after the prayer's
   // moment, a slow one earlier by what starting cost it last time. Only a screen opened in the middle of the adhan is
@@ -723,7 +735,7 @@ function playAdhan(cur){
       if(jumps>1 || !(Math.abs(off)>=(jumps?.5:3))){jumps=2;return;}
       if(jumps++)cost+=off;
       const to=Math.max(0,late()+cost);
-      if(current.duration && to>current.duration-1){jumps=2;return;}
+      if(current.duration && to>current.duration-1){jumps=2;if(cut)finish();return;}
       seen=current.currentTime=to;
     };
     media.ontimeupdate=()=>{if(mode==='takbir' && current.currentTime>=(given?35:30)){finish();return;}if(current.currentTime>seen+.2){seen=current.currentTime;watch(15000);}};
@@ -731,10 +743,8 @@ function playAdhan(cur){
     watch(wait+20000);
     if(wait)setTimeout(go,wait);else go();
   };
-  if(video || audio || given){
-    if(CTRL.quran && CTRL.quranCard){HARAM_HELD=true;haramLive(false);}   // the broadcast gives its place to the adhan
-    adhanVolume(true); quiet({hold: 660});   // a recitation is not left to run under the adhan
-  }
+  adhanVolume(true); quiet({hold: 660});   // the broadcast gives it the sound and the place, and is back after its dua
+  if(cur.key!=='Test')adhanOn(key);
   start(video || audio || given,!!(video || given),0,3);
 }
 // the adhan at the household's level (20 of 100 unless the phone page says otherwise), the TV's own volume after
@@ -742,10 +752,12 @@ function adhanVolume(on){
   try{ fetch(TV('/api/adhanvolume'), {method:'POST', body: JSON.stringify({on})}).catch(()=>{}); }catch(e){}
 }
 // the Quran channel's window is the app's own player, which no sound here stops: it is asked to wait (hold: seconds at
-// most, 0 when over) for the adhan and Surat al-Kahf, and to be lower (duck: ms) for a chime. It comes back by itself.
+// most, 0 when over) for the adhan with its dua and Surat al-Kahf, and to be lower (duck: ms) for a chime. It comes back
+// by itself.
 function quiet(o){
   try{ fetch(TV('/api/quiet'), {method:'POST', body: JSON.stringify(o)}).catch(()=>{}); }catch(e){}
 }
+const quietForDua = () => quiet({hold: Math.max(0, Math.ceil((DUA_UNTIL - Date.now()) / 1000))});
 // short sounds made here (no files): a soft chime, and a referee's whistle for kick-off
 let ACTX = null;
 function actx(){ try{ ACTX = ACTX || new (window.AudioContext || window.webkitAudioContext)(); if(ACTX.state === 'suspended') ACTX.resume(); }catch(e){} quiet({duck: 3500}); return ACTX; }
@@ -818,15 +830,13 @@ function whistle1(){
 // the live Makkah stream by itself for the Friday prayer and for Taraweeh in Ramadan (Makkah's own times),
 // switched off again at the end unless it was already on; only when turned on from the phone page (it was on by
 // default, and the household found the stream playing «without being asked»)
-// The app lays its player over the page, so it is told where the cards are; whatever is started by hand keeps the size
-// and place chosen on the phone page.
-let HARAM_HELD = false;   // off for the adhan, back after its dua
+// The app lays its player over the page, in the cards' place (QuranWindow), whoever started it. The launcher's own page
+// has no player.
+const LIVE = () => !!CTRL.quran && _Q.get('home') !== '1';
 let HARAM_NOW = null;   // the prayer it is on for, and until when
 function haramLive(on, mins){   // mins: it ends by then, even if no page is open to end it
   if(on) kahfStop();
-  const c = document.querySelector('.week').getBoundingClientRect();   // the picture, 712×400, at the card's top; its words under it
-  const box = [c.left / innerWidth, c.top / innerHeight, c.width / innerWidth, c.width * 400 / 712 / innerHeight].map(x => +x.toFixed(4));
-  return fetch(TV('/api/autoquran'), {method: 'POST', body: JSON.stringify({on, box, until: Date.now() + (mins || 180) * 60000})}).then(loadControl).catch(() => {});
+  return fetch(TV('/api/autoquran'), {method: 'POST', body: JSON.stringify({on, until: Date.now() + (mins || 180) * 60000})}).then(loadControl).catch(() => {});
 }
 function autoQuran(){
   // the launcher's own page has no player to show it in: the screensaver starts it when it is up
@@ -844,20 +854,24 @@ function autoQuran(){
   if(w && st.k !== w.k){
     st = {k: w.k, mine: !CTRL.quran};
     if(!CTRL.quran) haramLive(true, w.to - (riyadhParts().h*60 + riyadhParts().mi));
-  }else if(w && HARAM_HELD) haramLive(true, w.to - (riyadhParts().h*60 + riyadhParts().mi));
+  }else if(w && !CTRL.quran) st.mine = false;   // closed by hand: what is turned on after that is the household's
   else if(!w && st.mine){ haramLive(false); st.mine = false; }
-  HARAM_HELD = false;
   try{ localStorage.setItem('autoQ', JSON.stringify(st)); }catch(e){}
 }
 
-// the words under the broadcast's picture, while the app shows it in the card's place
-function renderLive(on){
-  const el = document.getElementById('live-tv');
+// the page moves a little now and then (no text burns into the panel): the app's window moves with it, as shares of the width
+const tellShift = () => { if(LIVE() || CTRL.clipUp) quiet({shift: SHIFT_SEQ[shiftTick].map(v => +(v / innerWidth).toFixed(5))}); };
+// the words under the picture, while the app shows the broadcast or a clip in the cards' place
+function renderLive(){
+  const el = document.getElementById('live-tv'), live = LIVE(), on = live || (!!CTRL.clipUp && _Q.get('home') !== '1');
+  if(live && !el.classList.contains('on')){ kahfStop(); if(Date.now() < DUA_UNTIL) quietForDua(); }   // just turned on
+  if(on && !el.classList.contains('on')) tellShift();
   document.documentElement.classList.toggle('qcard', on);   // a message steps to its side
   el.classList.toggle('on', on); el.classList.toggle('pic', on);
   if(!on) return;
+  if(CTRL.clipUp){ setHTML(el, '<div class="v"></div><div class="bt"><div><div class="big">مقطع فيديو</div><div class="l">زر OK يغلقه</div></div><div><div class="l">من</div><div class="n48">YouTube</div></div></div>'); return; }
   const w = HARAM_NOW, until = w ? `ينتهي وحده ${fmt12(Math.floor(w.to / 60) % 24, w.to % 60)}` : 'زر OK يغلقه';
-  setHTML(el, `<div class="v">يفتح البث…</div><div class="bt"><div><div class="l">المسجد الحرام</div><div class="big">${w ? w.name : 'البث المباشر'}</div><div class="l">${until}</div></div>`
+  setHTML(el, `<div class="v">يفتح البث…</div><div class="bt"><div><div class="l">من المسجد الحرام</div><div class="big">${w ? w.name : 'القرآن الكريم'}</div><div class="l">${until}</div></div>`
     + `<div><div class="l">البث</div><div class="n48"><span class="dot">مباشر</span></div></div></div>`);
 }
 
@@ -1326,7 +1340,7 @@ async function loadControl(){
     if(changed){ OCC_CACHE.day = ''; tickFamily(); }   // family occasions changed: recount
     loadSeries(false);
     renderMessage(); renderAlerts(); applySleep(); renderV2();
-    renderLive(!!next.quran && !!next.quranCard);
+    renderLive();
     if(todo && ROTATES()){   // just edited on the phone: show the list now
       const k = cardSlides().findIndex(f => /^(مهامي|تذكيراتي)/.test(f().title));
       if(k >= 0){ CARD_TURN = k; renderPanel(); }
@@ -1334,7 +1348,7 @@ async function loadControl(){
   }catch(e){}   // a browser, or the app without the server: nothing to read
 }
 // ---- tests from the computer: each thing that waits for its moment, now ----
-let SELFTEST_AT = 0, TEST_SERIES = [];
+let SELFTEST_AT = 0, TEST_SERIES = [], LIVE_TEST = false;
 function runSelfTest(what){
   const id = CONFIG.teamIds[0] || '0';
   const fake = ms => ({idEvent: 'selftest' + what, idLeague: '4668', idHomeTeam: id, strHomeTeam: 'Al-Hilal', strAwayTeam: 'Al-Nassr',
@@ -1355,11 +1369,11 @@ function runSelfTest(what){
     if(ADHAN_ACTIVE && ADHAN_STOP) ADHAN_STOP();
     TEAM_FIX = TEAM_FIX.filter(e => !/^selftest/.test(e.idEvent)); matchMoments();
     TEST_SERIES = []; delete SERIES.test1; NCM = NCM && NCM.filter(a => !a.test);
-    haramLive(false); renderAlerts();
+    if(LIVE_TEST){ LIVE_TEST = false; haramLive(false); } renderAlerts();
   }
   else if(what === 'weather'){ const was = NCM; NCM = [{lvl: 3, text: 'غبار (اختبار)', from: 0, to: Date.now() + 6e4, test: true}]; renderAlerts(); setTimeout(() => { NCM = was; renderAlerts(); }, 6e4); }
   else if(what === 'friday'){
-    haramLive(true, 1); setTimeout(() => haramLive(false), 45000);
+    if(!CTRL.quran){ LIVE_TEST = true; haramLive(true, 1); setTimeout(() => { if(LIVE_TEST){ LIVE_TEST = false; haramLive(false); } }, 45000); }   // one already on is left as it is
   }
   else if(what === 'series'){
     TEST_SERIES = [{src: 'test', id: '1'}];
@@ -1466,7 +1480,8 @@ function renderMessage(){
         setTimeout(() => vol(false), Math.max(4000, clipMs));
       }
       try{ if(m.sound !== 'off') setTimeout(() => messageTone(kind), lv !== null ? 300 : 0); }catch(e){}
-      if(m.clip && m.clip.id) setTimeout(() => { try{ fetch(TV('/api/clip'), {method:'POST', body: JSON.stringify(m.clip)}).catch(()=>{}); }catch(e){} }, m.sound !== 'off' ? 1800 : 0);
+      const clip = () => { if(ADHAN_ACTIVE || Date.now() < DUA_UNTIL) setTimeout(clip, 3000); else try{ fetch(TV('/api/clip'), {method:'POST', body: JSON.stringify(m.clip)}).catch(()=>{}); }catch(e){} };   // the adhan has the place first
+      if(m.clip && m.clip.id) setTimeout(clip, m.sound !== 'off' ? 1800 : 0);
     }
   }
 }
@@ -1672,6 +1687,13 @@ function fitName(el, min, two){
   }
   el.__fit = key();
 }
+// names that stand side by side: one size for all of them, the largest that suits the longest
+function fitNames(list, min){
+  const l = [...list], has = c => l.some(el => el.classList.contains(c));
+  l.forEach(el => fitName(el, min, true));
+  const size = Math.min(...l.map(el => parseFloat(getComputedStyle(el).fontSize))), two = has('two'), three = has('three');
+  l.forEach(el => { el.style.fontSize = two ? '' : size + 'px'; el.classList.toggle('two', two); el.classList.toggle('three', three); });
+}
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
   + (it.poster ? `<img src="${esc(it.poster)}" alt="">` : '') + (it.fresh ? '<span class="new">جديد</span>' : '') + '</div>';
@@ -1686,8 +1708,9 @@ function epWords(code){
 }
 function seriesSlide(){
   const now = Date.now(), all = seriesItems(), pages = Math.max(1, Math.ceil(all.length / 3)), k = ROUND % pages;
-  const cards = all.slice(k * 3, k * 3 + 3).map(it => `<div>${poster(it)}<b class="nm" dir="auto">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div><div class="l">${whenDates(it, now)}</div></div>`);
-  return {ic: 'tv', title: 'مسلسلاتي' + (pages > 1 ? ` · ${k + 1}/${pages}` : ''), rows: [`<li class="posters">${cards.join('')}</li>`]};
+  const some = all.length > 3 ? all.slice(k * 3).concat(all).slice(0, 3) : all;   // never half empty
+  const cards = some.map(it => `<div>${poster(it)}<b class="nm" dir="auto">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="l">${whenDates(it, now).replace(' ', ' <b>') + '</b>'}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div>`);
+  return {ic: 'tv', title: 'مسلسلاتي' + (pages > 1 ? ` · ${k + 1}/${pages}` : ''), rows: [`<li class="posters${cards.length < 3 ? ' few' : ''}">${cards.join('')}</li>`]};
 }
 function seriesAlerts(now){
   return seriesItems().filter(x => x.tp && x.tp <= now && now - x.tp < 86400000)
@@ -2294,19 +2317,29 @@ const KAHF_URL = 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/018.mp3';
 let KAHF_AUDIO = null;
 function kahfStop(){ if(KAHF_AUDIO){ KAHF_AUDIO.pause(); KAHF_AUDIO = null; quiet({hold: 0}); } }
 function kahfToggle(){
-  if(KAHF_AUDIO) kahfStop();
-  else{
-    const a = new Audio(KAHF_URL), over = () => { if(KAHF_AUDIO === a){ kahfStop(); renderPanel(); } };
-    a.onended = a.onerror = over;
-    KAHF_AUDIO = a; quiet({hold: 5400}); a.play().catch(over);
-  }
+  if(KAHF_AUDIO) kahfStop(); else { quiet({hold: 5400}); kahfPlay(0); }
   renderPanel();
+}
+// cut off (the network, the source), it goes on by itself from the same place until it is over or stopped
+function kahfPlay(from){
+  const a = KAHF_AUDIO = new Audio(KAHF_URL), mine = () => KAHF_AUDIO === a, over = () => { if(mine()){ kahfStop(); renderPanel(); } };
+  let at = from, seen = Date.now(), gone = false;
+  const again = () => { if(gone || !mine()) return; gone = true; clearInterval(look); a.pause(); setTimeout(() => { if(mine()) kahfPlay(at); }, 5000); };
+  const look = setInterval(() => {
+    if(!mine()) clearInterval(look);
+    else if(a.currentTime > at + .2){ at = a.currentTime; seen = Date.now(); }
+    else if(Date.now() - seen > 20000) again();
+  }, 2000);
+  if(from) a.currentTime = from;
+  a.onended = over; a.onerror = again;
+  a.play().catch(e => { if(e.name === 'NotAllowedError') over(); else if(e.name !== 'AbortError') again(); });
 }
 // OK on the remote (the app asks first): the card on screen has its own action, else the app does its own
 window.cardAction = () => {
   const m = CTRL.message;
   if(m && document.getElementById('msgbox').classList.contains('on')){ MSG_HIDDEN = m.at; renderMessage(); return true; }   // OK hides the message here
-  if(CTRL.quran && CTRL.quranCard) return false;   // the broadcast covers the card: OK closes it
+  if(CTRL.clipUp) return false;   // OK closes it
+  if(LIVE()) return ADHAN_ACTIVE || closeDua();   // OK closes the broadcast, not one that waits unseen for the adhan
   const all = cardSlides(), cur = all.length && all[CARD_TURN % all.length];
   if(cur && cur.kind === 'kahf'){ kahfToggle(); return true; }
   return false;
@@ -2430,6 +2463,7 @@ function renderPanel(){
   ul.className = s.txt ? 'txt' : '';
   setHTML(ul, s.rows.join(''));
   if(s.txt) fitCard(ul);
+  fitNames(ul.querySelectorAll('.posters .nm'), 18);
   ul.querySelectorAll('.nm,.one').forEach(el => fitName(el, 20, true));
 }
 
@@ -2577,6 +2611,7 @@ function pixelShift(){
   shiftTick = (shiftTick + 1) % SHIFT_SEQ.length;
   const [dx,dy] = SHIFT_SEQ[shiftTick];
   document.querySelector('.stage').style.transform = `translate(${dx}px,${dy}px)`;
+  tellShift();
 }
 
 // Background photos: the hosted set in photos/ (photos/index.json in the repo). A hosted photo is used only
@@ -2681,6 +2716,14 @@ function restoreSnap(){
 }
 
 // the weather, the children's stars and the films and series
+// the three lines beside a poster below, each from edge to edge
+function showRows(it, now){
+  const ep = seriesEp(it).split('، '), d = whenDates(it, now).split(' '), left = whenLeft(it, now), c = leftColor(it, now);
+  const row = (a, b, k) => `<div><span class="${k || ''}">${a}</span>${b}</div>`;
+  return (ep[1] ? row(ep[0], `<span>${ep[1]}</span>`) : row('النوع', `<span>${ep[0]}</span>`, 'lb'))
+    + row(d[0], `<b>${d.slice(1).join(' ')}</b>`)
+    + row(!c ? 'الموعد' : c === 'out' ? 'الحالة' : left === 'اليوم' ? 'العرض' : 'المتبقي', `<b class="n36 ${c}">${left}</b>`, 'lb');
+}
 function renderV2(){
   const w = document.getElementById('v2-forecast');
   if((FORECAST.length && WX) || !w.querySelector('.wx')) softHTML(w, weatherPanel());   // else the saved one, until it answers
@@ -2691,9 +2734,9 @@ function renderV2(){
     + `<div class="kids">${page(kids, 3).map(k => [k, kidFace(k)]).map(([k, face]) => `<span${face ? ' class="fc"' : ''}>${face}<span class="one">${esc(k.name)}</span><span>${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span></span>`).join('')}</div>` : '');
   const off = GUEST() || !cardOn('series'), now = Date.now();
   document.querySelector('.v2-series').style.visibility = off ? 'hidden' : '';
-  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm" dir="auto">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div></div>`).join('')
+  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div class="nm" dir="auto">${esc(it.name)}</div><div class="rw">${showRows(it, now)}</div></div>`).join('')
     || '<div class="none">لا جديد الآن</div>');
-  document.querySelectorAll('#v2-series .nm').forEach(el => fitName(el, 19, true));
+  fitNames(document.querySelectorAll('#v2-series .nm'), 17);
 }
 function boot(){
   document.querySelectorAll('[data-ic]').forEach(el => { el.outerHTML = tl(el.dataset.ic); });

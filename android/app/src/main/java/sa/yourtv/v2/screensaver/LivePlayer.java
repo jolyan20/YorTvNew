@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.view.Surface;
 import android.view.TextureView;
+import android.webkit.ValueCallback;
 
 /**
  * Plays LiveSource in the Quran window with Android's own player. Unlike a web player it does not stop when
@@ -24,12 +25,12 @@ final class LivePlayer implements TextureView.SurfaceTextureListener {
 
     final TextureView view;
     private final Context c;
-    private final Runnable onPicture;
+    private final ValueCallback<Boolean> onPicture;   // the picture is there, or was cut off
     private final boolean paired;
     private SurfaceTexture texture;
     private Surface surface;
     private MediaPlayer mp;
-    private boolean closed, playing;
+    private boolean closed, playing, picture;
     private int turn;                  // every opening has its number: late answers of an older one are ignored
     private int fails;
     private long nextOpen;             // when to open again after a failure (elapsed ms)
@@ -38,16 +39,13 @@ final class LivePlayer implements TextureView.SurfaceTextureListener {
     private long seenAt, playedFrom;
     private float volume = 1f, speed = 1f;
 
-    LivePlayer(Context c, Runnable onPicture) {
+    LivePlayer(Context c, ValueCallback<Boolean> onPicture) {
         this.c = c;
         this.onPicture = onPicture;
         paired = !ControlStore.prefs(c).getString("syncPeers", "").isEmpty();
         view = new TextureView(c);
         view.setSurfaceTextureListener(this);
     }
-
-    /** openings that failed one after another */
-    int fails() { return fails; }
 
     boolean playing() { return playing; }
 
@@ -79,10 +77,6 @@ final class LivePlayer implements TextureView.SurfaceTextureListener {
             mp.setVolume(volume, volume);
             mp.setOnErrorListener((p, what, extra) -> { if (mine == turn) again(); return true; });
             mp.setOnCompletionListener(p -> { if (mine == turn) again(); });
-            mp.setOnInfoListener((p, what, extra) -> {
-                if (mine == turn && what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) onPicture.run();
-                return false;
-            });
             mp.setOnPreparedListener(p -> {
                 if (mine != turn) return;
                 filmed = LiveSource.opened();
@@ -133,16 +127,18 @@ final class LivePlayer implements TextureView.SurfaceTextureListener {
         catch (RuntimeException e) { filmed = 0; }   // this TV's player keeps one speed only
     }
 
-    /** closed and opened again: after 1 s, then 2, 4… and never more than half a minute */
+    /** closed and opened again: after 1 s, then 2, 4, 8 and every 10; every half a minute once it has been away for some
+     *  minutes. It never gives up */
     private void again() {
         release();
         fails++;
-        nextOpen = now() + Math.min(30_000, 500L << Math.min(6, fails));
+        nextOpen = now() + Math.min(fails < 30 ? 10_000 : 30_000, 500L << Math.min(6, fails));
     }
 
     private void release() {
         turn++;
         playing = false;
+        if (picture) { picture = false; onPicture.onReceiveValue(false); }
         final MediaPlayer old = mp;
         mp = null;
         if (old != null) new Thread(old::release, "live-release").start();   // it can take a second on a weak TV
@@ -169,5 +165,7 @@ final class LivePlayer implements TextureView.SurfaceTextureListener {
         return true;
     }
 
-    @Override public void onSurfaceTextureUpdated(SurfaceTexture t) { }
+    @Override public void onSurfaceTextureUpdated(SurfaceTexture t) {
+        if (playing && !picture) { picture = true; onPicture.onReceiveValue(true); }
+    }
 }

@@ -157,8 +157,7 @@ final class ControlStore {
             }
             o.put(KEY_QURAN, quran(c));
             o.put("quranUp", QuranWindow.playing());   // on the screen now, not only turned on
-            o.put("quranBy", QuranWindow.by());        // «live»: from the broadcaster, «youtube»: the stand-in
-            o.put("quranCard", quran(c) && p.contains("quranBox"));   // it covers the cards
+            o.put("clipUp", QuranWindow.clipUp());     // a clip is in the cards' place
             o.put("gameAsk", p.getLong("gameAsk", 0));   // the PlayStation was locked and someone asked
             o.put("gameUsed", p.getString("gameUsed", ""));
             try { o.put("selftest", new JSONObject(p.getString("selftest", "{}"))); } catch (Exception ignored) { }   // today's minutes on the PlayStation: "date:seconds"
@@ -243,15 +242,14 @@ final class ControlStore {
 
     /** on or off from a household moment (ClockSync): every TV's window follows at that same moment */
     static void setQuran(Context c, boolean on, long at) {
-        prefs(c).edit().remove("quranBox").remove("quranUntil").putLong("quranAt", at).putBoolean(KEY_QURAN, on).apply();
+        prefs(c).edit().remove("quranUntil").putLong("quranAt", at).putBoolean(KEY_QURAN, on).apply();
     }
 
-    /** the Haram's broadcast by itself (Friday, Taraweeh): in the cards' place, which the screen page gives as shares of
-     *  the screen («left,top,width,height»); null: the size and place chosen on the phone page. It ends at `until`
-     *  (household ms) even if no page is open then to end it */
-    static void setQuranCard(Context c, boolean on, String box, long until) {
-        if (!on || box == null) { setQuran(c, on); return; }
-        prefs(c).edit().putString("quranBox", box).putLong("quranUntil", until).putLong("quranAt", ClockSync.now()).putBoolean(KEY_QURAN, true).apply();
+    /** the Haram's broadcast by itself (Friday, Taraweeh): it ends at `until` (household ms) even if no page is open then
+     *  to end it */
+    static void setQuranUntil(Context c, boolean on, long until) {
+        if (!on) { setQuran(c, false); return; }
+        prefs(c).edit().putLong("quranUntil", until).putLong("quranAt", ClockSync.now()).putBoolean(KEY_QURAN, true).apply();
     }
 
     static boolean quran(Context c) {

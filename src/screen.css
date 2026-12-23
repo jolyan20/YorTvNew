@@ -94,8 +94,11 @@ small{font-size:18px}b{font-weight:500}
 .coat{display:flex;align-items:center;gap:8px;color:#9fcbe4}
 .coat .ic{width:24px;height:24px}
 .al{display:grid;gap:12px}
-.al>div{display:flex;align-items:center;gap:14px;white-space:nowrap;min-width:0}
-.al b{color:var(--k)}
+.al>div{display:grid;grid-template-columns:156px minmax(0,1fr);column-gap:16px;align-items:center;white-space:nowrap}
+/* what the alert is: its icon and its word in its colour, on a light shade of it, all of one width, so the texts start on one line */
+.ty{display:flex;align-items:center;gap:9px;height:42px;padding:0 13px;border-radius:12px;background:var(--t);color:var(--k);font-weight:500;font-size:19px;white-space:nowrap}
+.ty .ic{width:25px;height:25px;flex:none}
+.ot .ty{display:inline;padding:0;background:none;color:inherit;font-size:inherit}.ot .ty .ic{display:none}.ot .ty::after{content:": "}
 .warn .tl{color:#fff}.warn .hd{border-color:#ffffff40;color:#fff}.warn .l{color:#ffe3da}
 .warn3{background:#74231af5}.warn2{background:#7a3f10f5}.warn1{background:#5f4a0ef5}
 .warn .tx{font:700 28px/38px D,T;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -191,9 +194,13 @@ small{font-size:18px}b{font-weight:500}
 .wp{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding-top:12px;border-top:1px solid var(--ln);flex:none;font-size:18px;color:var(--soft)}
 .wp .bar{height:6px;border-radius:3px;background:#ffffff1f;overflow:hidden}
 .wp .bar i{display:block;height:100%;background:var(--gold)}
-.posters{margin:auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;text-align:center}
-.posters .pst{width:100%;height:290px;margin-bottom:12px}
-.posters>div{display:grid;grid-template-rows:auto 48px}.posters .nm{align-self:center;text-align:center}
+/* a column each, every line at one height in all three: the poster, the name, the part and the episode, the day, what is left */
+.cdn{display:inline-block;direction:ltr;text-align:left;white-space:nowrap}
+.posters{margin:auto 0;padding-top:14px;display:grid;grid-template-columns:repeat(auto-fit,203px);justify-content:space-between;text-align:center}
+.posters.few{justify-content:space-evenly}
+.posters>div{display:grid;grid-template-rows:304px 78px 33px 35px 46px;align-items:center;white-space:nowrap}
+.posters .pst{width:203px;height:304px}.posters .nm{text-align:center;font-size:22px;line-height:30px}.posters .nm.two{font-size:18px;line-height:23px;text-wrap:balance}.posters .nm.two.three{font-size:18px;line-height:22px;max-height:none}
+.posters .l b{font-weight:500;color:#fff}.posters .n36{font-size:24px}
 
 /* the updates */
 .rowc{position:absolute;left:56px;top:800px;width:1808px;height:244px;display:grid;grid-template-columns:362px 362px 660px 352px;gap:24px}
@@ -214,21 +221,22 @@ small{font-size:18px}b{font-weight:500}
 .occ.ram .l b{font-size:18px}
 .rowc .hd{padding-bottom:10px;margin-bottom:12px}
 .occ .n48{color:var(--teal);font-size:26px}
-/* both columns leave the text the same width, enough for the year's longest date, «الخميس 26 أغسطس 2027» */
-.shows{display:grid;grid-template-columns:1fr calc(50% + 4.5px);gap:0 8px}
-.show{display:grid;grid-template-columns:88px 1fr;gap:12px;align-items:center;min-width:0}
-.show+.show{border-inline-start:1px solid var(--ln);padding-inline-start:16px}
-.show .pst{width:88px;height:132px}
-.show>div:last-child{min-width:0}
-/* a line each, at the same height in both columns: the name (a long one on two smaller lines in the same place), the part and
-   the episode, the day, what is left in its own colour */
-.show>div:last-child{display:grid;grid-template-rows:44px 26px 28px 34px;align-items:center;white-space:nowrap}
-.show .wd{color:#fff;font-size:17px}
+/* two equal halves. In each: the name over the whole width, then the poster and three lines beside it, each
+   from edge to edge: the part and the episode, the day and the date, what is left */
+.shows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.show{display:grid;grid-template:36px 114px/70px minmax(0,1fr);column-gap:10px;align-items:center;min-width:0}
+.show:only-child{grid-column:1/3;justify-self:center;width:380px}
+.show .pst{grid-area:2/1;width:70px;height:106px}
+.show .nm{grid-area:1/1/2/3;font-size:21px;line-height:30px}
+.show .nm.two,.show .nm.two.three{font-size:17px;line-height:18px;-webkit-line-clamp:2}
+.show .rw{grid-area:2/2;display:grid;grid-template-rows:repeat(3,38px)}
+.show .rw>div{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;font-size:18px;color:var(--soft)}
+.show .rw b{font-weight:500;color:#fff}.show .rw .n36{font-size:22px}.show .rw .lf{color:var(--teal)}.show .rw .out{color:var(--gold)}
 .rowc .hd .e{min-width:0;overflow:hidden;padding-left:3px}.hd .gr{color:var(--gold);font-weight:500}
 .lf{color:var(--teal)}.out{color:var(--gold)}
 .pst{position:relative;width:92px;height:138px;border-radius:8px;overflow:hidden;display:grid;place-items:center;font:700 40px/1 D,T;color:#d9c79c;background:linear-gradient(160deg,#28594b,#10291f)}
 .pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pst .new{position:absolute;bottom:0;left:0;right:0;text-align:center;font:500 16px/26px T;color:#1b1506;background:var(--gold)}
+.pst .new{position:absolute;bottom:0;left:0;right:0;text-align:center;font:500 18px/27px T;color:#1b1506;background:var(--gold)}
 .none{color:var(--soft);height:138px;display:grid;place-content:center;justify-items:center;gap:4px;text-align:center;white-space:nowrap}
 .bottom .two.three,.stage .two.three{font-size:16px;line-height:17px;max-height:63px;-webkit-line-clamp:3}
 .shows .none{grid-column:1/3}

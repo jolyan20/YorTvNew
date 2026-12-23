@@ -1,5 +1,6 @@
 // The screen in a real Chrome: node tests/page.test.mjs
 // Its household is made up (demo.mjs), its clock stands on a Thursday afternoon, and nothing reaches the network.
+import { readFileSync } from 'node:fs';
 import { launch, ownFiles, PAGE, wait } from './browser.mjs';
 import { clockAt, demo } from './demo.mjs';
 
@@ -52,12 +53,12 @@ const TESTS = {
       check(`${tag}: everything inside its panel`, !out.length, out.slice(0, 5).join(' | '));
       if (online) {
         const cut = await p.evaluate(() => {
-          const lines = [...document.querySelectorAll('#v2-series .wd')], bad = [], t0 = Date.parse('2027-01-15T12:00:00+03:00');
+          const lines = [...document.querySelectorAll('#v2-series .rw>div:nth-child(2)')], bad = [], t0 = Date.parse('2027-01-15T12:00:00+03:00');
           if (lines.length !== 2) return ['lines: ' + lines.length];
           for (let d = 0; d < 366; d++) lines.forEach((w, i) => {
-            w.textContent = whenDates({ next: { t: t0 + d * 864e5 } }, Date.now());
-            const r = document.createRange(); r.selectNodeContents(w);
-            if (r.getBoundingClientRect().width > w.getBoundingClientRect().width + .1) bad.push(i + ' ' + w.textContent);
+            const o = document.createElement('div'); o.innerHTML = showRows({ next: { t: t0 + d * 864e5 } }, Date.now()); w.innerHTML = o.children[1].innerHTML;
+            const [a, b] = [...w.children].map(x => x.getBoundingClientRect()), q = w.getBoundingClientRect();   // the day and the date, whole and apart
+            if (a.right > q.right + .1 || b.left < q.left - .1 || (a.left - b.right) * 1920 / innerWidth < 9) bad.push(i + ' ' + w.textContent);
           });
           return bad;
         });
@@ -146,6 +147,7 @@ const TESTS = {
         ADHAN_STOP(); if (up() !== 'dua') out.push('after the adhan: ' + up()); closeDua(); renderAdhan(at + 3.2); if (up()) out.push('after its dua: ' + up());
         ADHAN_FINISHED = DUA_DONE = ''; CTRL.adhanDefault = file; renderAdhan(at + 1.5); if (up() !== 'adhan') out.push('no adhan here, the words: ' + up());
         renderAdhan(at + 2.6); if (up() !== 'dua') out.push('no adhan here, the dua: ' + up()); closeDua(); renderAdhan(at + 4); if (up()) out.push('no adhan here, after: ' + up());
+        ADHAN_DONE = ADHAN_FINISHED = DUA_DONE = ''; CTRL.adhanDefault = false; renderAdhan(at + .1); if (up() !== 'adhan') out.push('no adhan here, its first minute: ' + up());
         CTRL.message = { text: 'موعد الطيارة الساعة تسع ونص، اللي يبي يروح معي للمطار يكون جاهز قبلها بساعة إن شاء الله', style: 'urgent', sender: 'أبو سلمان <b>', at: Date.now(), until: Date.now() + 6e4, sound: 'off' };
         renderMessage(); const m = document.getElementById('msgbox'), B = m.firstElementChild.getBoundingClientRect();
         if (!m.classList.contains('on') || !m.textContent.includes('تحذير') || !m.textContent.includes('أبو سلمان <b>')) out.push('message: ' + m.textContent);
@@ -236,17 +238,32 @@ const TESTS = {
       const NAMES = ['Fanren Xiu Xian Chuan Zhi Fanren Feng Qi Tian Nan', 'Spare Me, Great Lord!', 'حكايات أهل البحر في الزمن القديم والرحلة الأخيرة'], old = [seriesItems, rotatingCard, WEEK_POOL, ALERTS, ALERT_PAGE], t0 = Date.now(); out.names = [];
       const look = (where, sel, n) => { const l = [...document.querySelectorAll(sel)]; if (l.length !== n) out.names.push(where + ': ' + l.length + ' names');
         l.forEach(e => { const q = e.getBoundingClientRect(), C = e.closest('.c').getBoundingClientRect(); if (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 2 || q.left < C.left || q.right > C.right || q.bottom > C.bottom) out.names.push(where + ': ' + e.textContent.slice(0, 40));
-          if (/^Spare/.test(e.textContent) && getComputedStyle(e).direction !== 'ltr') out.names.push(where + ': !Spare Me'); }); };
+          if (/^Spare/.test(e.textContent) && getComputedStyle(e.querySelector('bdi') || e).direction !== 'ltr') out.names.push(where + ': !Spare Me'); }); };
       seriesItems = () => NAMES.map((name, i) => ({ name, tp: t0 - 36e5, prev: { code: 'م1 ح8' }, next: { t: t0 + (i + 1) * 864e5, code: 'م12 ح24' } }));
       WEEK_POOL = [...NAMES, 'That Time the Clockmaker Was Sent Back to the Old Harbour and Opened a Little Shop for Travellers', 'Q'].map(name => ({ name, date: '2027-01-14', ep: 'الموسم 12، الحلقة 24', rating: 8.4 }));
       rotatingCard = weekSlide; renderPanel(); look('this week', '#week-list .nm', 5);
       const [L, D] = ['.ep .l', '.l b'].map(q => document.querySelector('#week-list li ' + q).getBoundingClientRect()); if (Math.abs(L.top - D.bottom) > 1) out.names.push('this week: the two lines do not face each other');
       rotatingCard = seriesSlide; renderPanel(); look('my series', '#week-list .nm', 3); renderV2(); look('films', '#v2-series .nm', 2);
+      // side by side: every line at one height, every name of one size, the columns equal and equally apart
+      const even = (where, cols) => { const at = cols.map(l => l.map(e => { const q = e.getBoundingClientRect(); return Math.round((q.top + q.bottom) / 2); }).join()); if (new Set(at).size > 1) out.names.push(where + ': not level ' + at.join(' | '));
+        cols.forEach(l => { const ink = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, m = ink(l[1]); if (m.top < l[0].getBoundingClientRect().bottom - 1 && where === 'my series' || [l[2], ...l[2].querySelectorAll('div')].some(e => { const q = ink(e); return q.width && m.bottom > q.top + 3 && where === 'my series'; })) out.names.push(where + ': a name over its neighbour, ' + l[1].textContent.slice(0, 20)); });
+        if (new Set(cols.map(l => getComputedStyle(l[1]).fontSize)).size > 1) out.names.push(where + ': names of two sizes'); };
+      even('my series', [...document.querySelectorAll('.posters>div')].map(d => [...d.children])); even('films', [...document.querySelectorAll('.show')].map(d => [...d.children, ...d.querySelectorAll('.rw>div')]));
+      const cs = [...document.querySelectorAll('.posters>div')].map(d => d.getBoundingClientRect()), gaps = [cs[0].left - cs[1].right, cs[1].left - cs[2].right]; if (Math.abs(gaps[0] - gaps[1]) > 1 || cs.some(q => Math.abs(q.width - cs[0].width) > 1)) out.names.push('my series: columns not equal');
       ALERTS = seriesAlerts(t0); ALERT_PAGE = 0; showAlerts(); look('alerts', '#alerts .al .one', 3);
+      // what an alert is stands on a light shade of its colour: all of one width, the word whole, 7 to 1 or more by day and by night
+      const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+      ALERTS = Object.keys(AL).map(k => pill(k, 'حلقة جديدة: نص')); out.chips = []; const wide = new Set();
+      for (ALERT_PAGE = 0; ALERT_PAGE * 3 < ALERTS.length; ALERT_PAGE++) { showAlerts(); document.querySelectorAll('#alerts .ty').forEach(e => { const c = getComputedStyle(e), n = s => s.match(/[\d.]+/g).map(Number), t = n(c.backgroundColor);
+        const k = Math.min(...[[8, 26, 44], [10, 23, 19]].map(p => (lum(c.color) + .05) / (lum(p.map((v, i) => v * (1 - t[3]) + t[i] * t[3]).join()) + .05))); if (!(t[3] > .1 && t[3] < .25)) out.chips.push('shade ' + t[3]); (out.least = out.least || []).push(e.parentNode.className + ' ' + k.toFixed(1)); wide.add(Math.round(e.getBoundingClientRect().width)); if (k < 7 || e.scrollWidth > e.clientWidth || !e.querySelector('svg')) out.chips.push(e.parentNode.className + ' ' + k.toFixed(1)); }); }
+      if (wide.size !== 1) out.chips.push('widths ' + [...wide]);
+      // a countdown keeps its place from second to second, whatever its digits
+      const cd = document.createElement('div'); cd.innerHTML = 'بعد ' + cdn(Date.now() + 4e6, '') + ' <i>على</i>'; cd.style.cssText = 'position:absolute;left:0;top:0;white-space:nowrap;text-align:center;width:500px'; document.body.append(cd); const c0 = cd.querySelector('.cdn');
+      out.steady = ['1:11:11', '1:00:00', '1:48:06'].map(x => { c0.textContent = x; const q = c0.getBoundingClientRect(), n = cd.querySelector('i').getBoundingClientRect(); return [q.left, q.width, n.left].map(v => v.toFixed(1)).join(); }); out.inside = c0.scrollWidth - c0.clientWidth; cd.remove();
       [seriesItems, rotatingCard, WEEK_POOL, ALERTS, ALERT_PAGE] = old; renderPanel(); showAlerts();
       const was = seriesItems; seriesItems = () => [{ name: 'قصير', next: { t: Date.now() + 5 * 864e5, code: 'م1 ح2' } }, { name: 'A Very Long Name of a Series: The Animation', next: { t: Date.now() + 9 * 864e5, code: 'م2 ح3' } }]; renderV2(); seriesItems = was;
-      const shows = [...document.querySelectorAll('.show')].map(o => [...o.lastChild.children]), tops = shows.map(l => l.slice(1).map(e => Math.round(e.getBoundingClientRect().top)).join());
-      out.filmsAt = tops.join(' | '); out.films = shows.length === 2 && tops[0] === tops[1] && shows.every(l => getComputedStyle(l[3]).color !== getComputedStyle(l[2]).color);
+      const shows = [...document.querySelectorAll('.show')].map(o => [...o.querySelectorAll('.rw>div')]), tops = shows.map(l => l.map(e => Math.round(e.getBoundingClientRect().top)).join());
+      out.filmsAt = tops.join(' | '); out.films = shows.length === 2 && tops[0] === tops[1] && shows.every(l => l.length === 3 && getComputedStyle(l[2].lastChild).color !== getComputedStyle(l[1].lastChild).color);
       const sand = (a, z) => { const d = document.createElement('div'); d.innerHTML = glass(Date.now() + a * 1000, Date.now() + z * 1000); document.body.append(d); tickGlass(); const s = d.firstChild; setTimeout(() => d.remove(), 5000); return s; };
       const has = s => s.children[1].getAttribute('d') ? s.children[2].getAttribute('d') ? 'half' : 'full' : 'empty';
       out.sand = [sand(0, 1000), sand(-500, 500), sand(-1000, 0)].map(s => s.__k + ' ' + has(s)).join(' | ');
@@ -276,6 +293,8 @@ const TESTS = {
     check('the two panels: equal squares side by side, the name and what is left on one line, the three dates on one, each facing its own in the other; every month fits', r.line, r.lineAt);
     check('no name in the lower cards is cut, at its end or under its last letter', !r.cut.length, r.cut.slice(0, 12).join(' | '));
     check('the longest film and series names: whole in every card and alert, in their own direction', !r.names.length, r.names.join(' | '));
+    check('alerts: what each one is stands on a light shade of its colour, all of one width and easy to read', !r.chips.length, r.chips.join(' | '));
+    check('a countdown stays in its place while its digits change', new Set(r.steady).size === 1 && r.inside <= 4, r.steady.join(' | ') + ' over by ' + r.inside);
     check('films and series: every line at one height in both columns, what is left in its own colour', r.films, r.filmsAt);
     check('the hourglass: its sand is the time left, by volume, and it moves each second on a TV with little memory', r.sand === '200 full | 100 half | 0 empty | moves', r.sand);
     check('what is left to the next star and to the end of the season', r.stars === 'متبقي على نجم الشولة 10 أيام وتنتهي المربعانية، وبعدها الشبط 23 يومًا | متبقي على نجم النعايم يوم واحد وتنتهي المربعانية، وبعدها الشبط يوم واحد | ', r.stars);
@@ -376,6 +395,58 @@ const TESTS = {
     const own = p.requests.filter(r => r.includes('127.0.0.1:8766')), bare = own.filter(r => !r.includes('k=0123456789abcdef'));
     check("the TV's own server is asked with the page's key every time", own.length > 1 && !bare.length, bare.join(' ') || own.length);
     await p.close();
+  },
+
+  // ---- the Quran channel, the Friday broadcast, a clip and the adhan: in the cards' place only, each giving way to the adhan
+  async live() {
+    const java = readFileSync(new URL('../android/app/src/main/java/sa/yourtv/v2/screensaver/QuranWindow.java', import.meta.url), 'utf8');
+    const CARD = java.match(/CARD = \{(\d+), (\d+), (\d+), (\d+)\}/).slice(1).map(Number);
+    for (const size of SIZES) {
+      const p = await open('lat=21.5&lon=39.2', { size }); await p.until(loaded, 8000);
+      const r = await p.evaluate(CARD => {
+        const out = [], asked = [], at = id => getComputedStyle(document.getElementById(id)), k = 1920 / innerWidth, say = (ok, what) => { if (!ok) out.push(what + ': ' + up()); };
+        const up = () => ['adhan', 'dua', 'live-tv', 'kick'].filter(id => at(id).display !== 'none').join() || (at('wbody').visibility === 'visible' ? 'cards' : 'nothing');
+        let shift = [0, 0]; quiet = o => { if ('hold' in o) asked.push(o.hold); if (o.shift) shift = o.shift.map(x => x * 1920); }; document.querySelector('.stage').style.transition = 'none'; loadControl = async () => { }; matchMoments = () => { };
+        const turn = on => { CTRL.quran = on; renderLive(); }, pr = PRAYERS.find(x => x.key === 'Maghrib'), T = pr.h * 60 + pr.mi;
+        say(up() === 'cards', 'before'); turn(true); say(up() === 'live-tv', 'turned on by hand');
+        const card = document.querySelector('.week').getBoundingClientRect(), v = document.querySelector('#live-tv .v').getBoundingClientRect(), w = document.querySelector('#live-tv .bt').getBoundingClientRect();
+        const apart = () => { const v = document.querySelector('#live-tv .v').getBoundingClientRect(), far = [v.left * k - CARD[0] - shift[0], v.top * k - CARD[1] - shift[1], v.width * k - CARD[2], v.height * k - CARD[3]].map(x => +x.toFixed(1));
+          if (far.some(x => Math.abs(x) > 1)) out.push("the app's window is not where the page leaves room: " + far); }, moves = new Set();
+        apart(); for (let i = 0; i < SHIFT_SEQ.length; i++) { pixelShift(); apart(); moves.add(shift.join()); } if (moves.size < 3) out.push('the window is not told that the page moves');
+        if (w.top < v.bottom - 1 || w.bottom > card.bottom + 1) out.push('the words are under the picture or out of the card');
+        // the adhan takes the place, then its dua, then the broadcast is back; OK in between does not turn it off
+        CTRL.adhanDefault = true; ADHAN_DONE = ADHAN_FINISHED = DUA_DONE = ''; renderAdhan(T + .1);
+        say(up() === 'adhan' && ADHAN_ACTIVE && asked.pop() === 660, 'the adhan'); say(cardAction() === true, 'OK in the adhan');
+        ADHAN_STOP(); const h = asked.pop(); say(up() === 'dua' && h > 50 && h <= 60, 'its dua, held ' + h); say(cardAction() === true && asked.pop() === 0 && up() === 'live-tv', 'OK closes the dua only');
+        renderAdhan(T + 3); say(up() === 'live-tv', 'after the dua'); say(cardAction() === false, 'OK is for the broadcast');
+        // an adhan that does not sound here leaves the broadcast alone
+        const n = asked.length; CTRL.adhanDefault = false; ADHAN_DONE = ADHAN_FINISHED = DUA_DONE = ''; [.1, 1.5, 2.6, 4].forEach(m => { renderAdhan(T + m); say(up() === 'live-tv', 'a silent adhan at ' + m); }); say(asked.length === n, 'held for a silent adhan');
+        turn(false); say(up() === 'cards', 'turned off');
+        // cut in the middle by a page that started again: the adhan goes on, once
+        CTRL.adhanDefault = true; ADHAN_DONE = ADHAN_FINISHED = DUA_DONE = ''; localStorage.setItem('adhanOn', todayKey() + 'Maghrib'); renderAdhan(T + 2.7); say(up() === 'adhan' && ADHAN_ACTIVE, 'an adhan cut off');
+        ADHAN_STOP(); closeDua(); renderAdhan(T + 3.5); say(up() === 'cards' && !localStorage.getItem('adhanOn'), 'after it');
+        CTRL.clipUp = true; renderLive(); say(up() === 'live-tv' && /مقطع/.test(document.getElementById('live-tv').textContent) && cardAction() === false, 'a clip'); CTRL.clipUp = false; renderLive(); say(up() === 'cards', 'after the clip');
+        return out;
+      }, CARD);
+      check(`${size.join('x')}: the broadcast and a clip in the cards' place only, back by itself after the adhan and its dua`, !r.length && !p.errors.length, r.join(' | ') + p.errors.join('; '));
+      if (size[0] === 1920) {
+        const k = await p.evaluate(async () => {   // the recitation of al-Kahf: cut off, it goes on from its place; stopped, it stays so
+          const all = [], st = window.setTimeout, si = window.setInterval; let time = Date.now(); const real = Date.now; Date.now = () => time;
+          const ticks = []; window.setTimeout = (f, ms) => st(f, 0); window.setInterval = f => ticks.push(f);
+          window.Audio = class { constructor(u) { this.currentTime = 0; all.push(this); } play() { return this.no ? Promise.reject(this.no) : Promise.resolve(); } pause() { this.off = true; } };
+          const tick = ms => { time += ms; ticks.forEach(f => f()); }, soon = () => new Promise(r => st(r, 30)), out = [];
+          kahfToggle(); all[0].currentTime = 300; tick(2000); all[0].onerror(); await soon(); if (all.length !== 2 || all[1].currentTime !== 300) out.push('an error: ' + all.length);
+          all[1].currentTime = 400; tick(2000); tick(9000); if (all.length !== 2) out.push('too soon'); tick(12000); await soon(); if (all.length !== 3 || all[2].currentTime !== 400 || !all[1].off) out.push('it stood still: ' + all.length);
+          CTRL.quran = true; renderLive(); if (KAHF_AUDIO || !all[2].off) out.push('on under the broadcast'); tick(30000); await soon(); if (all.length !== 3) out.push('back though stopped');
+          Date.now = real; window.setTimeout = st; window.setInterval = si; return out;
+        });
+        check('Surat al-Kahf goes on from its place after a cut, and stops for the broadcast', !k.length, k.join(' | '));
+      }
+      await p.close();
+    }
+    const home = await open('home=1&lat=21.5&lon=39.2', { route: demo(AT, { now: { quran: true } }) }); await home.until(loaded, 8000);
+    check("the launcher's page, which has no player, keeps its cards", await home.evaluate(() => { renderLive(); return CTRL.quran && getComputedStyle(document.getElementById('live-tv')).display === 'none'; }));
+    await home.close();
   },
 
   // ---- quick: shown at once, from nothing, on a processor six times slower

@@ -127,7 +127,7 @@
         <button class="main" onclick="setQuran(true)">تشغيل</button>
         <button class="main" style="background:#26423a;color:var(--txt)" onclick="setQuran(false)">إيقاف</button>
       </div>
-      <p class="muted">تظهر النافذة على شاشة التوقف أو المعاينة. إذا كان التلفزيون في تطبيق، تظهر أول ما تشتغل شاشة التوقف.</p>
+      <p class="muted">يظهر البث في مكان البطاقات على شاشة التوقف، بلا إعلانات، وإذا انقطع رجع وحده. إذا كان التلفزيون في تطبيق، يظهر أول ما تشتغل شاشة التوقف.</p>
     </div>
     <div class="card ask" id="home-ask" hidden></div>
     <div class="card">
@@ -343,13 +343,6 @@
       <label>المصدر (الديوان أو القصيدة أو الرابط)</label><input id="pick-src" maxlength="90">
       <button class="main" onclick="addPick()">إضافة</button>
       <ul id="pick-list"></ul>
-    </div>
-    <div class="card">
-      <h2>📺 نافذة قناة القرآن</h2>
-      <div class="row">
-        <div><label>الحجم</label><select id="q-size"><option value="s">صغيرة</option><option value="m">متوسطة</option><option value="l">كبيرة</option></select></div>
-        <div><label>المكان</label><select id="q-pos"><option value="tc">فوق بالوسط</option><option value="tr">فوق يمين</option><option value="tl">فوق يسار</option><option value="bc">تحت بالوسط</option><option value="br">تحت يمين</option><option value="bl">تحت يسار</option></select></div>
-      </div>
     </div>
     <div class="card">
       <h2>🕌 صوت الأذان</h2>
@@ -754,7 +747,7 @@ async function remoteStatus(apps){
 function render(){
   if(JSON.stringify(STATE.menu || []) !== renderTabs.last) renderTabs();   // another phone changed the order
   { const gp = document.getElementById('g-perm'); if(gp) gp.style.display = STATE.overlay === false ? 'block' : 'none'; }
-  $('quran-state').innerHTML = STATE.quran ? (STATE.quranUp === false ? '<span class="on-air">● البث مفتوح، ويظهر مع شاشة التوقف</span>' : `<span class="on-air">● البث شغّال${STATE.quranBy === 'youtube' ? ' من يوتيوب احتياطيًا' : ''}</span>`) : '<span class="off-air">○ البث متوقف</span>';
+  $('quran-state').innerHTML = STATE.quran ? (STATE.quranUp === false ? '<span class="on-air">● البث مفتوح، ويظهر مع شاشة التوقف</span>' : `<span class="on-air">● البث شغّال</span>`) : '<span class="off-air">○ البث متوقف</span>';
   $('pass-now-l').textContent = STATE.ownPassword ? 'كلمة المرور الحالية' : 'الرمز السري الحالي (٦ أرقام في إعدادات التلفزيون)';
   const m = STATE.message, live = m && m.text && (!m.until || m.until > Date.now());
   $('home-msg').innerHTML = '<h2>💬 الرسالة</h2>' + (live
@@ -790,7 +783,6 @@ function render(){
   const d = dispFor($('disp-tv').value), cards = d.cards || {}; $('salary-date').value=d.salaryDate||''; ['fitr','adha'].forEach((k,i)=>{const h=(d.salaryHolidays||[])[i]||{}; $('salary-'+k+'-from').value=h.from||''; $('salary-'+k+'-to').value=h.to||'';});
   $('cards').innerHTML = CARDS.map(([k, t]) => `<div class="switch"><span>${t}</span><input type="checkbox" data-card="${k}" ${cards[k] === false ? '' : 'checked'}></div>`).join('');
   $('card-sec').value = String(d.cardSec || 30); $('photo-min').value = String(d.photoMin || 15);
-  $('q-size').value = d.quranSize || 's'; $('q-pos').value = d.quranPos || 'tc';
   const am = m => ['full', 'takbir', 'off'].includes(m) ? m : null;
   $('adhan-mode').value = d.adhanSound === false ? 'off' : am(d.adhanMode) || 'full';
   $('adhan-volume').value = d.adhanVolume == null ? 20 : d.adhanVolume;
@@ -1161,7 +1153,7 @@ function saveDisplay(){
   const cards = {}; document.querySelectorAll('[data-card]').forEach(x => cards[x.dataset.card] = x.checked);
   const base = STATE.display || {}, tv = $('disp-tv').value;
   const put = v => save('display', tv ? {...base, perTv: {...(base.perTv || {}), [tv]: v}} : {...base, ...v});
-  put({salaryDate:$('salary-date').value, salaryHolidays:['fitr','adha'].map(k=>({from:$('salary-'+k+'-from').value,to:$('salary-'+k+'-to').value})), cards, cardSec: +$('card-sec').value, photoMin: +$('photo-min').value, quranSize: $('q-size').value, quranPos: $('q-pos').value,
+  put({salaryDate:$('salary-date').value, salaryHolidays:['fitr','adha'].map(k=>({from:$('salary-'+k+'-from').value,to:$('salary-'+k+'-to').value})), cards, cardSec: +$('card-sec').value, photoMin: +$('photo-min').value,
     adhanMode: $('adhan-mode').value, adhanFajrMode: $('adhan-fajr-mode').value, adhanVolume: $('adhan-volume').value === '' ? 20 : Math.max(0, Math.min(100, Math.round(+$('adhan-volume').value || 0))), autoQuran: $('auto-quran').checked, matchSound: $('match-sound').checked,
     whistle: $('whistle').value, taskSound: $('task-sound').checked, startOnPower: $('start-power').checked,
     adhanOverApps: $('adhan-apps').checked, lowRam: $('low-ram').value});
