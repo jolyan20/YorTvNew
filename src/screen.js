@@ -961,7 +961,7 @@ function occasionDates(){
   const hol = SCHOOL.holidays.map(h => ({h, from: ymd(h.from), to: ymd(h.to)})).find(x => x.to >= t0);
   if(hol){
     const len = Math.round((hol.to - hol.from) / 86400000) + 1;   // both ends included
-    const lenWord = len === 2 ? 'يومان' : len >= 3 && len <= 10 ? ar(len) + ' أيام' : ar(len) + ' يوماً';
+    const lenWord = (len === 2 ? 'يومان' : len >= 3 && len <= 10 ? ar(len) + ' أيام' : ar(len) + ' يوماً').replace(' ', '\u00a0');
     list.push({o: {name: hol.h.name + ' (' + lenWord + ')', greet: 'إجازة سعيدة'}, school: hol, t: hol.from, ic: 'school',
       label: 'الإجازة القادمة · ' + hol.h.name + ' (' + lenWord + ')', days: Math.max(0, Math.round((hol.from - t0) / 86400000))});
   }
