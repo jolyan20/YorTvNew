@@ -400,20 +400,24 @@ const TESTS = {
   // ---- the Quran channel, the Friday broadcast, a clip and the adhan: in the cards' place only, each giving way to the adhan
   async live() {
     const java = readFileSync(new URL('../android/app/src/main/java/sa/yourtv/v2/screensaver/QuranWindow.java', import.meta.url), 'utf8');
-    const CARD = java.match(/CARD = \{(\d+), (\d+), (\d+), (\d+)\}/).slice(1).map(Number);
+    const CARD = java.match(/CARD = \{(\d+), (\d+), (\d+), (\d+)\}/).slice(1).map(Number), CLIP = +java.match(/CLIP_HIGH = (\d+)/)[1];
     for (const size of SIZES) {
       const p = await open('lat=21.5&lon=39.2', { size }); await p.until(loaded, 8000);
-      const r = await p.evaluate(CARD => {
+      const r = await p.evaluate(({ CARD, CLIP }) => {
         const out = [], asked = [], at = id => getComputedStyle(document.getElementById(id)), k = 1920 / innerWidth, say = (ok, what) => { if (!ok) out.push(what + ': ' + up()); };
         const up = () => ['adhan', 'dua', 'live-tv', 'kick'].filter(id => at(id).display !== 'none').join() || (at('wbody').visibility === 'visible' ? 'cards' : 'nothing');
-        let shift = [0, 0]; quiet = o => { if ('hold' in o) asked.push(o.hold); if (o.shift) shift = o.shift.map(x => x * 1920); }; document.querySelector('.stage').style.transition = 'none'; loadControl = async () => { }; matchMoments = () => { };
+        let shift = [0, 0], told = {}; quiet = o => { if ('hold' in o) asked.push(o.hold); if (o.shift) { shift = o.shift.map(x => x * 1920); told = o; } }; document.querySelector('.stage').style.transition = 'none'; loadControl = async () => { }; matchMoments = () => { };
         const turn = on => { CTRL.quran = on; renderLive(); }, pr = PRAYERS.find(x => x.key === 'Maghrib'), T = pr.h * 60 + pr.mi;
         say(up() === 'cards', 'before'); turn(true); say(up() === 'live-tv', 'turned on by hand');
-        const card = document.querySelector('.week').getBoundingClientRect(), v = document.querySelector('#live-tv .v').getBoundingClientRect(), w = document.querySelector('#live-tv .bt').getBoundingClientRect();
-        const apart = () => { const v = document.querySelector('#live-tv .v').getBoundingClientRect(), far = [v.left * k - CARD[0] - shift[0], v.top * k - CARD[1] - shift[1], v.width * k - CARD[2], v.height * k - CARD[3]].map(x => +x.toFixed(1));
+        const box = s => document.querySelector(s).getBoundingClientRect();
+        const apart = (high = CARD[3]) => { const v = box('#live-tv .v'), far = [v.left * k - CARD[0] - shift[0], v.top * k - CARD[1] - shift[1], v.width * k - CARD[2], v.height * k - high].map(x => +x.toFixed(1));
           if (far.some(x => Math.abs(x) > 1)) out.push("the app's window is not where the page leaves room: " + far); }, moves = new Set();
         apart(); for (let i = 0; i < SHIFT_SEQ.length; i++) { pixelShift(); apart(); moves.add(shift.join()); } if (moves.size < 3) out.push('the window is not told that the page moves');
-        if (w.top < v.bottom - 1 || w.bottom > card.bottom + 1) out.push('the words are under the picture or out of the card');
+        // its title, told to the app, which writes it over the picture's top: one line, inside the card
+        const name = want => { const t = document.querySelector('#live-tv .over'), r = document.createRange(); r.selectNodeContents(t); const b = r.getBoundingClientRect(), c = box('.week');
+          if (told.title !== want || t.textContent !== want || b.left < c.left + 20 / k || b.right > c.right - 20 / k || b.top < c.top || b.bottom * k > c.top * k + 110) out.push('the title: ' + JSON.stringify([told.title, t.textContent, b.width * k, b.bottom * k])); };
+        name('القرآن الكريم'); HARAM_NOW = { name: 'خطبة الجمعة وصلاتها' }; renderLive(); name('خطبة الجمعة وصلاتها'); HARAM_NOW = null; renderLive(); name('القرآن الكريم');
+        if (told.high !== CARD[3]) out.push('the height told: ' + told.high); document.documentElement.classList.add('nokids'); tellShift(); apart(told.high); if (told.high <= CARD[3]) out.push('a card without the children under it: ' + told.high); document.documentElement.classList.remove('nokids'); tellShift();
         // the adhan takes the place, then its dua, then the broadcast is back; OK in between does not turn it off
         CTRL.adhanDefault = true; ADHAN_DONE = ADHAN_FINISHED = DUA_DONE = ''; renderAdhan(T + .1);
         say(up() === 'adhan' && ADHAN_ACTIVE && asked.pop() === 660, 'the adhan'); say(cardAction() === true, 'OK in the adhan');
@@ -425,9 +429,10 @@ const TESTS = {
         // cut in the middle by a page that started again: the adhan goes on, once
         CTRL.adhanDefault = true; ADHAN_DONE = ADHAN_FINISHED = DUA_DONE = ''; localStorage.setItem('adhanOn', todayKey() + 'Maghrib'); renderAdhan(T + 2.7); say(up() === 'adhan' && ADHAN_ACTIVE, 'an adhan cut off');
         ADHAN_STOP(); closeDua(); renderAdhan(T + 3.5); say(up() === 'cards' && !localStorage.getItem('adhanOn'), 'after it');
-        CTRL.clipUp = true; renderLive(); say(up() === 'live-tv' && /مقطع/.test(document.getElementById('live-tv').textContent) && cardAction() === false, 'a clip'); CTRL.clipUp = false; renderLive(); say(up() === 'cards', 'after the clip');
+        CTRL.clipUp = true; renderLive(); say(up() === 'live-tv' && /مقطع/.test(document.getElementById('live-tv').textContent) && cardAction() === false, 'a clip'); apart(CLIP);
+        if (box('#live-tv .bt').top < box('#live-tv .v').bottom - 1 || box('#live-tv .bt').bottom > box('.week').bottom + 1) out.push("the clip's words are under it or out of the card"); CTRL.clipUp = false; renderLive(); say(up() === 'cards', 'after the clip');
         return out;
-      }, CARD);
+      }, { CARD, CLIP });
       check(`${size.join('x')}: the broadcast and a clip in the cards' place only, back by itself after the adhan and its dua`, !r.length && !p.errors.length, r.join(' | ') + p.errors.join('; '));
       if (size[0] === 1920) {
         const k = await p.evaluate(async () => {   // the recitation of al-Kahf: cut off, it goes on from its place; stopped, it stays so

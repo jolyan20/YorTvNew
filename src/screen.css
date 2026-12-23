@@ -289,10 +289,12 @@ small{font-size:18px}b{font-weight:500}
 .pic video,.pic .v{width:100%;height:400px;object-fit:cover;background:#000}
 .pic .v{display:grid;place-items:center;color:var(--soft)}
 .bt{display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 34px;border-top:1px solid var(--ln)}
-.bt .big{font:700 56px/84px D,T;color:var(--gold);white-space:nowrap;text-align:start}
+.bt .big,.over{font:700 56px/84px D,T;color:var(--gold);white-space:nowrap;text-align:start}
+/* the broadcast fills the card, its title over the picture: the app draws both over this, in the same place (QuranWindow) */
+.week>div.full{padding:0;background:#000}
+.full .v{display:grid;place-items:center;align-content:center;gap:6px;color:var(--soft)}
+.over{position:absolute;top:14px;left:0;right:0;text-align:center}
 .bt>div:last-child{text-align:center;padding-inline-start:34px;border-inline-start:1px solid var(--ln)}
-.dot{display:inline-flex;align-items:center;gap:10px}
-.dot::before{content:"";width:12px;height:12px;border-radius:50%;background:#ff6b5c}
 .kick{align-content:center;justify-items:center;gap:26px;text-align:center}
 .kick .gm{grid-template-columns:190px 160px 190px;padding:0}
 .kick .crest{width:130px;height:130px}

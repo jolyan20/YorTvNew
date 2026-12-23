@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZrL8oiFMiU6OsR2KM/K/v501I8wpASDOYyZnGS4haPw=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xyjaCbC01nlr+QigxU3jHXexrffsDemsDlOfLaqI0kI=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -258,10 +258,11 @@ small{font-size:.9375vw}b{font-weight:500}
 .pic video,.pic .v{width:100%;height:20.8333vw;object-fit:cover;background:#000}
 .pic .v{display:grid;place-items:center;color:var(--soft)}
 .bt{display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 1.7708vw;border-top:.0521vw solid var(--ln)}
-.bt .big{font:700 2.9167vw/4.375vw D,T;color:var(--gold);white-space:nowrap;text-align:start}
+.bt .big,.over{font:700 2.9167vw/4.375vw D,T;color:var(--gold);white-space:nowrap;text-align:start}
+.week>div.full{padding:0;background:#000}
+.full .v{display:grid;place-items:center;align-content:center;gap:.3125vw;color:var(--soft)}
+.over{position:absolute;top:.7292vw;left:0;right:0;text-align:center}
 .bt>div:last-child{text-align:center;padding-inline-start:1.7708vw;border-inline-start:.0521vw solid var(--ln)}
-.dot{display:inline-flex;align-items:center;gap:.5208vw}
-.dot::before{content:"";width:.625vw;height:.625vw;border-radius:50%;background:#ff6b5c}
 .kick{align-content:center;justify-items:center;gap:1.3542vw;text-align:center}
 .kick .gm{grid-template-columns:9.8958vw 8.3333vw 9.8958vw;padding:0}
 .kick .crest{width:6.7708vw;height:6.7708vw}
@@ -1180,7 +1181,7 @@ function autoQuran(){
     else if(hijriMonthNow() === 9 && m(mk.Isha) != null) w = {k: todayKey() + ':tar', name: 'صلاة التراويح', from: m(mk.Isha) - 5, to: m(mk.Isha) + 150};
     if(w && !(now >= w.from && now < w.to)) w = null;
   }catch(e){ return; }
-  HARAM_NOW = w;
+  HARAM_NOW = w; renderLive();
   let st = {};
   try{ st = JSON.parse(localStorage.getItem('autoQ') || '{}'); }catch(e){}
   if(w && st.k !== w.k){
@@ -1191,20 +1192,21 @@ function autoQuran(){
   try{ localStorage.setItem('autoQ', JSON.stringify(st)); }catch(e){}
 }
 
-// the page moves a little now and then (no text burns into the panel): the app's window moves with it, as shares of the width
-const tellShift = () => { if(LIVE() || CTRL.clipUp) quiet({shift: SHIFT_SEQ[shiftTick].map(v => +(v / innerWidth).toFixed(5))}); };
-// the words under the picture, while the app shows the broadcast or a clip in the cards' place
+const liveTitle = () => HARAM_NOW ? HARAM_NOW.name : 'القرآن الكريم';
+// the page moves a little now and then (no text burns into the panel): the app's window moves with it, as shares of the
+// width; it is as high as the card, and writes the broadcast's title over its picture
+const tellShift = () => { if(LIVE() || CTRL.clipUp) quiet({shift: SHIFT_SEQ[shiftTick].map(v => +(v / innerWidth).toFixed(5)), title: liveTitle(),
+  high: Math.round(document.querySelector('.lt').getBoundingClientRect().height * 1920 / innerWidth)}); };
+// what is under the app's window while it shows the broadcast (its title, in the same place) or a clip (its words)
 function renderLive(){
   const el = document.getElementById('live-tv'), live = LIVE(), on = live || (!!CTRL.clipUp && _Q.get('home') !== '1');
   if(live && !el.classList.contains('on')){ kahfStop(); if(Date.now() < DUA_UNTIL) quietForDua(); }   // just turned on
-  if(on && !el.classList.contains('on')) tellShift();
+  if(!on) el.__t = ''; else if(el.__t !== liveTitle()){ el.__t = liveTitle(); tellShift(); }
   document.documentElement.classList.toggle('qcard', on);   // a message steps to its side
-  el.classList.toggle('on', on); el.classList.toggle('pic', on);
+  el.classList.toggle('on', on); el.classList.toggle('pic', !!CTRL.clipUp); el.classList.toggle('full', !CTRL.clipUp);
   if(!on) return;
   if(CTRL.clipUp){ setHTML(el, '<div class="v"></div><div class="bt"><div><div class="big">مقطع فيديو</div><div class="l">زر OK يغلقه</div></div><div><div class="l">من</div><div class="n48">YouTube</div></div></div>'); return; }
-  const w = HARAM_NOW, until = w ? `ينتهي وحده ${fmt12(Math.floor(w.to / 60) % 24, w.to % 60)}` : 'زر OK يغلقه';
-  setHTML(el, `<div class="v">يفتح البث…</div><div class="bt"><div><div class="l">من المسجد الحرام</div><div class="big">${w ? w.name : 'القرآن الكريم'}</div><div class="l">${until}</div></div>`
-    + `<div><div class="l">البث</div><div class="n48"><span class="dot">مباشر</span></div></div></div>`);
+  setHTML(el, `<div class="v"><div>يفتح البث…</div><div class="l">زر OK يغلقه</div></div><div class="over">${liveTitle()}</div>`);
 }
 
 function hijriMonthNow(){

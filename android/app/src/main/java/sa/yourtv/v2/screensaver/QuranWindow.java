@@ -23,13 +23,15 @@ import android.widget.TextView;
 final class QuranWindow {
     private static final String ORIGIN = "https://jolyan20.github.io/YorTvNew/";
     private static final int BEAT_MS = 2000;
-    /** the turning card's picture on the page, 1920 wide: left, top, width, height (tests/page.test.mjs measures it) */
-    private static final int[] CARD = {56, 36, 712, 400};
+    /** the turning card on the page, 1920 wide: left, top, width, height (tests/page.test.mjs measures it). The broadcast
+     *  fills it, its title over the picture; a clip is whole, at the top of the card, over the page's words */
+    private static final int[] CARD = {56, 36, 712, 628};
+    private static final int CLIP_HIGH = 400;
 
     private final FrameLayout root;
     private final Context app;
     private FrameLayout box;          // the window; one of the next two is in it
-    private TextView note;            // «يفتح البث…», over it
+    private TextView note, heading;   // «يفتح البث…» and the broadcast's title, over it
     private LivePlayer live;
     private WebView web;              // a YouTube clip
     private boolean clip, away, ended;
@@ -38,6 +40,8 @@ final class QuranWindow {
     private final AudioManager.OnAudioFocusChangeListener deaf = change -> { };   // whoever takes the sound, the broadcast goes on
     private static volatile QuranWindow shown;   // the window of the screen that is open on this TV
     private static volatile float shiftX, shiftY;
+    private static volatile int high = CARD[3];
+    private static volatile String title = "القرآن الكريم";
     private static volatile long heldUntil;      // the adhan or a recitation has the sound until then (elapsed ms)
 
     private final Runnable beat = new Runnable() {
@@ -118,12 +122,20 @@ final class QuranWindow {
     private final Runnable loud = () -> volume(1f);
 
     /** the page moves a few pixels now and then, so that nothing burns into the panel: the window goes with it (shares of
-     *  the screen's width) */
-    static void shift(float x, float y) {
+     *  the screen's width). It also says how high its card is (taller in a home without the children's line) and what
+     *  the broadcast is called now (the Friday prayer, Taraweeh) */
+    static void page(float x, float y, int cardHigh, String name) {
         shiftX = Math.max(-0.01f, Math.min(0.01f, x));
         shiftY = Math.max(-0.01f, Math.min(0.01f, y));
+        if (cardHigh >= CLIP_HIGH && cardHigh <= 900) high = cardHigh;
+        if (!name.isEmpty()) title = name.substring(0, Math.min(40, name.length()));
         final QuranWindow q = shown;
-        if (q != null) q.root.post(() -> { if (q.box != null) q.box.animate().translationX(shiftX * q.root.getWidth()).translationY(shiftY * q.root.getWidth()).setDuration(1000); });
+        if (q != null) q.root.post(() -> {
+            if (q.box == null) return;
+            if (q.heading != null) q.heading.setText(title);
+            if (q.live != null && q.box.getLayoutParams().height != q.where().height) { q.box.setLayoutParams(q.where()); q.live.view.setLayoutParams(q.picture()); }
+            q.box.animate().translationX(shiftX * q.root.getWidth()).translationY(shiftY * q.root.getWidth()).setDuration(1000);
+        });
     }
 
     private void volume(float v) {
@@ -189,23 +201,55 @@ final class QuranWindow {
 
     private FrameLayout.LayoutParams where() {
         float k = root.getWidth() / 1920f;   // the page is drawn to the screen's width too
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(CARD[2] * k), Math.round(CARD[3] * k), Gravity.TOP | Gravity.LEFT);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(CARD[2] * k), Math.round((clip ? CLIP_HIGH : high) * k), Gravity.TOP | Gravity.LEFT);
         lp.setMargins(Math.round(CARD[0] * k), Math.round(CARD[1] * k), 0, 0);
         return lp;
     }
 
-    private void openBox(View inside, String words) {
-        final int round = NoticeBox.px(app, 18);   // the card's corners: its top ones only
+    /** the broadcast (16:9) is as high as the card, so its sides are cut. What the channel writes along its foot, the surah
+     *  and the reciter, stays whole: it stands between 22 and 76 % of the picture's width, the date and the hour outside
+     *  20 to 84 % */
+    private FrameLayout.LayoutParams picture() {
+        float k = root.getWidth() / 1920f, h = high * k, w = h * 16 / 9;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(w), Math.round(h), Gravity.TOP | Gravity.LEFT);
+        lp.leftMargin = -Math.round(w * Math.max(0.20f, 0.4925f - CARD[2] * k / w / 2));
+        return lp;
+    }
+
+    /** the title over the top of the picture, on a shade that keeps it clear of a white one; darker in the corners, where
+     *  the channel's own marks are cut */
+    private TextView heading() {
+        TextView t = NoticeBox.text(root.getContext(), title, "ThmanyahDisplay-Bold", 56, 0xFFF3C969);
+        t.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        t.setPadding(0, NoticeBox.px(app, 21), 0, 0);
+        t.setSingleLine(true);
+        android.graphics.drawable.GradientDrawable shade = new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xCC000000, 0x99000000, 0});
+        t.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{shade, corner(0f), corner(1f)}));
+        return t;
+    }
+
+    private android.graphics.drawable.GradientDrawable corner(float x) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        g.setGradientCenter(x, 0.37f);
+        g.setGradientRadius(NoticeBox.px(app, 124));
+        g.setColors(new int[]{0xF5000000, 0xB3000000, 0});
+        return g;
+    }
+
+    private void openBox(View inside, FrameLayout.LayoutParams size, String words) {
+        final int round = NoticeBox.px(app, 18), below = clip ? round : 0;   // the card's corners: a clip has its top ones only
         box = new FrameLayout(root.getContext());
         box.setBackgroundColor(0xFF000000);
         box.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View v, android.graphics.Outline o) {
-                o.setRoundRect(0, 0, v.getWidth(), v.getHeight() + round, round);
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight() + below, round);
             }
         });
         box.setClipToOutline(true);
         FrameLayout.LayoutParams all = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
-        box.addView(inside, all);
+        box.addView(inside, size == null ? all : size);
         if (words != null) {
             TextView t = note = new TextView(root.getContext());
             t.setText(words);
@@ -215,6 +259,7 @@ final class QuranWindow {
             t.setGravity(Gravity.CENTER);
             t.setTypeface(NoticeBox.font(app, "Thmanyah-Regular"));
             box.addView(t, all);
+            box.addView(heading = heading(), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, NoticeBox.px(app, 200), Gravity.TOP));
         }
         box.setTranslationX(shiftX * root.getWidth());
         box.setTranslationY(shiftY * root.getWidth());
@@ -224,7 +269,7 @@ final class QuranWindow {
     private void close() {
         if (live != null) { live.close(); live = null; }
         if (web != null) { box.removeView(web); web.destroy(); web = null; }
-        if (box != null) { root.removeView(box); box = null; note = null; }
+        if (box != null) { root.removeView(box); box = null; note = heading = null; }
         AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         if (am != null) am.abandonAudioFocus(deaf);
     }
@@ -238,7 +283,7 @@ final class QuranWindow {
             if (!picture) note.setText("انقطع البث، ويعود وحده…");
             note.setVisibility(picture ? View.GONE : View.VISIBLE);
         });
-        openBox(live.view, "يفتح البث…");
+        openBox(live.view, picture(), "يفتح البث…\nزر OK يغلقه");
     }
 
     /** YouTube's own player, for a clip */
@@ -283,7 +328,7 @@ final class QuranWindow {
             + "var w=START+(hnow()-T0)/1000;if(w>START+.5&&w<END&&Math.abs(c-w)>.4)P.seekTo(w,true)}"
             + "</script><script src='https://www.youtube.com/iframe_api'></script></body></html>";
         web = w;
-        openBox(w, null);
+        openBox(w, null, null);
         w.loadDataWithBaseURL(ORIGIN, html, "text/html", "utf-8", null);
     }
 

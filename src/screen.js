@@ -848,7 +848,7 @@ function autoQuran(){
     else if(hijriMonthNow() === 9 && m(mk.Isha) != null) w = {k: todayKey() + ':tar', name: 'صلاة التراويح', from: m(mk.Isha) - 5, to: m(mk.Isha) + 150};
     if(w && !(now >= w.from && now < w.to)) w = null;
   }catch(e){ return; }
-  HARAM_NOW = w;
+  HARAM_NOW = w; renderLive();
   let st = {};
   try{ st = JSON.parse(localStorage.getItem('autoQ') || '{}'); }catch(e){}
   if(w && st.k !== w.k){
@@ -859,20 +859,21 @@ function autoQuran(){
   try{ localStorage.setItem('autoQ', JSON.stringify(st)); }catch(e){}
 }
 
-// the page moves a little now and then (no text burns into the panel): the app's window moves with it, as shares of the width
-const tellShift = () => { if(LIVE() || CTRL.clipUp) quiet({shift: SHIFT_SEQ[shiftTick].map(v => +(v / innerWidth).toFixed(5))}); };
-// the words under the picture, while the app shows the broadcast or a clip in the cards' place
+const liveTitle = () => HARAM_NOW ? HARAM_NOW.name : 'القرآن الكريم';
+// the page moves a little now and then (no text burns into the panel): the app's window moves with it, as shares of the
+// width; it is as high as the card, and writes the broadcast's title over its picture
+const tellShift = () => { if(LIVE() || CTRL.clipUp) quiet({shift: SHIFT_SEQ[shiftTick].map(v => +(v / innerWidth).toFixed(5)), title: liveTitle(),
+  high: Math.round(document.querySelector('.lt').getBoundingClientRect().height * 1920 / innerWidth)}); };
+// what is under the app's window while it shows the broadcast (its title, in the same place) or a clip (its words)
 function renderLive(){
   const el = document.getElementById('live-tv'), live = LIVE(), on = live || (!!CTRL.clipUp && _Q.get('home') !== '1');
   if(live && !el.classList.contains('on')){ kahfStop(); if(Date.now() < DUA_UNTIL) quietForDua(); }   // just turned on
-  if(on && !el.classList.contains('on')) tellShift();
+  if(!on) el.__t = ''; else if(el.__t !== liveTitle()){ el.__t = liveTitle(); tellShift(); }
   document.documentElement.classList.toggle('qcard', on);   // a message steps to its side
-  el.classList.toggle('on', on); el.classList.toggle('pic', on);
+  el.classList.toggle('on', on); el.classList.toggle('pic', !!CTRL.clipUp); el.classList.toggle('full', !CTRL.clipUp);
   if(!on) return;
   if(CTRL.clipUp){ setHTML(el, '<div class="v"></div><div class="bt"><div><div class="big">مقطع فيديو</div><div class="l">زر OK يغلقه</div></div><div><div class="l">من</div><div class="n48">YouTube</div></div></div>'); return; }
-  const w = HARAM_NOW, until = w ? `ينتهي وحده ${fmt12(Math.floor(w.to / 60) % 24, w.to % 60)}` : 'زر OK يغلقه';
-  setHTML(el, `<div class="v">يفتح البث…</div><div class="bt"><div><div class="l">من المسجد الحرام</div><div class="big">${w ? w.name : 'القرآن الكريم'}</div><div class="l">${until}</div></div>`
-    + `<div><div class="l">البث</div><div class="n48"><span class="dot">مباشر</span></div></div></div>`);
+  setHTML(el, `<div class="v"><div>يفتح البث…</div><div class="l">زر OK يغلقه</div></div><div class="over">${liveTitle()}</div>`);
 }
 
 function hijriMonthNow(){

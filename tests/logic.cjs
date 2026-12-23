@@ -58,7 +58,7 @@ const pass = s => console.log('PASS ' + s);
   const tv = (o = {}) => {
     const posts = [], store = {};
     const c = vm.createContext({ TV: p => p, fetch: (u, q) => { const b = JSON.parse(q.body); posts.push(b); c.CTRL.quran = b.on; return Promise.resolve(); }, loadControl() {}, Date, Math, JSON,
-      kahfStop() {}, ADHAN_ACTIVE: false, DUA_UNTIL: 0, _Q: new URLSearchParams(o.home ? 'home=1' : ''), CTRL: { quran: false }, DISP: () => ({ autoQuran: !o.off }),
+      kahfStop() {}, renderLive() {}, ADHAN_ACTIVE: false, DUA_UNTIL: 0, _Q: new URLSearchParams(o.home ? 'home=1' : ''), CTRL: { quran: false }, DISP: () => ({ autoQuran: !o.off }),
       computePrayers: () => ({ Dhuhr: '12:20', Isha: '19:00' }), hm2m: s => { const [a, b] = s.split(':'); return a * 60 + +b; }, now: [12, 0], weekdayOf: () => c.day || 'Fri',
       riyadhParts: () => ({ h: c.now[0], mi: c.now[1] }), todayKey: () => 'd1', hijriMonthNow: () => c.month || 7,
       localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } } });

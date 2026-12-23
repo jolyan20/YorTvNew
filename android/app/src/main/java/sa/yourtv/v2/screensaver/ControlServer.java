@@ -171,13 +171,13 @@ final class ControlServer implements Runnable {
                 adhanVolume(a.optBoolean("on"), a.has("level") ? a.optInt("level") : -1);   // a message's own level, else the adhan's
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
-            if ("/api/quiet".equals(path)) {   // the screen page sounds something: the broadcast waits («hold» seconds, 0: over), is lower («duck» ms) or moves («shift»)
+            if ("/api/quiet".equals(path)) {   // the screen page sounds something: the broadcast waits («hold» seconds, 0: over), is lower («duck» ms) or moves («shift», with its «title» and the card's height)
                 if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 if (a.has("hold")) QuranWindow.hold(Math.min(7200, a.optInt("hold")));
                 JSONArray m = a.optJSONArray("shift");   // the page has moved a little: its window with it
-                if (m != null && m.length() == 2) QuranWindow.shift((float) m.optDouble(0, 0), (float) m.optDouble(1, 0));
+                if (m != null && m.length() == 2) QuranWindow.page((float) m.optDouble(0, 0), (float) m.optDouble(1, 0), a.optInt("high"), a.optString("title"));
                 if (a.has("duck")) QuranWindow.duck(Math.max(500, Math.min(20_000, a.optInt("duck"))));
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
