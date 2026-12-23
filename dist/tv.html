@@ -39,7 +39,7 @@ small{font-size:.9375vw}b{font-weight:500}
 .saw,.orn{font-family:M,T}
 .orn{color:var(--gold)}
 .rt{right:2.9167vw;top:1.875vw;width:23.75vw;height:38.5417vw;padding:1.3542vw}
-.clock-face{position:relative;width:20.8333vw;height:20.8333vw;margin:0 auto}
+.clock-face{position:relative;width:18.9583vw;height:18.9583vw;margin:0 auto}
 .clock-face img{position:absolute;inset:0;width:100%;height:100%}
 .clock-face .wnight{opacity:var(--night,0)}
 .clock-face svg{position:absolute;inset:0;width:100%;height:100%}
@@ -47,7 +47,7 @@ small{font-size:.9375vw}b{font-weight:500}
 .clock-face.lit .bl{fill:#fff}.clock-face.lit .ml{stroke:#c9d8d0}
 .clock-face.beam{box-shadow:0 0 0 .2083vw #f3c969,0 0 1.875vw .2083vw #f3c96966}
 .clock-face.beam-adhan{box-shadow:0 0 0 .2083vw #f3c969,0 0 3.125vw .8333vw #f3c96966}
-.now{display:flex;justify-content:space-between;align-items:center;margin-top:.9375vw;padding-bottom:.7292vw;border-bottom:.0521vw solid var(--ln);white-space:nowrap}
+.now{display:flex;justify-content:space-between;align-items:center;margin-top:.8333vw;padding-bottom:.625vw;border-bottom:.0521vw solid var(--ln);white-space:nowrap}
 .time{font:700 2.3958vw/2.2917vw D,T;letter-spacing:-.01em}
 .nx{text-align:left}.nx .l{color:#fff}
 .np{font:700 1.4583vw/1.9792vw D,T;color:var(--gold)}
@@ -58,6 +58,9 @@ small{font-size:.9375vw}b{font-weight:500}
 .ds>div{display:contents}
 .ds u{text-decoration:none;font-size:.9375vw;line-height:1.1458vw;text-align:center;border:.0521vw solid #ffffff4d;border-radius:.3646vw;color:var(--soft)}
 .ds .y{text-align:left}
+.sn{display:grid;grid-template-columns:1fr auto;column-gap:.7292vw;margin-top:.4688vw;padding-top:.4688vw;border-top:.0521vw solid var(--ln);font-size:.9375vw;line-height:1.4062vw;color:var(--soft);white-space:nowrap}
+.sn:empty{display:none}
+.sn b{color:var(--teal);text-align:left}
 .md{position:absolute;left:41.25vw;top:1.875vw;width:30.8333vw;height:38.5417vw;display:grid;grid-template-rows:12.5vw 10.7292vw 12.8125vw;gap:1.25vw}
 .pr{display:grid;grid-template-columns:repeat(4,1fr);gap:.4167vw 0;margin:-.2083vw -.5208vw 0;text-align:center;white-space:nowrap}
 .pr>div{border-radius:.625vw;padding:.2083vw 0;font-size:.9375vw;line-height:1.3542vw;color:var(--soft)}
@@ -95,10 +98,16 @@ small{font-size:.9375vw}b{font-weight:500}
 .ks{left:2.9167vw;top:35.8333vw;width:37.0833vw;height:4.5833vw;display:flex;align-items:center;padding:0 1.3542vw}
 .ks .hd{border:0;margin:0;padding:0;padding-inline-end:1.3542vw;line-height:2.2917vw;border-inline-end:.0521vw solid var(--ln)}
 .ks .kids{flex:1;display:flex;justify-content:space-between;padding-inline-start:1.3542vw;color:var(--soft);font-size:.9375vw;white-space:nowrap}
-.ks .kids>span{display:flex;align-items:center;gap:.3646vw}
+.ks .kids span{display:flex;align-items:center;gap:.3646vw}
+.ks .kids>.fc{display:grid;grid-template-columns:auto 1fr;gap:0 .4688vw;line-height:1.3542vw;min-width:0}
+.ks .face{grid-row:1/3}
+.ks .kids .one{display:block}
 .ks .kids .ic,.gold{color:var(--gold)}
 .ks .kids .ic{width:1.0417vw;height:1.0417vw;margin-bottom:.2604vw}
 .ks b{font-size:1.1458vw;color:#fff}
+.face{flex:none;width:2.8125vw;height:2.8125vw;border-radius:50%;background:center/cover;overflow:hidden}
+.face svg{width:100%;height:100%}
+.week .face{width:8.8542vw;height:8.8542vw}
 .xf-in{animation:rise .7s cubic-bezier(.22,.61,.36,1)}
 @keyframes rise{from{opacity:0;transform:translateY(.5208vw)}}
 .remote-focus{box-shadow:0 0 0 .1562vw var(--gold)}
@@ -158,18 +167,26 @@ small{font-size:.9375vw}b{font-weight:500}
 .occ>div{min-width:0}
 .oc-ic svg,.oc-ic img{width:3.3333vw;height:3.3333vw;object-fit:contain}
 .occ .n48{color:var(--teal)}
+.occ .n48{line-height:1.875vw}
+.occ .l{line-height:1.3021vw}
 .occ .l span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shows{display:grid;grid-template-columns:1fr 1fr;gap:0 1.3542vw}
 .show{display:grid;grid-template-columns:4.7917vw 1fr;gap:.9375vw;align-items:center;min-width:0}
 .show+.show{border-inline-start:.0521vw solid var(--ln);padding-inline-start:1.3542vw}
 .show>div:last-child{min-width:0}
 .show .nm{line-height:1.5625vw;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.show .l{margin:.2083vw 0;white-space:nowrap}
+.show .l{margin:.1042vw 0;white-space:nowrap}
+.show .wd{color:#fff}
 .pst{position:relative;width:4.7917vw;height:7.1875vw;border-radius:.4167vw;overflow:hidden;display:grid;place-items:center;font:700 2.0833vw/1 D,T;color:#d9c79c;background:linear-gradient(160deg,#28594b,#10291f)}
 .pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pst .new{position:absolute;bottom:0;left:0;right:0;text-align:center;font:500 .8333vw/1.3542vw T;color:#1b1506;background:var(--gold)}
 .none{color:var(--soft);height:7.1875vw;display:grid;place-content:center;justify-items:center;gap:.2083vw;text-align:center;white-space:nowrap}
 .shows .none{grid-column:1/3}
+.nog{display:grid;justify-items:center;gap:.3125vw;text-align:center;white-space:nowrap;font-size:.8854vw;line-height:1.25vw;color:var(--soft);opacity:.72}
+.ng{display:grid;grid-template-columns:1fr auto 1fr;gap:.7292vw;align-items:center;width:100%}
+.ng>div{min-width:0}
+.ng .crest{width:2.6042vw;height:2.6042vw;margin:0 auto .2083vw}
+.ng .lgo{width:1.3542vw;height:1.3542vw;margin:0 auto .2083vw}
 .gm{display:grid;grid-template-columns:4.1667vw 1fr 4.1667vw;align-items:center;text-align:center;white-space:nowrap;padding:.2083vw .4167vw 0}
 .gm .crest{width:3.9583vw;height:3.9583vw;margin:0 auto .4167vw}
 .gm .m{width:6.7708vw;margin:0 -1.3021vw;overflow:hidden;text-overflow:ellipsis}
@@ -232,6 +249,7 @@ html.qcard .ms{left:42.0833vw;width:55vw}
     </div>
     <div class="dn"><span id="day-name"></span><span class="l" id="seasons"></span></div>
     <div class="ds dates"><div id="hijri"></div><div id="greg"></div><div id="shamsi"></div></div>
+    <div class="sn" id="next-star"></div>
   </section>
 
   <section class="md">
@@ -520,6 +538,21 @@ function tickDates(){
   const se = u && u.seasons;
   put('seasons', se && se.starSeasonName
     ? `<b>${esc(se.starSeasonName)}</b> ${ar(se.starSeasonDay)} · <b>${esc(se.farmerSeasonName)}</b> ${ar(se.farmerSeasonDay)}` : '');
+  put('next-star', se && se.starSeasonName ? seasonsLeft(se) : '');
+}
+// what is left to the next star, and to the end of the farmers' season with the one after it. The calendar gives today's
+// season and its day; how long each lasts is from the calendar's own year (assets/shared/seasons.json)
+const SEASONS = {"source":"umqserv.kacst.gov.sa, every day of 2027: the day (month-day) each season comes in","stars":[["01-02","نوء الشولة"],["01-15","نوء النعايم"],["01-28","نوء البلدة"],["02-10","نوء سعد الذابح"],["02-23","نوء سعد بلع"],["03-08","نوء سعد السعود"],["03-21","نوء سعد الاخبية"],["04-03","نوء المقدم"],["04-16","نوء المؤخر"],["04-29","نوء الرشا"],["05-12","نوء الشرطين"],["05-25","نوء البطين"],["06-07","نوء الثريا"],["06-20","نوء الدبران"],["07-03","نوء الهقعة"],["07-16","نوء الهنعة"],["07-29","نوء الذراع"],["08-11","نوء النثرة"],["08-24","نوء الطرفة"],["09-06","نوء الجبهة"],["09-20","نوء الزبرة"],["10-03","نوء الصرفة"],["10-16","نوء العواء"],["10-29","نوء السماك"],["11-11","نوء الغفر"],["11-24","نوء الزبانا"],["12-07","نوء الاكليل"],["12-20","نوء القلب"]],"farmers":[["01-15","الشبط"],["02-10","العقارب"],["03-21","الحميمين"],["04-16","الذراعيين"],["05-12","الثريا"],["06-20","التوبيع"],["07-03","الجوزاء"],["07-29","المرزم"],["08-11","الكليبين"],["08-24","سهيل"],["10-16","الوسم"],["12-07","المربعانية"]]};
+function seasonNext(list, name, day){
+  const k = list.findIndex(x => x[1] === name), n = k < 0 ? null : list[(k + 1) % list.length];
+  if(!n) return null;
+  const at = md => Date.parse('2027-' + md) / 86400000, long = (at(n[0]) - at(list[k][0]) + 365) % 365;
+  return {name: n[1].replace(/^نوء /, ''), left: Math.max(1, long - day + 1)};
+}
+function seasonsLeft(se){
+  const star = seasonNext(SEASONS.stars, se.starSeasonName, +se.starSeasonDay), farm = seasonNext(SEASONS.farmers, se.farmerSeasonName, +se.farmerSeasonDay);
+  return (star ? `<span>متبقي على نجم ${esc(star.name)}</span><b>${daysLeft(star.left)}</b>` : '')
+    + (farm ? `<span>وتنتهي ${esc(se.farmerSeasonName)}، وبعدها ${esc(farm.name)}</span><b>${daysLeft(farm.left)}</b>` : '');
 }
 // ---------- the official Umm al-Qura calendar (umqserv.kacst.gov.sa, behind ummulqura.org.sa): the day's Hijri
 // and solar Hijri dates, the star and farmers' seasons and this city's prayer times, one call a day, kept on the
@@ -1179,14 +1212,14 @@ function daysLeft(n){
   const r = n % 100;
   return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n + (r >= 3 && r <= 10 ? ' أيام' : r > 10 ? ' يومًا' : ' يوم');
 }
-// one occasion in its panel: its picture; its name; what is left; the day and the Hijri date; the Gregorian date and,
-// for a birthday or an anniversary, the age. From the day before, a live countdown; on the day, the greeting.
+// one occasion in its panel: its picture; its name; what is left; then a line each: the day, the Hijri date, and the
+// Gregorian date with the age after it for a birthday or an anniversary. From the day before, a live countdown; on the day, the greeting.
 function renderOccasion(x, panel){
   const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.l:last-child'];
   put('.oc-ic', occIcon(x.ic));
   put(name, esc(x.school ? x.o.name : x.label));
   const target = x.school && x.days <= 0 ? x.school.to + 86400000 : x.t, at = target - 3*3600000, ms = at - Date.now();
-  put(dates, `<span>${esc(gregDay(target))} ${esc(hijriDate(target))}</span><span>${esc(gregDate(target))}${x.ord ? '، ' + esc(x.ord) : ''}</span>`);
+  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م${x.ord ? ` (${esc(x.ord)})` : ''}</span>`);
   put(left, ms <= 0 ? esc(x.o.greet || 'اليوم') : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
 }
 
@@ -1598,6 +1631,14 @@ function rotateScreens(){
   const k = Math.floor(Date.now() / (min * 60000)) % n;   // the same screen on every TV
   if(k !== ((SCREEN_K % n) + n) % n) switchScreen(k - SCREEN_K);
 }
+// a child's face next to their stars, chosen on the phone page: a photo of theirs (kept on the TV), or one of the
+// project's own characters (assets/shared/faces.json, drawn for it)
+const FACES = {"reem":{"name":"ريم","svg":"<rect width=\"100\" height=\"100\" fill=\"#5f8fe0\"/><path d=\"M40 33L35 11M60 33L65 11\" stroke=\"#6b3f58\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M33 40Q12 30 9 41q9 12 27 9zM67 40q21-10 24 1-9 12-27 9z\" fill=\"#f29bc1\"/><path d=\"M32 40q18-16 36 0 3 22-6 38-5 10-12 10t-12-10q-9-16-6-38z\" fill=\"#f29bc1\"/><path d=\"M50 32q8 18 5 34 6 4 5 11-2 11-10 11t-10-11q-1-7 5-11-3-16 5-34z\" fill=\"#fff4f8\"/><path d=\"M46 74h8l-4 5z\" fill=\"#6b3f58\"/><circle cx=\"39.5\" cy=\"53\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"41.1\" cy=\"51.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"60.5\" cy=\"53\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"62.1\" cy=\"51.3\" r=\"1.6\" fill=\"#fff\"/><path d=\"M46 81q4 4 8 0\" fill=\"none\" stroke=\"#6b3f58\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"},"shaheen":{"name":"شاهين","svg":"<rect width=\"100\" height=\"100\" fill=\"#f7b3cd\"/><path d=\"M50 16q32 0 34 38 2 34-34 46-36-12-34-46 2-38 34-38z\" fill=\"#3f7fd6\"/><path d=\"M50 52q20 2 20 26 0 14-20 22-20-8-20-22 0-24 20-26z\" fill=\"#e8f1ff\"/><path d=\"M41 74l4 5 4-5M52 74l4 5 4-5M46 84l4 5 4-5\" fill=\"none\" stroke=\"#3f7fd6\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><circle cx=\"36\" cy=\"45\" r=\"10\" fill=\"#ffe08a\"/><circle cx=\"64\" cy=\"45\" r=\"10\" fill=\"#ffe08a\"/><path d=\"M30 57l-3 13M70 57l3 13\" stroke=\"#234c86\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"36\" cy=\"45\" r=\"5.4\" fill=\"#1d2433\"/><circle cx=\"37.6\" cy=\"43.3\" r=\"1.8\" fill=\"#fff\"/><circle cx=\"64\" cy=\"45\" r=\"5.4\" fill=\"#1d2433\"/><circle cx=\"65.6\" cy=\"43.3\" r=\"1.8\" fill=\"#fff\"/><path d=\"M43 51q7-7 14 0 0 8-7 14-7-6-7-14z\" fill=\"#f2a33a\"/><path d=\"M46 17q-2-9 4-12 0 6 7 8-3 2-4 5z\" fill=\"#3f7fd6\"/>"},"jammool":{"name":"جمّول","svg":"<rect width=\"100\" height=\"100\" fill=\"#2f9c93\"/><circle cx=\"27\" cy=\"29\" r=\"7\" fill=\"#d9a55f\"/><circle cx=\"73\" cy=\"29\" r=\"7\" fill=\"#d9a55f\"/><path d=\"M50 18q23 0 23 24 0 10-5 17 9 6 9 17 0 16-27 16T23 76q0-11 9-17-5-7-5-17 0-24 23-24z\" fill=\"#e6b772\"/><path d=\"M29 34q21-9 42 0v-7q-21-10-42 0z\" fill=\"#c8453f\"/><path d=\"M34 29l4 4 4-5 4 4 4-5 4 5 4-4 4 5 4-4\" fill=\"none\" stroke=\"#ffe3a3\" stroke-width=\"2\"/><circle cx=\"39\" cy=\"47\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"40.6\" cy=\"45.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"61\" cy=\"47\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"62.6\" cy=\"45.3\" r=\"1.6\" fill=\"#fff\"/><path d=\"M33 44q6-5 12 0M55 44q6-5 12 0\" fill=\"none\" stroke=\"#8a5f2c\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M43 70l3 4M57 70l-3 4\" stroke=\"#8a5f2c\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M39 81q11 11 22 0\" fill=\"none\" stroke=\"#8a5f2c\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"},"ghaima":{"name":"غيمة","svg":"<rect width=\"100\" height=\"100\" fill=\"#7d6bd0\"/><path d=\"M27 66q-17-1-17-16 0-14 15-16 3-17 21-17 14 0 20 12 23-2 24 18 0 18-18 19z\" fill=\"#eef4ff\"/><path d=\"M28 80l-3 8M50 78l-3 9M72 80l-3 8\" stroke=\"#8fd3ff\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"31\" cy=\"54\" r=\"5\" fill=\"#f9b6cf\"/><circle cx=\"69\" cy=\"54\" r=\"5\" fill=\"#f9b6cf\"/><circle cx=\"40\" cy=\"46\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"41.6\" cy=\"44.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"60\" cy=\"46\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"61.6\" cy=\"44.3\" r=\"1.6\" fill=\"#fff\"/><path d=\"M44 54q6 6 12 0\" fill=\"none\" stroke=\"#1d2433\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"},"hudhud":{"name":"هدهد","svg":"<rect width=\"100\" height=\"100\" fill=\"#4b9a5b\"/><g stroke=\"#f0a15a\" stroke-width=\"7\" stroke-linecap=\"round\"><path d=\"M47 40L30 14M50 38L45 9M54 38L61 9M58 41L76 17\"/></g><g fill=\"#2a2a35\"><circle cx=\"29.500\" cy=\"13\" r=\"4.500\"/><circle cx=\"45\" cy=\"8\" r=\"4.500\"/><circle cx=\"61\" cy=\"8\" r=\"4.500\"/><circle cx=\"77\" cy=\"16\" r=\"4.500\"/></g><circle cx=\"53\" cy=\"53\" r=\"20\" fill=\"#f0a15a\"/><path d=\"M38 65q16 10 30 0 13 18 12 35H26q0-20 12-35z\" fill=\"#f6bd85\"/><path d=\"M26 100q2-14 8-22l46 8v14z\" fill=\"#2a2a35\"/><path d=\"M30 91l50 6\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M36 52L6 62l30 0z\" fill=\"#4a4453\"/><circle cx=\"46\" cy=\"49\" r=\"5\" fill=\"#1d2433\"/><circle cx=\"47.6\" cy=\"47.3\" r=\"1.7\" fill=\"#fff\"/>"},"qunfudh":{"name":"قنفذ","svg":"<rect width=\"100\" height=\"100\" fill=\"#f0c04f\"/><path d=\"M12 82L6 66l9 1-4-15 10 4 0-16 11 7 4-16 10 9 8-14 7 14 12-7 1 15 13-2-4 14 12 3-8 12 9 7H12z\" fill=\"#7a4f63\"/><path d=\"M50 40q25 0 27 25 1 23-27 25-28-2-27-25 2-25 27-25z\" fill=\"#fbe3cd\"/><circle cx=\"32\" cy=\"69\" r=\"5\" fill=\"#f3a5b5\"/><circle cx=\"68\" cy=\"69\" r=\"5\" fill=\"#f3a5b5\"/><circle cx=\"40\" cy=\"60\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"41.6\" cy=\"58.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"60\" cy=\"60\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"61.6\" cy=\"58.3\" r=\"1.6\" fill=\"#fff\"/><ellipse cx=\"50\" cy=\"69\" rx=\"5\" ry=\"4\" fill=\"#3b2733\"/><path d=\"M44 76q6 6 12 0\" fill=\"none\" stroke=\"#3b2733\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"}};
+function kidFace(k){
+  const f = (CTRL.files || {})['kid-' + k.id];
+  if(k.face === 'photo' && f && f.size > 0) return `<span class="face" style="background-image:url('http://127.0.0.1:8766/file/kid-${esc(k.id)}?v=${f.at}')"></span>`;
+  return FACES[k.face] ? `<span class="face"><svg viewBox="0 0 100 100">${FACES[k.face].svg}</svg></span>` : '';
+}
 // «النجوم»: a child's stars, given on the phone page (and one for each of their tasks marked done)
 const KIDS = () => ((CTRL.screens || {}).list || []).filter(x => x && x.kid && x.on !== false);
 function starsSlide(kid){
@@ -1609,7 +1650,7 @@ function starsSlide(kid){
   const week = days.map((d, i) => { const v = +daily[d.k] || 0;
     return `<span>${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
   const today = +daily[days[6].k] || 0;
-  return {ic: 'star', title: `نجوم ${kid.name}`, rows: [`<li class="mid"><b class="big gold">${n}</b><span class="l">${today ? `نجوم اليوم ${today}` : 'ابدأ جمع نجوم اليوم'}</span></li>`, `<li class="wk">${week}</li>`]};
+  return {ic: 'star', title: `نجوم ${kid.name}`, rows: [`<li class="mid">${kidFace(kid)}<b class="big gold">${n}</b><span class="l">${today ? `نجوم اليوم ${today}` : 'ابدأ جمع نجوم اليوم'}</span></li>`, `<li class="wk">${week}</li>`]};
 }
 // guest mode: a welcome on the card, first
 const guestSlide = () => ({ic: 'home', title: 'أهلًا وسهلًا', rows: [`<li class="mid"><b class="big gold">${esc((CTRL.guest || {}).text || 'حياكم الله')}</b><span>نوّرتونا</span></li>`]});
@@ -1818,19 +1859,22 @@ function seriesItems(){
     return Object.assign({}, it, {tp, tn, fresh: !!tp && tp <= now && now - tp < 3*86400000});
   }).filter(it => (it.tn && it.tn > now) || !it.tp || now - it.tp <= 30*86400000).sort((a, b) => (b.fresh - a.fresh) || ((a.tn || 9e15) - (b.tn || 9e15)));
 }
-// what is left to its next episode, or that it is out; and the date, Hijri then Gregorian
+// what is left to its next episode, or that it is out; and the day and the Gregorian date it is shown
 const seriesNext = (it, now) => (it.next && it.next.t > now ? it.next : it.prev) || null;
 function whenLeft(it, now){
   const e = seriesNext(it, now);
   if(!e || !e.t) return 'لم يُعلن';
   const left = e.t - now;
-  return left <= 0 ? 'تم العرض' : left <= 86400000 && !e.dateOnly ? cdn(e.t, 'بدأ العرض') : daysLeft(Math.ceil(left / 86400000));
+  if(left <= 0) return 'تم العرض';
+  if(left <= 86400000 && !e.dateOnly) return cdn(e.t, 'بدأ العرض');
+  const day = t => { const p = riyadhParts(new Date(t)); return Date.UTC(p.y, p.mo - 1, p.d) / 86400000; };   // from date to date, as the line above it shows
+  const n = day(e.t) - day(now);
+  return n < 1 ? 'اليوم' : daysLeft(n);
 }
 function whenDates(it, now){
   const e = seriesNext(it, now);
   if(!e || !e.t) return '';
-  const t = new Date(e.t), h = IDF('ar-SA-u-ca-islamic-umalqura',{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long'}).format(t).replace('،','');
-  return `${esc(h)}<br>${esc(IDF(GREG,{timeZone:CONFIG.timezone,day:'numeric',month:'long',year:'numeric'}).format(t))}`;
+  return esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(e.t)).replace(/،/g,''));
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
@@ -2195,8 +2239,10 @@ function matchMinute(ev){
 function noGamesToday(now){
   const next = uniqueFixtures([...teamEvents(), ...TEAM_FIX]).filter(ev => !offLabel(ev) && toDate(ev).getTime() > now).sort((a, b) => toDate(a) - toDate(b))[0];
   const x = next && {ev: next, t: toDate(next).getTime()};
-  return `<div class="none"><b>لا مباريات اليوم</b>` + (x ? `<span class="l">أقرب مباراة لفرقك</span><span class="m">${esc(shortTeam(teamAr(next.strHomeTeam, next.idHomeTeam)))} × ${esc(shortTeam(teamAr(next.strAwayTeam, next.idAwayTeam)))}</span>`
-    + `<span class="l">${gameWhen(x, now)}، ${fmtTime(x.t)}</span>` : '') + '</div>';
+  if(!x) return '<div class="none"><b>لا مباريات اليوم</b></div>';
+  const side = (n, id, b) => `<div>${teamCrest(b)}<div class="one">${esc(shortTeam(teamAr(n, id)))}</div></div>`;
+  return `<div class="nog"><span>لا مباريات اليوم، وهذه القادمة لفرقك</span><div class="ng">${side(next.strHomeTeam, next.idHomeTeam, next.strHomeTeamBadge)}`
+    + `<div>${leagueLogo(next)}<b>${fmtTime(x.t)}</b></div>${side(next.strAwayTeam, next.idAwayTeam, next.strAwayTeamBadge)}</div><span>${gameWhen(x, now)}</span></div>`;
 }
 // one of today's games at a time; its countdown, minute or end stands in the panel's title
 function renderMatches(turn){
@@ -2825,10 +2871,10 @@ function renderV2(){
   const turn = Math.floor(Date.now() / 15000), page = (l, n) => l.length > n ? l.slice(turn % Math.ceil(l.length / n) * n).concat(l).slice(0, n) : l;   // a new page every 15 s, never half empty
   document.querySelector('.stage').classList.toggle('nokids', !kids.length);
   softHTML(document.getElementById('v2-kids'), kids.length ? hd('star', 'نجوم أبطال عائلتي')
-    + `<div class="kids">${page(kids, 3).map(k => `<span>${esc(k.name)}${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span>`).join('')}</div>` : '');
+    + `<div class="kids">${page(kids, 3).map(k => [k, kidFace(k)]).map(([k, face]) => `<span${face ? ' class="fc"' : ''}>${face}<span class="one">${esc(k.name)}</span><span>${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span></span>`).join('')}</div>` : '');
   const off = GUEST() || !cardOn('series'), now = Date.now();
   document.querySelector('.v2-series').style.visibility = off ? 'hidden' : '';
-  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="n36">${whenLeft(it, now)}</div></div></div>`).join('')
+  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36">${whenLeft(it, now)}</div></div></div>`).join('')
     || '<div class="none">لا جديد الآن</div>');
 }
 function boot(){

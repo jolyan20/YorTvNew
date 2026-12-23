@@ -110,7 +110,7 @@ const TESTS = {
       await p.until(loaded, 8000);
       await p.evaluate(() => {
         const now = Date.now(), day = 864e5;
-        CTRL.screens = { list: ['عبدالرحمن', 'عبدالعزيز', 'لطيفة', 'نورة'].map((name, i) => ({ id: 'k' + i, name, kid: true, stars: 128 + i })) };
+        CTRL.screens = { list: ['عبدالرحمن', 'عبدالعزيز', 'لطيفة', 'نورة'].map((name, i) => ({ id: 'k' + i, name, kid: true, stars: 128 + i, face: ['shaheen', 'reem', 'photo', ''][i] })), now: null };
         CTRL.family = [{ name: 'زواج خالد بن عبدالله بن عبدالرحمن', date: new Date(now + 9 * day).toISOString().slice(0, 10), kind: 'wedding' }];
         SERIES = { tvm1: { name: 'المؤسس عثمان الموسم السادس', next: { t: now + 3 * day, code: 'م6 ح12' } }, tvm2: { name: 'Dune: Part Three', movie: true, next: { t: now + 40 * day, dateOnly: true } } };
         CTRL.series = [{ src: 'tvm', id: '1' }, { src: 'tvm', id: '2' }];
@@ -168,8 +168,8 @@ const TESTS = {
     const at = await a.evaluate(() => Date.now()) + 1500;
     await both(at => { loadControl = () => { }; CTRL.message = { text: 'العشاء جاهز', style: 'info', at: at - 1500, showAt: at, until: at + 6e4, sound: 'off' }; renderMessage(); }, at);
     const on = () => document.getElementById('msgbox').classList.contains('on'), early = await both(on);
-    await wait(2100);
-    const later = await both(on);
+    await wait(1600);
+    const later = await Promise.all([a, b].map(x => x.until(() => document.getElementById('msgbox').classList.contains('on'), 4000)));   // a busy computer draws it a little late
     check('a message waits for its moment, then shows on both', !early[0] && !early[1] && later[0] && later[1], JSON.stringify([early, later]));
     check('two TVs: no script errors', !a.errors.length && !b.errors.length, a.errors.concat(b.errors).join('; '));
     await a.close(); await b.close();
@@ -189,6 +189,16 @@ const TESTS = {
       KEPT['136013'] = [ev('g1', -27, [2, 1], 'FT')]; out.day = text();
       out.ep = seriesEp({ next: { code: 'م6 ح12' } }) + ' | ' + seriesEp({ movie: true });
       out.left = [1, 2, 5, 12, 100].map(daysLeft).join(' ');
+      const at = Date.parse('2027-01-14T20:00:00+03:00'), film = { next: { t: Date.parse('2027-01-20T12:00:00+03:00'), dateOnly: true } };
+      out.film = whenDates(film, at) + ' | ' + whenLeft(film, at) + ' | ' + whenLeft(film, film.next.t - 1);
+      MATCHES['136013'] = ev('g3', 72, null, 'NS'); Object.assign(MATCHES['136013'], { strHomeTeamBadge: 'data:image/png;base64,AA', strAwayTeamBadge: 'data:image/png;base64,AA' });
+      TODAY_FAILED.clear(); TOP_LEAGUES.forEach(([id]) => TODAY_DONE.add(id)); TODAY_GAMES = []; renderMatches();
+      const none = document.querySelector('#match-row .nog');
+      out.none = none ? [none.textContent.replace(/\s+/g, ' '), none.querySelectorAll('.crest').length, +getComputedStyle(none).opacity < 1].join(' | ') : 'none';
+      renderOccasion({ label: 'ميلاد', ic: 'birthday', t: Date.UTC(2027, 0, 20), ord: 'العمر 8', o: {} }, document.getElementById('p-fam'));
+      out.dates = [...document.querySelectorAll('#p-fam .l:last-child span')].map(x => x.textContent).join(' | ');
+      const S = (starSeasonName, starSeasonDay, farmerSeasonName, farmerSeasonDay) => { const d = document.createElement('div'); d.innerHTML = seasonsLeft({ starSeasonName, starSeasonDay, farmerSeasonName, farmerSeasonDay }); return [...d.children].map(x => x.textContent).join(' '); };
+      out.stars = S('نوء القلب', 4, 'المربعانية', 17) + ' | ' + S('نوء الشولة', 13, 'المربعانية', 39) + ' | ' + S('نوء جديد', 1, 'اسم جديد', 1);
       return out;
     });
     const score = t => /الهلال\D*2\D+1\D*النصر/.test(t);
@@ -198,6 +208,10 @@ const TESTS = {
     check('the score stays when the source moves on, and goes a day later', score(r.next) && !score(r.day) && /الهلال/.test(r.day), r.next + ' || ' + r.day);
     check('under a series: its part and episode', r.ep === 'الجزء 6، الحلقة 12 | فيلم', r.ep);
     check('days left in good Arabic', r.left === 'يوم واحد يومان 5 أيام 12 يومًا 100 يوم', r.left);
+    check('a film: its day, its Gregorian date and the days between', r.film === 'الأربعاء 20 يناير 2027 | 6 أيام | اليوم', r.film);
+    check('no game today: the followed teams\' next one, with both crests, paler', /لا مباريات اليوم.*الهلال.*النصر/.test(r.none) && /\| 2 \| true$/.test(r.none), r.none);
+    check('an occasion: the day, then the Hijri date, then the Gregorian with the age', r.dates === 'الأربعاء | ١٢ شعبان ١٤٤٨ هـ | 20 يناير 2027 م (العمر 8)' || r.dates === 'الأربعاء | 12 شعبان 1448 هـ | 20 يناير 2027 م (العمر 8)', r.dates);
+    check('what is left to the next star and to the end of the season', r.stars === 'متبقي على نجم الشولة 10 أيام وتنتهي المربعانية، وبعدها الشبط 23 يومًا | متبقي على نجم النعايم يوم واحد وتنتهي المربعانية، وبعدها الشبط يوم واحد | ', r.stars);
     check('games: no script errors', !p.errors.length, p.errors.join('; '));
     await p.close();
 

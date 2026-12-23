@@ -20,7 +20,7 @@ final class Uploads {
     private Uploads() {}
 
     static boolean okName(String n) {
-        return n != null && n.matches("adhan-main|adhan-fajr|adhan-video-main|adhan-video-fajr|fam-[A-Za-z0-9]{4,20}");
+        return n != null && n.matches("adhan-main|adhan-fajr|adhan-video-main|adhan-video-fajr|(fam|kid)-[A-Za-z0-9]{2,20}");
     }
 
     private static File dir(Context c) {

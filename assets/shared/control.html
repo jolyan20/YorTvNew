@@ -74,6 +74,10 @@
   .scr .st{display:flex;align-items:center;gap:8px;margin-top:6px}
   .scr .st button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--txt);font-size:20px}
   .scr .st span{font-size:18px;color:var(--gold);min-width:70px;text-align:center}
+  .faces{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}
+  .faces button{flex:0 0 58px;padding:0;border:0;background:none;color:var(--dim);font-size:13px;text-align:center}
+  .faces .f{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 3px;border-radius:50%;overflow:hidden;background:var(--card) center/cover;border:2px solid var(--line);font-size:20px}
+  .faces .on .f{border-color:var(--gold)} .faces .on{color:var(--gold)}
   .scr details{margin-top:6px} .scr summary{color:var(--dim);font-size:14px;cursor:pointer}
   .rep{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)} .rep:last-child{border-bottom:0}
   .rep b{color:var(--gold)}
@@ -814,6 +818,7 @@ function renderScreens(){
   $('scr-list').innerHTML = `<div class="scr"><div class="top"><span class="ic">🏠</span><b>العائلة</b><button class="ghost small" onclick="showNow('family')">اعرض الحين</button></div></div>`
     + l.map((x, i) => `<div class="scr"><div class="top"><span class="ic">${esc(x.icon || '👤')}</span><b>${esc(x.name)}</b>
         <button class="ghost small" onclick="showNow('${esc(x.id)}')">اعرض الحين</button><button class="x" onclick="delScreen(${i})" aria-label="حذف">×</button></div>
+      ${x.kid ? facesRow(x) : ''}
       ${x.kid ? `<div class="st"><button onclick="setStars('${esc(x.id)}', ${(+x.stars || 0) - 1})">−</button><span>⭐ ${+x.stars || 0}</span><button onclick="setStars('${esc(x.id)}', ${(+x.stars || 0) + 1})">+</button></div>` : ''}
       <details><summary>البطاقات في شاشته</summary>${SCARDS.filter(([k]) => k !== 'stars' || x.kid).map(([k, t]) => `<div class="switch"><span>${t}</span><input type="checkbox" ${(x.cards || {})[k] === false ? '' : 'checked'} onchange="setCard(${i}, '${k}', this.checked)"></div>`).join('')}</details></div>`).join('');
 }
@@ -823,7 +828,26 @@ function addScreen(){
   saveScreens([...l, {id: uid(), name, icon: $('scr-icon').value, kid: $('scr-kid').checked, stars: 0, cards: {}}]);
   $('scr-name').value = ''; $('scr-kid').checked = false;
 }
-function delScreen(i){ if(!confirm('حذف شاشة ' + screensList()[i].name + '؟')) return; const l = screensList().slice(); l.splice(i, 1); saveScreens(l); }
+// ---- a child's face next to their stars: one of the characters, or a photo from this phone ----
+let FACES = {};
+fetch('/faces.json').then(r => r.json()).then(j => { FACES = j; if(STATE) renderScreens(); }).catch(() => {});
+function facesRow(x){
+  const pic = hasFile('kid-' + x.id), b = (k, inside, name, on, style) => `<button class="${on ? 'on' : ''}" onclick="${k}" aria-label="${name}"><span class="f"${style || ''}>${inside}</span>${name}</button>`;
+  return `<div class="faces">${b(`setFace('${esc(x.id)}','')`, '—', 'بلا', !x.face)}`
+    + b(`pickPhoto('${esc(x.id)}')`, pic ? '🖼️' : '📷', pic ? 'صورته' : 'صورة', x.face === 'photo')
+    + Object.entries(FACES).map(([k, f]) => b(`setFace('${esc(x.id)}','${k}')`, `<svg viewBox="0 0 100 100">${f.svg}</svg>`, f.name, x.face === k)).join('') + '</div>'
+    + (x.face === 'photo' ? `<button class="ghost small" onclick="pickPhoto('${esc(x.id)}', true)">تغيير الصورة</button>` : '');
+}
+function setFace(id, face){ return saveScreens(screensList().map(x => x.id === id ? Object.assign({}, x, {face}) : x), null, true); }
+function pickPhoto(id, another){
+  if(hasFile('kid-' + id) && !another) return setFace(id, 'photo');
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = async () => { if(!i.files[0]) return; await sendPhoto('kid-' + id, i.files[0], 400, true); if(hasFile('kid-' + id)) setFace(id, 'photo'); };
+  i.click();
+}
+function delScreen(i){ if(!confirm('حذف شاشة ' + screensList()[i].name + '؟')) return; const l = screensList().slice(), [x] = l.splice(i, 1);
+  if(hasFile('kid-' + x.id)) fetch('/api/upload?name=kid-' + x.id + '&del=1', {method: 'POST', headers: {'X-Device': DEVICE, 'X-Key': KEY}}).catch(() => {});   // their photo goes with them
+  saveScreens(l); }
 function setCard(i, k, on){ const l = screensList().map(x => Object.assign({}, x)); l[i].cards = Object.assign({}, l[i].cards || {}, {[k]: on}); saveScreens(l, null, true); }
 // the total, and each day's stars (the TV shows the last seven days)
 function setStars(id, n, quiet){
@@ -902,16 +926,20 @@ async function unload(name){
   try{ await fetch('/api/upload?name=' + name + '&del=1', {method: 'POST', headers: {'X-Device': DEVICE,'X-Key': KEY}}); STATE = await api('/api/state'); render(); }catch(e){}
 }
 const hasFile = n => (STATE.files || {})[n] && STATE.files[n].size > 0;
-// a photo for a family occasion: made smaller on the phone first (720 px, JPEG)
+// a photo, made smaller on the phone before it goes to the TV (JPEG, `most` px; square: its middle)
+async function sendPhoto(name, file, most, square){
+  const img = await createImageBitmap(file), side = Math.min(img.width, img.height), w = square ? side : img.width, h = square ? side : img.height, k = Math.min(1, most / Math.max(w, h));
+  const cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  cv.getContext('2d').drawImage(img, (img.width - w) / 2, (img.height - h) / 2, w, h, 0, 0, cv.width, cv.height);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85));
+  return upload(name, new File([blob], 'p.jpg', {type: 'image/jpeg'}));
+}
+// a photo for a family occasion
 async function famPhoto(i, file){
   if(!file) return;
   const fam = (STATE.family || []).slice();
   if(!fam[i].id){ fam[i] = Object.assign({}, fam[i], {id: uid()}); await save('family', fam, true); }
-  const img = await createImageBitmap(file), k = Math.min(1, 720 / Math.max(img.width, img.height));
-  const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
-  cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .85));
-  upload('fam-' + fam[i].id, new File([blob], 'p.jpg', {type: 'image/jpeg'}));
+  sendPhoto('fam-' + fam[i].id, file, 720);
 }
 // ---- PlayStation rules: until a clock time, allowed hours per day, a daily limit ----
 function gameUntil(){

@@ -218,7 +218,7 @@ def main():
         "__LOGO_NATIONAL__": REPO + "assets/logos/saudi-emblem.svg",
     }
     for token, f in (("__TEAMS_AR__", "teams-ar"), ("__WISDOM__", "wisdom-ar"), ("__ADHKAR__", "adhkar"),
-                     ("__UMQ_OCC__", "umq-occasions"), ("__SCHOOL__", "school-holidays")):
+                     ("__UMQ_OCC__", "umq-occasions"), ("__SCHOOL__", "school-holidays"), ("__SEASONS__", "seasons"), ("__FACES__", "faces")):
         values[token] = dump(json.loads(read(f"assets/shared/{f}.json")))
     values.update({t: REPO + "assets/fonts/" + f for t, f in FONTS.items()})
     page = read("src/screen.html")

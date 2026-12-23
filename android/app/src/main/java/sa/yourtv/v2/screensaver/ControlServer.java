@@ -144,6 +144,9 @@ final class ControlServer implements Runnable {
                     + "\"icons\":[{\"src\":\"/icon.png\",\"sizes\":\"512x512\",\"type\":\"image/png\"}]}", false); return;
             }
             if ("GET".equals(method) && "/icon.png".equals(path)) { replyBytes(s, "image/png", assetBytes("control-icon.png")); return; }
+            if ("GET".equals(method) && "/faces.json".equals(path)) {   // the children's characters, to choose from on the phone page
+                reply(s, 200, "application/json; charset=utf-8", asset("faces.json"), false); return;
+            }
             if ("/api/public".equals(path)) {   // the screensaver page on this TV: file:// origin, so CORS here only
                 if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }

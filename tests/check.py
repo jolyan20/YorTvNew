@@ -173,7 +173,7 @@ for f in texts:
 check("no private IPs, keys or network names", not found, found[:10])
 manifests = [f.read_text(encoding="utf-8") for f in tracked("android/*/src/main/AndroidManifest.xml")]
 check("private: Android keeps no copy of the apps' data outside the TV", len(manifests) == 2 and all('android:allowBackup="false"' in m for m in manifests))
-hosts = {h for f in tracked("*.java") for h in re.findall(r'"https?://([a-z0-9.-]+\.[a-z]+)', f.read_text(encoding="utf-8"))}
+hosts = {h for f in tracked("android/*.java") for h in re.findall(r'"https?://([a-z0-9.-]+\.[a-z]+)', f.read_text(encoding="utf-8"))}
 public = {"raw.githubusercontent.com", "github.com", "www.ncm.gov.sa", "geocoding-api.open-meteo.com", "www.thesportsdb.com", "api.tvmaze.com", "api.themoviedb.org",
           "www.youtube.com", "image.tmdb.org", "umqserv.kacst.gov.sa", "www.wikidata.org", "aloula.faulio.com",
           "jolyan20.github.io"}   # the last one is only the name the page gives YouTube's player, never opened

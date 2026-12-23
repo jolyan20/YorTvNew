@@ -10,7 +10,7 @@ const POSTERS = {
   3: picture('<rect width="200" height="300" fill="#22402c"/><path d="M100 60v190M100 90q-56-34-78 14 40-22 78-2M100 90q56-34 78 14-40-22-78-2" stroke="#e8d9a8" stroke-width="9" fill="#5b8a5a"/><rect y="244" width="200" height="56" fill="#12241a"/>'),
   4: picture('<rect width="200" height="300" fill="#0e1430"/><circle cx="60" cy="70" r="2.5" fill="#fff"/><circle cx="150" cy="40" r="2" fill="#fff"/><circle cx="120" cy="110" r="2" fill="#fff"/><circle cx="100" cy="170" r="52" fill="#c9d4ee"/><circle cx="84" cy="156" r="10" fill="#9fb0d6"/><circle cx="118" cy="190" r="14" fill="#9fb0d6"/>'),
 };
-const crest = (a, b, shape) => picture(`<path d="M100 60l84 30v62c0 54-44 82-84 98-40-16-84-44-84-98V90z" fill="${a}" stroke="${b}" stroke-width="10"/>${shape}`, '10 50 180 180');
+const crest = (a, b, shape) => picture(`<path d="M100 60l84 30v62c0 54-44 82-84 98-40-16-84-44-84-98V90z" fill="${a}" stroke="${b}" stroke-width="10"/>${shape}`, '0 50 200 210');
 const STAR = crest('#1f6f8b', '#e9f1f4', '<path d="M100 108l14 30 33 4-24 23 6 32-29-16-29 16 6-32-24-23 33-4z" fill="#fff"/>');
 const PALM = crest('#8a5a1f', '#f3e6c8', '<path d="M100 210v-70M100 142q-34-24-48 10 26-12 48-6M100 142q34-24 48 10-26-12-48-6" stroke="#f3e6c8" stroke-width="10" fill="none"/>');
 
@@ -19,8 +19,8 @@ export function demo(at, more = {}) {
   const today = day(at), week = (...stars) => Object.fromEntries(stars.map((v, i) => [day(at - (6 - i) * DAY), v]));
   const control = {
     display: { cardSec: 30, ...more.display },
-    screens: { list: [{ id: 'k1', name: 'سلمان', kid: true, stars: 48, daily: week(3, 5, 2, 6, 4, 7, 5) },
-      { id: 'k2', name: 'لجين', kid: true, stars: 63, on: true, daily: week(6, 4, 7, 5, 8, 6, 7) }, { id: 'k3', name: 'فيصل', kid: true, stars: 27, on: true, daily: week(1, 3, 2, 4, 2, 5, 3) }] },
+    screens: { list: [{ id: 'k1', name: 'سلمان', kid: true, face: 'shaheen', stars: 48, daily: week(3, 5, 2, 6, 4, 7, 5) },
+      { id: 'k2', name: 'لجين', kid: true, face: 'reem', stars: 63, on: true, daily: week(6, 4, 7, 5, 8, 6, 7) }, { id: 'k3', name: 'فيصل', kid: true, face: 'jammool', stars: 27, on: true, daily: week(1, 3, 2, 4, 2, 5, 3) }] },
     family: [{ id: 'f1', name: 'ميلاد لجين', date: '2019-01-20', yearly: true, icon: '🎂' },
       { id: 'f2', name: 'رحلة العُلا', date: day(at + 12 * DAY), icon: '✈️' }],
     tasks: [{ id: 't1', text: 'حجز موعد الصيانة', due: minute(at + 2.2 * H) }, { id: 't2', text: 'شراء هدية لجين', due: minute(at + 2 * DAY) },

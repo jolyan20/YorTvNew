@@ -252,6 +252,21 @@ function tickDates(){
   const se = u && u.seasons;
   put('seasons', se && se.starSeasonName
     ? `<b>${esc(se.starSeasonName)}</b> ${ar(se.starSeasonDay)} · <b>${esc(se.farmerSeasonName)}</b> ${ar(se.farmerSeasonDay)}` : '');
+  put('next-star', se && se.starSeasonName ? seasonsLeft(se) : '');
+}
+// what is left to the next star, and to the end of the farmers' season with the one after it. The calendar gives today's
+// season and its day; how long each lasts is from the calendar's own year (assets/shared/seasons.json)
+const SEASONS = __SEASONS__;
+function seasonNext(list, name, day){
+  const k = list.findIndex(x => x[1] === name), n = k < 0 ? null : list[(k + 1) % list.length];
+  if(!n) return null;
+  const at = md => Date.parse('2027-' + md) / 86400000, long = (at(n[0]) - at(list[k][0]) + 365) % 365;
+  return {name: n[1].replace(/^نوء /, ''), left: Math.max(1, long - day + 1)};
+}
+function seasonsLeft(se){
+  const star = seasonNext(SEASONS.stars, se.starSeasonName, +se.starSeasonDay), farm = seasonNext(SEASONS.farmers, se.farmerSeasonName, +se.farmerSeasonDay);
+  return (star ? `<span>متبقي على نجم ${esc(star.name)}</span><b>${daysLeft(star.left)}</b>` : '')
+    + (farm ? `<span>وتنتهي ${esc(se.farmerSeasonName)}، وبعدها ${esc(farm.name)}</span><b>${daysLeft(farm.left)}</b>` : '');
 }
 // ---------- the official Umm al-Qura calendar (umqserv.kacst.gov.sa, behind ummulqura.org.sa): the day's Hijri
 // and solar Hijri dates, the star and farmers' seasons and this city's prayer times, one call a day, kept on the
@@ -911,14 +926,14 @@ function daysLeft(n){
   const r = n % 100;
   return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n + (r >= 3 && r <= 10 ? ' أيام' : r > 10 ? ' يومًا' : ' يوم');
 }
-// one occasion in its panel: its picture; its name; what is left; the day and the Hijri date; the Gregorian date and,
-// for a birthday or an anniversary, the age. From the day before, a live countdown; on the day, the greeting.
+// one occasion in its panel: its picture; its name; what is left; then a line each: the day, the Hijri date, and the
+// Gregorian date with the age after it for a birthday or an anniversary. From the day before, a live countdown; on the day, the greeting.
 function renderOccasion(x, panel){
   const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.l:last-child'];
   put('.oc-ic', occIcon(x.ic));
   put(name, esc(x.school ? x.o.name : x.label));
   const target = x.school && x.days <= 0 ? x.school.to + 86400000 : x.t, at = target - 3*3600000, ms = at - Date.now();
-  put(dates, `<span>${esc(gregDay(target))} ${esc(hijriDate(target))}</span><span>${esc(gregDate(target))}${x.ord ? '، ' + esc(x.ord) : ''}</span>`);
+  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م${x.ord ? ` (${esc(x.ord)})` : ''}</span>`);
   put(left, ms <= 0 ? esc(x.o.greet || 'اليوم') : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
 }
 
@@ -1330,6 +1345,14 @@ function rotateScreens(){
   const k = Math.floor(Date.now() / (min * 60000)) % n;   // the same screen on every TV
   if(k !== ((SCREEN_K % n) + n) % n) switchScreen(k - SCREEN_K);
 }
+// a child's face next to their stars, chosen on the phone page: a photo of theirs (kept on the TV), or one of the
+// project's own characters (assets/shared/faces.json, drawn for it)
+const FACES = __FACES__;
+function kidFace(k){
+  const f = (CTRL.files || {})['kid-' + k.id];
+  if(k.face === 'photo' && f && f.size > 0) return `<span class="face" style="background-image:url('http://127.0.0.1:8766/file/kid-${esc(k.id)}?v=${f.at}')"></span>`;
+  return FACES[k.face] ? `<span class="face"><svg viewBox="0 0 100 100">${FACES[k.face].svg}</svg></span>` : '';
+}
 // «النجوم»: a child's stars, given on the phone page (and one for each of their tasks marked done)
 const KIDS = () => ((CTRL.screens || {}).list || []).filter(x => x && x.kid && x.on !== false);
 function starsSlide(kid){
@@ -1341,7 +1364,7 @@ function starsSlide(kid){
   const week = days.map((d, i) => { const v = +daily[d.k] || 0;
     return `<span>${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
   const today = +daily[days[6].k] || 0;
-  return {ic: 'star', title: `نجوم ${kid.name}`, rows: [`<li class="mid"><b class="big gold">${n}</b><span class="l">${today ? `نجوم اليوم ${today}` : 'ابدأ جمع نجوم اليوم'}</span></li>`, `<li class="wk">${week}</li>`]};
+  return {ic: 'star', title: `نجوم ${kid.name}`, rows: [`<li class="mid">${kidFace(kid)}<b class="big gold">${n}</b><span class="l">${today ? `نجوم اليوم ${today}` : 'ابدأ جمع نجوم اليوم'}</span></li>`, `<li class="wk">${week}</li>`]};
 }
 // guest mode: a welcome on the card, first
 const guestSlide = () => ({ic: 'home', title: 'أهلًا وسهلًا', rows: [`<li class="mid"><b class="big gold">${esc((CTRL.guest || {}).text || 'حياكم الله')}</b><span>نوّرتونا</span></li>`]});
@@ -1550,19 +1573,22 @@ function seriesItems(){
     return Object.assign({}, it, {tp, tn, fresh: !!tp && tp <= now && now - tp < 3*86400000});
   }).filter(it => (it.tn && it.tn > now) || !it.tp || now - it.tp <= 30*86400000).sort((a, b) => (b.fresh - a.fresh) || ((a.tn || 9e15) - (b.tn || 9e15)));
 }
-// what is left to its next episode, or that it is out; and the date, Hijri then Gregorian
+// what is left to its next episode, or that it is out; and the day and the Gregorian date it is shown
 const seriesNext = (it, now) => (it.next && it.next.t > now ? it.next : it.prev) || null;
 function whenLeft(it, now){
   const e = seriesNext(it, now);
   if(!e || !e.t) return 'لم يُعلن';
   const left = e.t - now;
-  return left <= 0 ? 'تم العرض' : left <= 86400000 && !e.dateOnly ? cdn(e.t, 'بدأ العرض') : daysLeft(Math.ceil(left / 86400000));
+  if(left <= 0) return 'تم العرض';
+  if(left <= 86400000 && !e.dateOnly) return cdn(e.t, 'بدأ العرض');
+  const day = t => { const p = riyadhParts(new Date(t)); return Date.UTC(p.y, p.mo - 1, p.d) / 86400000; };   // from date to date, as the line above it shows
+  const n = day(e.t) - day(now);
+  return n < 1 ? 'اليوم' : daysLeft(n);
 }
 function whenDates(it, now){
   const e = seriesNext(it, now);
   if(!e || !e.t) return '';
-  const t = new Date(e.t), h = IDF('ar-SA-u-ca-islamic-umalqura',{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long'}).format(t).replace('،','');
-  return `${esc(h)}<br>${esc(IDF(GREG,{timeZone:CONFIG.timezone,day:'numeric',month:'long',year:'numeric'}).format(t))}`;
+  return esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(e.t)).replace(/،/g,''));
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
@@ -1927,8 +1953,10 @@ function matchMinute(ev){
 function noGamesToday(now){
   const next = uniqueFixtures([...teamEvents(), ...TEAM_FIX]).filter(ev => !offLabel(ev) && toDate(ev).getTime() > now).sort((a, b) => toDate(a) - toDate(b))[0];
   const x = next && {ev: next, t: toDate(next).getTime()};
-  return `<div class="none"><b>لا مباريات اليوم</b>` + (x ? `<span class="l">أقرب مباراة لفرقك</span><span class="m">${esc(shortTeam(teamAr(next.strHomeTeam, next.idHomeTeam)))} × ${esc(shortTeam(teamAr(next.strAwayTeam, next.idAwayTeam)))}</span>`
-    + `<span class="l">${gameWhen(x, now)}، ${fmtTime(x.t)}</span>` : '') + '</div>';
+  if(!x) return '<div class="none"><b>لا مباريات اليوم</b></div>';
+  const side = (n, id, b) => `<div>${teamCrest(b)}<div class="one">${esc(shortTeam(teamAr(n, id)))}</div></div>`;
+  return `<div class="nog"><span>لا مباريات اليوم، وهذه القادمة لفرقك</span><div class="ng">${side(next.strHomeTeam, next.idHomeTeam, next.strHomeTeamBadge)}`
+    + `<div>${leagueLogo(next)}<b>${fmtTime(x.t)}</b></div>${side(next.strAwayTeam, next.idAwayTeam, next.strAwayTeamBadge)}</div><span>${gameWhen(x, now)}</span></div>`;
 }
 // one of today's games at a time; its countdown, minute or end stands in the panel's title
 function renderMatches(turn){
@@ -2557,10 +2585,10 @@ function renderV2(){
   const turn = Math.floor(Date.now() / 15000), page = (l, n) => l.length > n ? l.slice(turn % Math.ceil(l.length / n) * n).concat(l).slice(0, n) : l;   // a new page every 15 s, never half empty
   document.querySelector('.stage').classList.toggle('nokids', !kids.length);
   softHTML(document.getElementById('v2-kids'), kids.length ? hd('star', 'نجوم أبطال عائلتي')
-    + `<div class="kids">${page(kids, 3).map(k => `<span>${esc(k.name)}${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span>`).join('')}</div>` : '');
+    + `<div class="kids">${page(kids, 3).map(k => [k, kidFace(k)]).map(([k, face]) => `<span${face ? ' class="fc"' : ''}>${face}<span class="one">${esc(k.name)}</span><span>${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span></span>`).join('')}</div>` : '');
   const off = GUEST() || !cardOn('series'), now = Date.now();
   document.querySelector('.v2-series').style.visibility = off ? 'hidden' : '';
-  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="n36">${whenLeft(it, now)}</div></div></div>`).join('')
+  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36">${whenLeft(it, now)}</div></div></div>`).join('')
     || '<div class="none">لا جديد الآن</div>');
 }
 function boot(){

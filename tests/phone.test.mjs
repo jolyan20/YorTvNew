@@ -8,14 +8,18 @@ const html = readFileSync(path.join(ROOT, 'assets/shared/control.html'));
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
 const sent = [], json = o => ({ body: JSON.stringify(o) });
-let serviceOn = false;
+let serviceOn = false, screens = { list: [{ id: 'k1a2', name: 'سلمان', kid: true, stars: 3, cards: {} }] };
+const faces = readFileSync(path.join(ROOT, 'assets/shared/faces.json')), files = {}, photos = [];
 const tv = (url, q) => {
   const u = new URL(url);
   if (u.host !== 'tv.test') return null;
   if (u.pathname === '/') return { body: html, type: 'text/html; charset=utf-8' };
   if (u.pathname === '/api/login') return JSON.parse(q.postData).pin === '123456' ? json({ key: 'k1' }) : { ...json({ error: 'pin' }), status: 401 };
   if (u.pathname === '/api/devices') return json([{ id: 'local', name: 'المجلس' }, { id: 'hall', name: 'الصالة' }]);
-  if (u.pathname === '/api/state') return json({ tasks: [], reminders: [], family: [], screens: {}, display: {} });
+  if (u.pathname === '/faces.json') return { body: faces, type: 'application/json' };
+  if (u.pathname === '/api/save') { const o = JSON.parse(q.postData); if (o.section === 'screens') screens = o.value; return json({ ok: true }); }
+  if (u.pathname === '/api/upload') { const n = u.searchParams.get('name'); photos.push(n); files[n] = { size: 9, at: 1 }; return json({ ok: true }); }
+  if (u.pathname === '/api/state') return json({ tasks: [], reminders: [], family: [], screens, files, display: {} });
   if (u.pathname === '/api/prefs') return json({ regions: [{ name: 'الرياض', cities: ['الرياض'] }], city: ['الرياض'], teams: [] });
   if (u.pathname === '/api/remote') {
     if (!q.postData) return json({ on: serviceOn, apps: [{ pkg: 'com.google.android.youtube.tv', name: 'YouTube' }, { pkg: 'net.shahid', name: 'شاهد' }] });
@@ -44,6 +48,20 @@ const wide = await p.evaluate(async () => {
   return out;
 });
 check('every tab fits a phone\'s width', !wide.length, wide.join('، '));
+
+// a child's face: one of the characters, then a photo from the phone
+await click('.tabs button[data-k="screens"]');
+const kid = i => p.evaluate(i => document.querySelectorAll('.faces button')[i].click(), i);
+check('a child\'s face: none, a photo, or one of the six characters', await p.until(() => document.querySelectorAll('.faces button').length === 8));
+await kid(2); await wait(400);
+check('the character chosen is kept', screens.list[0].face === 'reem' && screens.list[0].stars === 3 && await p.evaluate(() => document.querySelectorAll('.faces button')[2].className === 'on'), JSON.stringify(screens.list));
+await p.evaluate(async () => {
+  const c = document.createElement('canvas'); c.width = 900; c.height = 500; c.getContext('2d').fillRect(0, 0, 900, 500);
+  const file = new File([await new Promise(r => c.toBlob(r))], 'a.png', { type: 'image/png' }), click = HTMLInputElement.prototype.click;
+  HTMLInputElement.prototype.click = function () { if (this.type !== 'file') return click.call(this); const d = new DataTransfer(); d.items.add(file); this.files = d.files; this.onchange(); };
+});
+await kid(1); await wait(900);
+check('a photo goes to that child\'s place on the TV', photos.join() === 'kid-k1a2' && screens.list[0].face === 'photo', photos.join() + ' ' + JSON.stringify(screens.list));
 
 await click('.tabs button[data-k="remote"]');
 check('the remote: the TV\'s apps', await p.until(() => document.querySelectorAll('#rm-apps button').length === 2));
