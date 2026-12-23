@@ -439,13 +439,19 @@ final class ControlServer implements Runnable {
         android.content.SharedPreferences p = ControlStore.prefs(app);
         try {
             if (on) {
-                if (!p.contains("volBeforeAdhan")) p.edit().putInt("volBeforeAdhan", au.getStreamVolume(st)).apply();
+                if (!p.contains("volBeforeAdhan")) {
+                    // a muted TV says 0: its real level is read with the sound back, and it is muted again after
+                    boolean muted = android.os.Build.VERSION.SDK_INT >= 23 && au.isStreamMute(st);
+                    if (muted) au.adjustStreamVolume(st, android.media.AudioManager.ADJUST_UNMUTE, 0);
+                    p.edit().putInt("volBeforeAdhan", au.getStreamVolume(st)).putBoolean("mutedBeforeAdhan", muted).apply();
+                }
                 JSONObject d = ControlStore.state(app).optJSONObject("display");
                 int level = Math.max(0, Math.min(100, asked >= 0 ? asked : d == null ? 20 : d.optInt("adhanVolume", 20)));
                 au.setStreamVolume(st, Math.round(max * level / 100f), 0);
             } else if (p.contains("volBeforeAdhan")) {
                 au.setStreamVolume(st, p.getInt("volBeforeAdhan", au.getStreamVolume(st)), 0);
-                p.edit().remove("volBeforeAdhan").apply();
+                if (p.getBoolean("mutedBeforeAdhan", false)) au.adjustStreamVolume(st, android.media.AudioManager.ADJUST_MUTE, 0);
+                p.edit().remove("volBeforeAdhan").remove("mutedBeforeAdhan").apply();
             }
         } catch (Exception ignored) { }   // a TV with fixed volume (an amplifier's): nothing to set
     }
