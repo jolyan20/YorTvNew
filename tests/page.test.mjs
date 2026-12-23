@@ -3,8 +3,8 @@
 import { launch, ownFiles, PAGE, wait } from './browser.mjs';
 import { clockAt, demo } from './demo.mjs';
 
-let failed = 0;
-const check = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
+let failed = 0, ran = 0;
+const check = (name, ok, detail = '') => { ran++; console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
 const browser = await launch(), json = x => ({ body: JSON.stringify(x) });
 const AT = Date.parse('2027-01-14T16:10:00+03:00'), H = 36e5, DAY = 24 * H, SIZES = [[1920, 1080], [1280, 720], [960, 540]];
 
@@ -224,6 +224,13 @@ const TESTS = {
       out.line = Math.abs(P.width - F.width) < 1 && P.top === F.top && P.height === F.height && F.right < P.left && ics[0] === ics[1] && A.length === 5 && B.length === 5 && A.every((q, i) => Math.abs(mid(q) - mid(B[i])) <= 1) && [A, B].every(l => Math.abs(mid(l[0]) - mid(l[1])) <= 3 && mid(l[2]) === mid(l[3]) && mid(l[3]) === mid(l[4]) && mid(l[2]) > mid(l[1]) + 40 && l[2].left >= l[3].right - 1 && l[3].left >= l[4].right - 1 && l[0].left > l[1].right);
       const row = document.querySelector('#p-fam .occ .l'), kept = row.innerHTML;
       for (let d = 0; d < 390; d += 9) { const t = Date.UTC(2027, 0, 28 + d); renderOccasion({ o: {}, label: 'اختبار', t, days: d }, document.getElementById('p-fam')); const cut = [...row.querySelectorAll('span,b')].find(e => e.scrollWidth > e.clientWidth); if (cut) { out.line = false; out.lineAt += ' cut: ' + cut.textContent; } }
+      // no word of any occasion of the year is cut, not by half a pixel at its end nor under the dots of its ي
+      const fam = document.getElementById('p-fam'), nm = fam.querySelector('.m'), rg = document.createRange(); out.cut = [];
+      const names = [...occasionDates(), ...['ميلاد عبدالرحمن', 'ذكرى زواج أمي وأبي', 'تخرّج ابن عمي من الجامعة'].map(label => ({ o: {}, label, t: 0 }))];
+      for (const x of names) for (const d of [.3, 4, 47, 144, 265, 340]) { renderOccasion({ ...x, t: Date.now() + d * 864e5 + 108e5, school: null, label: x.label }, fam); rg.selectNodeContents(nm);
+        const cs = getComputedStyle(nm), w = nm.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (rg.getBoundingClientRect().width > w + .1) out.cut.push(nm.textContent + ' ' + d); }
+      for (const e of document.querySelectorAll('.bottom .m, .bottom .nm, .one, .cr')) { if (!e.offsetWidth || !e.textContent.trim() || getComputedStyle(e).overflowX === 'visible') continue; rg.selectNodeContents(e);
+        const under = e.getBoundingClientRect().bottom - rg.getBoundingClientRect().bottom; if (under < (e.matches('.two') ? 3 : 6)) out.cut.push(e.className + ' has ' + under.toFixed(1) + ' under it'); }
       row.innerHTML = kept;
       const was = seriesItems; seriesItems = () => [{ name: 'قصير', next: { t: Date.now() + 5 * 864e5, code: 'م1 ح2' } }, { name: 'A Very Long Name of a Series: The Animation', next: { t: Date.now() + 9 * 864e5, code: 'م2 ح3' } }]; renderV2(); seriesItems = was;
       const shows = [...document.querySelectorAll('.show')].map(o => [...o.lastChild.children]), tops = shows.map(l => l.slice(1).map(e => Math.round(e.getBoundingClientRect().top)).join());
@@ -255,6 +262,7 @@ const TESTS = {
     check('no game today: the followed teams\' next one, with both crests, paler', /لا مباريات اليوم.*الهلال.*النصر/.test(r.none) && /\| 2 \| true$/.test(r.none), r.none);
     check('an occasion: the day, then the Hijri date, then the Gregorian; the age in the panel\'s title', r.dates === 'الأربعاء | 12 شعبان 1448 هـ | 20 يناير 2027 م | العمر 8', r.dates);
     check('the two panels: equal squares side by side, the name and what is left on one line, the three dates on one, each facing its own in the other; every month fits', r.line, r.lineAt);
+    check('no name in the lower cards is cut, at its end or under its last letter', !r.cut.length, r.cut.slice(0, 12).join(' | '));
     check('films and series: every line at one height in both columns, what is left in its own colour', r.films, r.filmsAt);
     check('the hourglass: its sand is the time left, by volume, and it moves each second on a TV with little memory', r.sand === '200 full | 100 half | 0 empty | moves', r.sand);
     check('what is left to the next star and to the end of the season', r.stars === 'متبقي على نجم الشولة 10 أيام وتنتهي المربعانية، وبعدها الشبط 23 يومًا | متبقي على نجم النعايم يوم واحد وتنتهي المربعانية، وبعدها الشبط يوم واحد | ', r.stars);
@@ -374,5 +382,6 @@ const only = process.argv.slice(2), names = Object.keys(TESTS).filter(n => !only
 await Promise.all(names.filter(n => n !== 'quick').map(n => TESTS[n]().catch(e => check(n, false, e.stack))));
 if (names.includes('quick')) await TESTS.quick();   // alone: the others would slow it
 await browser.close();
+if (!ran) { console.log('no test has this name: ' + process.argv.slice(2).join(', ')); failed++; }
 console.log(failed ? `\n${failed} failed` : '\nall screen tests passed');
 process.exit(failed ? 1 : 0);

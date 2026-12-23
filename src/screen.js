@@ -1657,11 +1657,16 @@ function whenDates(it, now){
 }
 // a name too long for its line: smaller letters down to `min`, then two lines (`two`) or cut short. Measured only when it changes
 function fitName(el, min, two){
-  if(!el || el.__fit === el.textContent + el.clientWidth) return;
+  const key = () => el.textContent + el.getBoundingClientRect().width.toFixed(1);
+  if(!el || el.__fit === key()) return;
   el.style.fontSize = ''; el.classList.remove('two');
-  for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && s > min; ) el.style.fontSize = --s + 'px';
-  if(two && el.scrollWidth > el.clientWidth){ el.style.fontSize = ''; el.classList.add('two'); }
-  el.__fit = el.textContent + el.clientWidth;
+  // measured to the fraction: half a pixel too wide is already «يوم التروية 48…»
+  const css = getComputedStyle(el), pad = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight), text = document.createRange();
+  text.selectNodeContents(el);
+  const over = () => el.scrollWidth > el.clientWidth || text.getBoundingClientRect().width > el.getBoundingClientRect().width - pad + .05;
+  for(let s = parseFloat(css.fontSize); s > min && over(); ) el.style.fontSize = --s + 'px';
+  if(two && over()){ el.style.fontSize = ''; el.classList.add('two'); }
+  el.__fit = key();
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
