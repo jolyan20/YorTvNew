@@ -232,6 +232,18 @@ const TESTS = {
       for (const e of document.querySelectorAll('.bottom .m, .bottom .nm, .one, .cr')) { if (!e.offsetWidth || !e.textContent.trim() || getComputedStyle(e).overflowX === 'visible') continue; rg.selectNodeContents(e);
         const under = e.getBoundingClientRect().bottom - rg.getBoundingClientRect().bottom; if (under < (e.matches('.two') ? 3 : 6)) out.cut.push(e.className + ' has ' + under.toFixed(1) + ' under it'); }
       row.innerHTML = kept;
+      // the longest names of films and series: whole, inside their card and in their own direction, wherever they are written
+      const NAMES = ['Fanren Xiu Xian Chuan Zhi Fanren Feng Qi Tian Nan', 'Spare Me, Great Lord!', 'حكايات أهل البحر في الزمن القديم والرحلة الأخيرة'], old = [seriesItems, rotatingCard, WEEK_POOL, ALERTS, ALERT_PAGE], t0 = Date.now(); out.names = [];
+      const look = (where, sel, n) => { const l = [...document.querySelectorAll(sel)]; if (l.length !== n) out.names.push(where + ': ' + l.length + ' names');
+        l.forEach(e => { const q = e.getBoundingClientRect(), C = e.closest('.c').getBoundingClientRect(); if (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 2 || q.left < C.left || q.right > C.right || q.bottom > C.bottom) out.names.push(where + ': ' + e.textContent.slice(0, 40));
+          if (/^Spare/.test(e.textContent) && getComputedStyle(e).direction !== 'ltr') out.names.push(where + ': !Spare Me'); }); };
+      seriesItems = () => NAMES.map((name, i) => ({ name, tp: t0 - 36e5, prev: { code: 'م1 ح8' }, next: { t: t0 + (i + 1) * 864e5, code: 'م12 ح24' } }));
+      WEEK_POOL = [...NAMES, 'That Time the Clockmaker Was Sent Back to the Old Harbour and Opened a Little Shop for Travellers', 'Q'].map(name => ({ name, date: '2027-01-14', ep: 'الموسم 12، الحلقة 24', rating: 8.4 }));
+      rotatingCard = weekSlide; renderPanel(); look('this week', '#week-list .nm', 5);
+      const [L, D] = ['.ep .l', '.l b'].map(q => document.querySelector('#week-list li ' + q).getBoundingClientRect()); if (Math.abs(L.top - D.bottom) > 1) out.names.push('this week: the two lines do not face each other');
+      rotatingCard = seriesSlide; renderPanel(); look('my series', '#week-list .nm', 3); renderV2(); look('films', '#v2-series .nm', 2);
+      ALERTS = seriesAlerts(t0); ALERT_PAGE = 0; showAlerts(); look('alerts', '#alerts .al .one', 3);
+      [seriesItems, rotatingCard, WEEK_POOL, ALERTS, ALERT_PAGE] = old; renderPanel(); showAlerts();
       const was = seriesItems; seriesItems = () => [{ name: 'قصير', next: { t: Date.now() + 5 * 864e5, code: 'م1 ح2' } }, { name: 'A Very Long Name of a Series: The Animation', next: { t: Date.now() + 9 * 864e5, code: 'م2 ح3' } }]; renderV2(); seriesItems = was;
       const shows = [...document.querySelectorAll('.show')].map(o => [...o.lastChild.children]), tops = shows.map(l => l.slice(1).map(e => Math.round(e.getBoundingClientRect().top)).join());
       out.filmsAt = tops.join(' | '); out.films = shows.length === 2 && tops[0] === tops[1] && shows.every(l => getComputedStyle(l[3]).color !== getComputedStyle(l[2]).color);
@@ -263,6 +275,7 @@ const TESTS = {
     check('an occasion: the day, then the Hijri date, then the Gregorian; the age in the panel\'s title', r.dates === 'الأربعاء | 12 شعبان 1448 هـ | 20 يناير 2027 م | العمر 8', r.dates);
     check('the two panels: equal squares side by side, the name and what is left on one line, the three dates on one, each facing its own in the other; every month fits', r.line, r.lineAt);
     check('no name in the lower cards is cut, at its end or under its last letter', !r.cut.length, r.cut.slice(0, 12).join(' | '));
+    check('the longest film and series names: whole in every card and alert, in their own direction', !r.names.length, r.names.join(' | '));
     check('films and series: every line at one height in both columns, what is left in its own colour', r.films, r.filmsAt);
     check('the hourglass: its sand is the time left, by volume, and it moves each second on a TV with little memory', r.sand === '200 full | 100 half | 0 empty | moves', r.sand);
     check('what is left to the next star and to the end of the season', r.stars === 'متبقي على نجم الشولة 10 أيام وتنتهي المربعانية، وبعدها الشبط 23 يومًا | متبقي على نجم النعايم يوم واحد وتنتهي المربعانية، وبعدها الشبط يوم واحد | ', r.stars);

@@ -598,6 +598,7 @@ function showAlerts(turn){
   }
   const dots = n > 1 ? `<span class="dots">${Array.from({length: n}, (_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</span>` : '';
   softHTML(box, hd('bell', 'التنبيهات', dots) + `<div class="al">${ALERTS.slice(k * 3, k * 3 + 3).join('') || '<div class="l">لا تنبيهات الآن</div>'}</div>`);
+  box.querySelectorAll('.al .one').forEach(el => fitName(el, 19, true));
 }
 // Every second: has anything changed on this TV (the phone, the other TV)? Then take it now, not at the next 10 s.
 // The answer also carries the household clock's offset (ClockSync).
@@ -1659,13 +1660,16 @@ function whenDates(it, now){
 function fitName(el, min, two){
   const key = () => el.textContent + el.getBoundingClientRect().width.toFixed(1);
   if(!el || el.__fit === key()) return;
-  el.style.fontSize = ''; el.classList.remove('two');
+  el.style.fontSize = ''; el.classList.remove('two', 'three');
   // measured to the fraction: half a pixel too wide is already «يوم التروية 48…»
   const css = getComputedStyle(el), pad = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight), text = document.createRange();
   text.selectNodeContents(el);
   const over = () => el.scrollWidth > el.clientWidth || text.getBoundingClientRect().width > el.getBoundingClientRect().width - pad + .05;
   for(let s = parseFloat(css.fontSize); s > min && over(); ) el.style.fontSize = --s + 'px';
-  if(two && over()){ el.style.fontSize = ''; el.classList.add('two'); }
+  if(two && over()){
+    el.style.fontSize = ''; el.classList.add('two');
+    if(el.scrollHeight > el.clientHeight + 2) el.classList.add('three');
+  }
   el.__fit = key();
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
@@ -1682,12 +1686,12 @@ function epWords(code){
 }
 function seriesSlide(){
   const now = Date.now(), all = seriesItems(), pages = Math.max(1, Math.ceil(all.length / 3)), k = ROUND % pages;
-  const cards = all.slice(k * 3, k * 3 + 3).map(it => `<div>${poster(it)}<b class="one">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div><div class="l">${whenDates(it, now)}</div></div>`);
+  const cards = all.slice(k * 3, k * 3 + 3).map(it => `<div>${poster(it)}<b class="nm" dir="auto">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div><div class="l">${whenDates(it, now)}</div></div>`);
   return {ic: 'tv', title: 'مسلسلاتي' + (pages > 1 ? ` · ${k + 1}/${pages}` : ''), rows: [`<li class="posters">${cards.join('')}</li>`]};
 }
 function seriesAlerts(now){
   return seriesItems().filter(x => x.tp && x.tp <= now && now - x.tp < 86400000)
-    .map(x => pill('series', `${x.movie ? 'فيلم جديد' : 'حلقة جديدة'}: ${esc(x.name)} <small>${x.movie ? '' : epWords(x.prev.code)}</small>`));
+    .map(x => pill('series', `${x.movie ? 'فيلم جديد' : 'حلقة جديدة'}: <bdi>${esc(x.name)}</bdi> <small>${x.movie ? '' : epWords(x.prev.code)}</small>`));
 }
 // family occasions for the occasions panel: a yearly one counts to its next date, a one-off to its day
 function familyOccasions(t0){
@@ -2162,8 +2166,8 @@ let WEEK_POOL = [];
 function weekSlide(){
   const n = WEEK_POOL.length, start = ROUND * WEEK_ROWS % n;
   const rows = Array.from({length: Math.min(WEEK_ROWS, n)}, (_, i) => WEEK_POOL[(start + i) % n]);
-  return {ic: 'tv', title: 'هذا الأسبوع', rows: rows.map(o => `<li class="tk">${ic('tv')}<span class="one">${esc(o.name)} <small class="l">${o.ep}</small></span>`
-    + `<span class="l">${o.rating ? o.rating.toFixed(1) + '، ' : ''}${o.date ? esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long'}).format(new Date(o.date+'T12:00:00Z'))) : ''}</span></li>`)};
+  return {ic: 'tv', title: 'هذا الأسبوع', rows: rows.map(o => `<li class="tk">${ic('tv')}<div class="ep"><b class="nm" dir="auto">${esc(o.name)}</b><small class="l">${o.ep}</small></div>`
+    + `<span class="l"><b>${o.date ? esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long'}).format(new Date(o.date+'T12:00:00Z'))) : ''}</b>${o.rating ? 'التقييم ' + o.rating.toFixed(1) : ''}</span></li>`)};
 }
 
 // ---------- the turning card ----------
@@ -2426,6 +2430,7 @@ function renderPanel(){
   ul.className = s.txt ? 'txt' : '';
   setHTML(ul, s.rows.join(''));
   if(s.txt) fitCard(ul);
+  ul.querySelectorAll('.nm,.one').forEach(el => fitName(el, 20, true));
 }
 
 function prayerRows(){
@@ -2686,7 +2691,7 @@ function renderV2(){
     + `<div class="kids">${page(kids, 3).map(k => [k, kidFace(k)]).map(([k, face]) => `<span${face ? ' class="fc"' : ''}>${face}<span class="one">${esc(k.name)}</span><span>${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span></span>`).join('')}</div>` : '');
   const off = GUEST() || !cardOn('series'), now = Date.now();
   document.querySelector('.v2-series').style.visibility = off ? 'hidden' : '';
-  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div></div>`).join('')
+  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm" dir="auto">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div></div>`).join('')
     || '<div class="none">لا جديد الآن</div>');
   document.querySelectorAll('#v2-series .nm').forEach(el => fitName(el, 19, true));
 }
