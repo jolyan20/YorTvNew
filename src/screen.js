@@ -1379,8 +1379,8 @@ function starsSlide(kid){
   const days = Array.from({length: 7}, (_, i) => { const d = new Date(Date.now() - (6 - i) * 86400000);
     return {k: IDF('en-CA', {timeZone: CONFIG.timezone}).format(d), wd: new Date(d.toLocaleString('en-US', {timeZone: CONFIG.timezone})).getDay()}; });
   const max = Math.max(1, ...days.map(d => +daily[d.k] || 0));
-  const week = days.map((d, i) => { const v = +daily[d.k] || 0;
-    return `<span>${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
+  const week = days.map((d, i) => { const v = +daily[d.k] || 0;   // a star a day: the stars themselves; more on some day: columns
+    return `<span>${max > 1 ? `${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>` : `<em class="${v ? 'on' : ''}">${ic('star')}</em>`}${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
   const today = +daily[days[6].k] || 0;
   return {ic: 'star', title: `نجوم ${kid.name}`, rows: [`<li class="mid">${kidFace(kid)}<b class="big gold">${n}</b><span class="l">${today ? `نجوم اليوم ${today}` : 'ابدأ جمع نجوم اليوم'}</span></li>`, `<li class="wk">${week}</li>`]};
 }

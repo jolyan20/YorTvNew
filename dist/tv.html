@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3XDX1AYj0P16NabF3lXnwOlgSmyHyFOmd11mtaD48TU=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-N9w2+8TVXQuaU9QOqKomDjunfbCagJJTXI0+pBnJ+do=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -158,6 +158,8 @@ small{font-size:.9375vw}b{font-weight:500}
 .wk span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:10.9375vw}
 .wk i{width:1.7708vw;border-radius:.3125vw;background:var(--gold);margin:.3125vw 0;min-height:.1562vw}
 .wk b,.bt2 b{display:block;color:#fff}
+.wk em{margin:auto 0;color:rgba(255,255,255,.2)} .wk em .ic{width:2.3958vw;height:2.3958vw}
+.wk em.on{color:var(--gold)}
 .bt2 .on,.bt2 .on b{color:var(--gold)}
 .bday{display:grid;justify-items:center;align-content:center;gap:.7292vw;flex:1;text-align:center}
 .bday .ph{width:13.5417vw;height:13.5417vw;border-radius:50%;background:center/cover;border:.2083vw solid var(--gold)}
@@ -1679,8 +1681,8 @@ function starsSlide(kid){
   const days = Array.from({length: 7}, (_, i) => { const d = new Date(Date.now() - (6 - i) * 86400000);
     return {k: IDF('en-CA', {timeZone: CONFIG.timezone}).format(d), wd: new Date(d.toLocaleString('en-US', {timeZone: CONFIG.timezone})).getDay()}; });
   const max = Math.max(1, ...days.map(d => +daily[d.k] || 0));
-  const week = days.map((d, i) => { const v = +daily[d.k] || 0;
-    return `<span>${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
+  const week = days.map((d, i) => { const v = +daily[d.k] || 0;   // a star a day: the stars themselves; more on some day: columns
+    return `<span>${max > 1 ? `${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>` : `<em class="${v ? 'on' : ''}">${ic('star')}</em>`}${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
   const today = +daily[days[6].k] || 0;
   return {ic: 'star', title: `نجوم ${kid.name}`, rows: [`<li class="mid">${kidFace(kid)}<b class="big gold">${n}</b><span class="l">${today ? `نجوم اليوم ${today}` : 'ابدأ جمع نجوم اليوم'}</span></li>`, `<li class="wk">${week}</li>`]};
 }
