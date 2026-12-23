@@ -29,9 +29,9 @@
 
 رابط واحد لكل تلفزيونات البيت، تفتحه بالرمز الظاهر في إعدادات التلفزيون. وتختار التلفزيون من القائمة في أعلى الصفحة.
 
-| الريموت | الرئيسية | المهام |
-|---|---|---|
-| ![الريموت](docs/screens/phone-remote.jpg) | ![الرئيسية](docs/screens/phone-home.jpg) | ![المهام](docs/screens/phone-tasks.jpg) |
+| الريموت | الرئيسية | المهام | نجوم الأطفال |
+|---|---|---|---|
+| ![الريموت](docs/screens/phone-remote.jpg) | ![الرئيسية](docs/screens/phone-home.jpg) | ![المهام](docs/screens/phone-tasks.jpg) | ![صور الأطفال وشخصياتهم](docs/screens/phone-screens.jpg) |
 
 **ليعمل الرابط نفسه خارج البيت** ركّب [Tailscale](https://tailscale.com) (مجاني للاستعمال الشخصي) مرة واحدة:
 

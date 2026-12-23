@@ -31,6 +31,7 @@ async function phone(tabs) {
     const u = new URL(url);
     if (u.host !== 'tv.test') return null;
     if (u.pathname === '/') return { body: html, type: 'text/html; charset=utf-8' };
+    if (u.pathname === '/faces.json') return { body: readFileSync(path.join(ROOT, 'assets/shared/faces.json')), type: 'application/json' };
     if (u.pathname === '/api/devices') return json([{ id: 'local', name: 'المجلس' }, { id: 'hall', name: 'الصالة' }]);
     if (u.pathname === '/api/state') return json(state);
     if (u.pathname === '/api/prefs') return json({ regions: [{ name: 'الرياض', cities: ['الرياض'] }], city: ['الرياض'], teams: [] });
@@ -52,6 +53,6 @@ await Promise.all([
   screen('adhan', '17:27', { night: true }),
   screen('message', '20:40', { night: true }, message('العشاء جاهز، تفضلوا على السفرة', 'announcement', 'أم سلمان')),
   screen('warning', '13:05', {}, `NCM = [{ lvl: 3, text: 'أمطار غزيرة ورياح شديدة السرعة وجريان السيول', from: 0, to: Date.now() + ${LONG} }]; renderAlerts(); ${card('حديث')}`),
-  phone(['remote', 'home', 'tasks']),
+  phone(['remote', 'home', 'tasks', 'screens']),
 ]);
 await browser.close();
