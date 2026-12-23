@@ -984,18 +984,20 @@ function daysLeft(n){
   const r = n % 100;
   return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n + (r >= 3 && r <= 10 ? ' أيام' : r > 10 ? ' يومًا' : ' يوم');
 }
-// One occasion in its panel, on one line: its name, what is left, the day, the Hijri date and the Gregorian date; in the panel's
-// title its picture, with the age for a birthday or an anniversary. From the day before, a live countdown; on the day, its greeting.
+// One occasion in its panel, across: its picture, its name and what is left; under them the day, the Hijri date and the
+// Gregorian. In the panel's title the age, for a birthday or an anniversary, and on the day its greeting. From the day before, a
+// live countdown.
 function renderOccasion(x, panel){
   const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.occ .l'];
-  panel.querySelector('.occ').classList.remove('two');
   put('.oc-ic', occIcon(x.ic));
   put(name, esc(x.school ? x.o.name : x.label));
-  fitName(panel.querySelector(name), 16);
   const target = x.school && x.days <= 0 ? x.school.to + 86400000 : x.t, at = target - 3*3600000, ms = at - Date.now();
-  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م</span>`);
-  put('.e', (ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : x.ord ? esc(x.ord) : '') + occIcon(x.ic).replace(/^<(svg|img)/, '<$1 class="oi"'));
+  put(dates, `<span><b>${esc(gregDay(target))}</b></span>` + [hijriDate(target), gregDate(target) + ' م'].map(d => `<span>${esc(d).replace(/^(.*?)(?= \S+ \S+$)/, '<b>$1</b>')}</span>`).join(''));
+  put('.e', ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : esc(x.ord || ''));
   put(left, ms <= 0 ? 'اليوم' : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
+  panel.querySelector('.occ').classList.remove('ram');
+  fitName(panel.querySelector('.e'), 14); fitName(panel.querySelector(name), 19, true);
+  panel.querySelectorAll('.occ .l b').forEach(b => fitName(b, 16));   // «28 جمادى الآخرة»
 }
 
 let FAM_CACHE = {key:'', list:[]}, FAM_K = -1;
@@ -1032,12 +1034,12 @@ function ramadanDay(panel){
   const rp = riyadhParts(), mins = rp.h*60 + rp.mi + rp.s/60, of = k => atMin(PRAYERS.find(p => p.key === k));
   const fajr = of('Fajr'), maghrib = of('Maghrib'), day = mins >= fajr && mins < maghrib;
   const at = day ? maghrib : mins < fajr ? fajr : fajr + 1440, put = (k, html) => setHTML(panel.querySelector(k), html);
-  panel.querySelector('.occ').classList.add('two');
-  put('.oc-ic', occIcon('ramadan')); put('.e', occIcon('ramadan').replace('<svg', '<svg class="oi"'));
+  panel.querySelector('.occ').classList.add('ram');
+  put('.oc-ic', occIcon('ramadan')); put('.e', '');
   put('.m', day ? 'الإفطار' : 'الإمساك');
   put('.n48', fmt12(Math.floor(at % 1440 / 60), at % 60));
-  put('.occ .l', `<span>بعد ${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</span>`
-    + (day ? `<span>مضى ${Math.floor((mins - fajr) / (maghrib - fajr) * 100)}% من الصيام</span>` : ''));
+  put('.occ .l', `<span>بعد <b>${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</b></span>`
+    + (day ? `<span>مضى من الصيام <b>${Math.floor((mins - fajr) / (maghrib - fajr) * 100)}%</b></span>` : ''));
 }
 
 const TEAM_AR = __TEAMS_AR__;   // assets/shared/teams-ar.json
@@ -1655,10 +1657,11 @@ function whenDates(it, now){
 }
 // a name too long for its line: smaller letters down to `min`, then two lines (`two`) or cut short. Measured only when it changes
 function fitName(el, min, two){
-  if(!el || el.__fit === el.textContent) return;
-  el.__fit = el.textContent; el.style.fontSize = ''; el.classList.remove('two');
+  if(!el || el.__fit === el.textContent + el.clientWidth) return;
+  el.style.fontSize = ''; el.classList.remove('two');
   for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && s > min; ) el.style.fontSize = --s + 'px';
   if(two && el.scrollWidth > el.clientWidth){ el.style.fontSize = ''; el.classList.add('two'); }
+  el.__fit = el.textContent + el.clientWidth;
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`

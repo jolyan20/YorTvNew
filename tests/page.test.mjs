@@ -219,8 +219,12 @@ const TESTS = {
       out.dates = [...document.querySelectorAll('#p-fam .occ .l span')].map(x => x.textContent).join(' | ') + ' | ' + document.querySelector('#p-fam .e').textContent.trim();
       document.querySelector('.bottom').classList.remove('nofam');
       const at1 = id => [...document.querySelectorAll('#' + id + ' :is(.m,.n48,.occ .l span)')].map(e => e.getBoundingClientRect()), A = at1('p-occ'), B = at1('p-fam'), mid = q => Math.round((q.top + q.bottom) / 2);
-      out.lineAt = JSON.stringify([A, B].map(l => l.map(q => [mid(q), Math.round(q.right)])));
-      out.line = [A, B].every(l => l.length === 5 && l.every(q => Math.abs(mid(q) - mid(l[0])) <= 2)) && A.every((q, i) => Math.abs(q.right - B[i].right) <= 1);
+      const [P, F] = ['p-occ', 'p-fam'].map(id => document.getElementById(id).getBoundingClientRect()), ics = [...document.querySelectorAll('.occ .oc-ic')].map(e => mid(e.getBoundingClientRect()));
+      out.lineAt = JSON.stringify([[P, F].map(q => [q.left, q.top, q.width, q.height].map(Math.round)), ics, [A, B].map(l => l.map(mid))]);
+      out.line = Math.abs(P.width - F.width) < 1 && P.top === F.top && P.height === F.height && F.right < P.left && ics[0] === ics[1] && A.length === 5 && B.length === 5 && A.every((q, i) => Math.abs(mid(q) - mid(B[i])) <= 1) && [A, B].every(l => Math.abs(mid(l[0]) - mid(l[1])) <= 3 && mid(l[2]) === mid(l[3]) && mid(l[3]) === mid(l[4]) && mid(l[2]) > mid(l[1]) + 40 && l[2].left >= l[3].right - 1 && l[3].left >= l[4].right - 1 && l[0].left > l[1].right);
+      const row = document.querySelector('#p-fam .occ .l'), kept = row.innerHTML;
+      for (let d = 0; d < 390; d += 9) { const t = Date.UTC(2027, 0, 28 + d); renderOccasion({ o: {}, label: 'اختبار', t, days: d }, document.getElementById('p-fam')); const cut = [...row.querySelectorAll('span,b')].find(e => e.scrollWidth > e.clientWidth); if (cut) { out.line = false; out.lineAt += ' cut: ' + cut.textContent; } }
+      row.innerHTML = kept;
       const was = seriesItems; seriesItems = () => [{ name: 'قصير', next: { t: Date.now() + 5 * 864e5, code: 'م1 ح2' } }, { name: 'A Very Long Name of a Series: The Animation', next: { t: Date.now() + 9 * 864e5, code: 'م2 ح3' } }]; renderV2(); seriesItems = was;
       const shows = [...document.querySelectorAll('.show')].map(o => [...o.lastChild.children]), tops = shows.map(l => l.slice(1).map(e => Math.round(e.getBoundingClientRect().top)).join());
       out.filmsAt = tops.join(' | '); out.films = shows.length === 2 && tops[0] === tops[1] && shows.every(l => getComputedStyle(l[3]).color !== getComputedStyle(l[2]).color);
@@ -250,7 +254,7 @@ const TESTS = {
     check('a film: its day, its Gregorian date and the days between', r.film === 'الأربعاء 20 يناير 2027 | 6 أيام | اليوم', r.film);
     check('no game today: the followed teams\' next one, with both crests, paler', /لا مباريات اليوم.*الهلال.*النصر/.test(r.none) && /\| 2 \| true$/.test(r.none), r.none);
     check('an occasion: the day, then the Hijri date, then the Gregorian; the age in the panel\'s title', r.dates === 'الأربعاء | 12 شعبان 1448 هـ | 20 يناير 2027 م | العمر 8', r.dates);
-    check('an occasion on one line, and the two panels\' columns one under the other', r.line, r.lineAt);
+    check('the two panels: equal squares side by side, the name and what is left on one line, the three dates on one, each facing its own in the other; every month fits', r.line, r.lineAt);
     check('films and series: every line at one height in both columns, what is left in its own colour', r.films, r.filmsAt);
     check('the hourglass: its sand is the time left, by volume, and it moves each second on a TV with little memory', r.sand === '200 full | 100 half | 0 empty | moves', r.sand);
     check('what is left to the next star and to the end of the season', r.stars === 'متبقي على نجم الشولة 10 أيام وتنتهي المربعانية، وبعدها الشبط 23 يومًا | متبقي على نجم النعايم يوم واحد وتنتهي المربعانية، وبعدها الشبط يوم واحد | ', r.stars);

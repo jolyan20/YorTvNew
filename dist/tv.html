@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XzQOMXAR+pxqwgpoBjDSZE0d2XQNbYKcgAWsDlHepEo=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xwo30obaZMM0tg7Xr72XyfMIKfiVvhI9/hGrJTV5O6o=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -171,29 +171,21 @@ small{font-size:.9375vw}b{font-weight:500}
 .posters{margin:auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:1.3542vw;text-align:center}
 .posters .pst{width:100%;height:15.1042vw;margin-bottom:.625vw}
 .posters b{display:block}
-.rowc{position:absolute;left:2.9167vw;top:41.6667vw;width:94.1667vw;height:12.7083vw;display:grid;grid-template:repeat(2,1fr)/38.9583vw 34.375vw 18.3333vw;gap:.8333vw 1.25vw}
-.rowc>.v2-series{grid-area:1/2/3}
-.rowc>.p-match{grid-area:1/3/3}
+.rowc{position:absolute;left:2.9167vw;top:41.6667vw;width:94.1667vw;height:12.7083vw;display:grid;grid-template-columns:18.8542vw 18.8542vw 34.375vw 18.3333vw;gap:1.25vw}
 .nofam #p-fam{display:none}
-.nofam #p-occ{grid-row:1/3}
-.occ{display:grid;grid-template-columns:3.3333vw 1fr;column-gap:.9375vw;align-items:center}
-.occ>div{min-width:0}
-.oc-ic svg,.oc-ic img{width:3.3333vw;height:3.3333vw;object-fit:contain}
+.nofam #p-occ{grid-column:1/3}
+.occ{display:grid;grid-template:3.2292vw 4.375vw/2.3958vw minmax(0,1fr) auto;column-gap:.7292vw;align-items:center;white-space:nowrap}
+.occ>div:last-child{display:contents}
+.oc-ic svg,.oc-ic img{display:block;width:2.3958vw;height:2.3958vw;object-fit:contain}
+.occ .m.two{font-size:.9375vw;line-height:1.25vw;white-space:normal}
+.occ .l{grid-column:1/4;align-self:end;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1.42fr 1.08fr;align-items:center;text-align:center;border-top:.0521vw solid var(--ln);padding-top:.625vw}
+.occ.ram .l{grid-template-columns:1.35fr 1fr}
+.occ .l span{line-height:1.3542vw;height:2.9167vw;display:grid;grid-template-columns:100%;align-content:center;overflow:hidden}
+.occ .l span+span{border-inline-start:.0521vw solid var(--ln)}
+.occ .l b{display:block;font-weight:500;font-size:1.0417vw;line-height:1.5625vw;color:#fff}
+.occ.ram .l b{font-size:.9375vw}
 .rowc .hd{padding-bottom:.5208vw;margin-bottom:.625vw}
-.occ .n48{color:var(--teal);line-height:1.9792vw;margin-bottom:.2604vw}
-.occ .l{line-height:1.3542vw}
-.occ .l span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rowc:not(.nofam) :is(#p-occ,#p-fam){padding:.5208vw 1.1458vw}
-.rowc:not(.nofam) :is(#p-occ,#p-fam) .hd{padding-bottom:.3646vw;margin-bottom:.4688vw}
-.rowc:not(.nofam) .occ{grid-template-columns:minmax(0,1fr) minmax(4.4792vw,max-content) 3.2292vw 8.8542vw 6.9792vw;column-gap:.7292vw;line-height:1.875vw;white-space:nowrap}
-.rowc:not(.nofam) .occ.two{grid-template-columns:auto auto 1fr auto;column-gap:1.3542vw}
-.rowc:not(.nofam) :is(.occ>div,.occ .l){display:contents}
-.rowc:not(.nofam) .occ>.oc-ic{display:none}
-.rowc:not(.nofam) .occ .n48{font-size:1.25vw;line-height:1.875vw;margin:0}
-.rowc:not(.nofam) .occ .l span{font-size:.9375vw;line-height:1.875vw}
-.rowc .hd .oi{width:1.5625vw;height:1.5625vw;margin:-.1042vw 0}
-.nofam .hd .oi{display:none}
-.hd .gr{color:var(--gold)}
+.occ .n48{color:var(--teal)}
 .shows{display:grid;grid-template-columns:1fr calc(50% + .2344vw);gap:0 .4167vw}
 .show{display:grid;grid-template-columns:4.5833vw 1fr;gap:.625vw;align-items:center;min-width:0}
 .show+.show{border-inline-start:.0521vw solid var(--ln);padding-inline-start:.8333vw}
@@ -203,6 +195,7 @@ small{font-size:.9375vw}b{font-weight:500}
 .show .nm{font-weight:500;overflow:hidden;padding-left:.1562vw}
 .show .nm.two{font-size:.9375vw;line-height:1.1458vw;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .show .wd{color:#fff;font-size:.8854vw}
+.rowc .hd .e{min-width:0;overflow:hidden;padding-left:.1562vw}.hd .gr{color:var(--gold);font-weight:500}
 .lf{color:var(--teal)}.out{color:var(--gold)}
 .pst{position:relative;width:4.7917vw;height:7.1875vw;border-radius:.4167vw;overflow:hidden;display:grid;place-items:center;font:700 2.0833vw/1 D,T;color:#d9c79c;background:linear-gradient(160deg,#28594b,#10291f)}
 .pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1311,18 +1304,20 @@ function daysLeft(n){
   const r = n % 100;
   return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n + (r >= 3 && r <= 10 ? ' أيام' : r > 10 ? ' يومًا' : ' يوم');
 }
-// One occasion in its panel, on one line: its name, what is left, the day, the Hijri date and the Gregorian date; in the panel's
-// title its picture, with the age for a birthday or an anniversary. From the day before, a live countdown; on the day, its greeting.
+// One occasion in its panel, across: its picture, its name and what is left; under them the day, the Hijri date and the
+// Gregorian. In the panel's title the age, for a birthday or an anniversary, and on the day its greeting. From the day before, a
+// live countdown.
 function renderOccasion(x, panel){
   const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.occ .l'];
-  panel.querySelector('.occ').classList.remove('two');
   put('.oc-ic', occIcon(x.ic));
   put(name, esc(x.school ? x.o.name : x.label));
-  fitName(panel.querySelector(name), 16);
   const target = x.school && x.days <= 0 ? x.school.to + 86400000 : x.t, at = target - 3*3600000, ms = at - Date.now();
-  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م</span>`);
-  put('.e', (ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : x.ord ? esc(x.ord) : '') + occIcon(x.ic).replace(/^<(svg|img)/, '<$1 class="oi"'));
+  put(dates, `<span><b>${esc(gregDay(target))}</b></span>` + [hijriDate(target), gregDate(target) + ' م'].map(d => `<span>${esc(d).replace(/^(.*?)(?= \S+ \S+$)/, '<b>$1</b>')}</span>`).join(''));
+  put('.e', ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : esc(x.ord || ''));
   put(left, ms <= 0 ? 'اليوم' : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
+  panel.querySelector('.occ').classList.remove('ram');
+  fitName(panel.querySelector('.e'), 14); fitName(panel.querySelector(name), 19, true);
+  panel.querySelectorAll('.occ .l b').forEach(b => fitName(b, 16));   // «28 جمادى الآخرة»
 }
 
 let FAM_CACHE = {key:'', list:[]}, FAM_K = -1;
@@ -1359,12 +1354,12 @@ function ramadanDay(panel){
   const rp = riyadhParts(), mins = rp.h*60 + rp.mi + rp.s/60, of = k => atMin(PRAYERS.find(p => p.key === k));
   const fajr = of('Fajr'), maghrib = of('Maghrib'), day = mins >= fajr && mins < maghrib;
   const at = day ? maghrib : mins < fajr ? fajr : fajr + 1440, put = (k, html) => setHTML(panel.querySelector(k), html);
-  panel.querySelector('.occ').classList.add('two');
-  put('.oc-ic', occIcon('ramadan')); put('.e', occIcon('ramadan').replace('<svg', '<svg class="oi"'));
+  panel.querySelector('.occ').classList.add('ram');
+  put('.oc-ic', occIcon('ramadan')); put('.e', '');
   put('.m', day ? 'الإفطار' : 'الإمساك');
   put('.n48', fmt12(Math.floor(at % 1440 / 60), at % 60));
-  put('.occ .l', `<span>بعد ${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</span>`
-    + (day ? `<span>مضى ${Math.floor((mins - fajr) / (maghrib - fajr) * 100)}% من الصيام</span>` : ''));
+  put('.occ .l', `<span>بعد <b>${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</b></span>`
+    + (day ? `<span>مضى من الصيام <b>${Math.floor((mins - fajr) / (maghrib - fajr) * 100)}%</b></span>` : ''));
 }
 
 const TEAM_AR = {"Al-Hilal":"الهلال","Al-Hazem":"الحزم","Al-Nassr":"النصر","Al-Ittihad":"الاتحاد","Al-Ahli":"الأهلي","Al-Shabab":"الشباب","Al-Taawoun":"التعاون","Al-Ettifaq":"الاتفاق","Al-Fateh":"الفتح","Al-Riyadh":"الرياض","Damac":"ضمك","Al-Khaleej":"الخليج","Al-Fayha":"الفيحاء","Al-Okhdood":"الأخدود","Al-Qadsiah":"القادسية","Al-Kholood":"الخلود","Neom":"نيوم","Al-Najma":"النجمة","Saudi Arabia":"السعودية","Al-Wehda":"الوحدة","Al-Raed":"الرائد","Abha":"أبها","Al-Taee":"الطائي","Al-Orobah":"العروبة","Al-Wahda":"الوحدة","Al-Batin":"الباطن","Al-Faisaly":"الفيصلي","Al-Adalah":"العدالة","Al-Jabalain":"الجبلين","Al-Ain":"العين","Al-Hazm":"الحزم","Al-Tai":"الطائي","Ohod":"أحد","Al-Jandal":"الجندل","Al-Arabi":"العربي","Real Madrid":"ريال مدريد","Barcelona":"برشلونة","Atletico Madrid":"أتلتيكو مدريد","Manchester City":"مانشستر سيتي","Manchester United":"مانشستر يونايتد","Liverpool":"ليفربول","Arsenal":"آرسنال","Chelsea":"تشيلسي","Tottenham Hotspur":"توتنهام","Newcastle United":"نيوكاسل","Bayern Munich":"بايرن ميونخ","Borussia Dortmund":"دورتموند","Paris SG":"باريس سان جيرمان","Juventus":"يوفنتوس","AC Milan":"ميلان","Inter Milan":"إنتر ميلان","Al Ahly":"الأهلي المصري","Zamalek":"الزمالك","Real Sociedad":"ريال سوسيداد","Sevilla":"إشبيلية","Valencia":"فالنسيا","Villarreal":"فياريال","Athletic Bilbao":"أتلتيك بلباو","Real Betis":"ريال بيتيس","Girona":"جيرونا","Aston Villa":"أستون فيلا","West Ham United":"وست هام","Everton":"إيفرتون","Brighton and Hove Albion":"برايتون","Leicester City":"ليستر سيتي","Nottingham Forest":"نوتنغهام فورست","Wolverhampton Wanderers":"وولفرهامبتون","Crystal Palace":"كريستال بالاس","Fulham":"فولهام","Brentford":"برينتفورد","Bournemouth":"بورنموث","Bayer Leverkusen":"باير ليفركوزن","RB Leipzig":"لايبزيغ","Eintracht Frankfurt":"آينتراخت فرانكفورت","VfB Stuttgart":"شتوتغارت","Borussia Monchengladbach":"بوروسيا مونشنغلادباخ","Schalke 04":"شالكه","Napoli":"نابولي","AS Roma":"روما","Lazio":"لاتسيو","Atalanta":"أتالانتا","Fiorentina":"فيورنتينا","Marseille":"مارسيليا","Lyon":"ليون","Monaco":"موناكو","Lille":"ليل","Nice":"نيس","Benfica":"بنفيكا","Porto":"بورتو","Sporting CP":"سبورتينغ لشبونة","Ajax":"أياكس","PSV Eindhoven":"آيندهوفن","Feyenoord":"فينورد","Galatasaray":"غلطة سراي","Fenerbahce":"فنربخشة","Besiktas":"بشكتاش","Trabzonspor":"طرابزون سبور","Celtic":"سلتيك","Rangers":"رينجرز","Inter Miami":"إنتر ميامي","LA Galaxy":"لوس أنجلوس جالاكسي","Al Ain":"العين","Shabab Al-Ahli":"شباب الأهلي","Al Wahda":"الوحدة الإماراتي","Al Jazira":"الجزيرة","Sharjah":"الشارقة","Al Wasl":"الوصل","Al Sadd":"السد","Al Duhail":"الدحيل","Al Rayyan":"الريان","Al Gharafa":"الغرافة","Al Arabi":"العربي","Al Kuwait":"الكويت","Al Qadsia":"القادسية الكويتي","Pyramids":"بيراميدز","Wydad Casablanca":"الوداد","Raja Casablanca":"الرجاء","Esperance":"الترجي","Al Faisaly":"الفيصلي","Al Wehdat":"الوحدات","Al Shorta":"الشرطة","Al Zawraa":"الزوراء","Persepolis":"برسبوليس","Esteghlal":"استقلال","Ulsan HD":"أولسان","Urawa Red Diamonds":"أوراوا","Japan":"اليابان","South Korea":"كوريا الجنوبية","Australia":"أستراليا","Iran":"إيران","Iraq":"العراق","Qatar":"قطر","United Arab Emirates":"الإمارات","Kuwait":"الكويت","Bahrain":"البحرين","Oman":"عُمان","Jordan":"الأردن","Syria":"سوريا","Lebanon":"لبنان","Palestine":"فلسطين","Yemen":"اليمن","Egypt":"مصر","Morocco":"المغرب","Algeria":"الجزائر","Tunisia":"تونس","China":"الصين","Uzbekistan":"أوزبكستان","Indonesia":"إندونيسيا","Al-Anwar":"الأنوار","Al-Bukiryah":"البكيرية","Al-Jel":"الجيل","Al-Jeel":"الجيل","Al-Najma Unaizah":"النجمة","Al-Akhdoud":"الأخدود","Al-Zulfi":"الزلفي","Jeddah":"جدة","Al-Ula":"العلا","Al-Diriyah":"الدرعية","Al-Safa":"الصفا","Al-Jubail":"الجبيل","Hajer":"هجر","Al-Qaisumah":"القيصومة","Al-Kawkab":"الكوكب","Al-Sahel":"الساحل","Al-Washm":"الوشم","Al-Nahda":"النهضة","Al-Taawon":"التعاون","Damac FC":"ضمك","Al-Riyadh SC":"الرياض","Al-Khaleej Saihat":"الخليج","Al-Fayha FC":"الفيحاء","Al-Ittihad Jeddah":"الاتحاد","Al-Ahli Jeddah":"الأهلي","Al-Ahli Saudi":"الأهلي","Al-Nassr Riyadh":"النصر","Al-Shabab Riyadh":"الشباب","Al-Ettifaq Dammam":"الاتفاق","Al-Qadisiyah":"القادسية","Ittihad FC":"الاتحاد","Al-Ittihad Club (Jeddah)":"الاتحاد","Al-Ittihad Club Saudi Arabia":"الاتحاد","Al-Ittihad Football Club":"الاتحاد","Al Ittihad FC":"الاتحاد","Ohod Club":"أحد","Ohod Saudi Football Club":"أحد","Ohob Club":"أحد","Ohud Medina":"أحد","Al Ahli Jeddah":"الأهلي","Al Ahli Saudi FC":"الأهلي","Al Ahli FC":"الأهلي","Al-Ahli Saudi FC":"الأهلي","Al Ahli Saudi":"الأهلي","Al Ahli Jeddah FC":"الأهلي","Al Ahli Football Club":"الأهلي","Al Ahli Sports Club":"الأهلي","Al-Wehda FC":"الوحدة","Al Wehda FC":"الوحدة","Al-Khaleej FC":"الخليج","Al-Khaleej Club of Saihat":"الخليج","Khaleej FC":"الخليج","Ettifaq Dammam":"الاتفاق","Al-Ettifaq Club":"الاتفاق","Ettifaq FC":"الاتفاق","Al-Ettifaq FC":"الاتفاق","Al Shabab":"الشباب","Al Shabab Club":"الشباب","Al Shabab FC":"الشباب","Al-Shabab Football Club":"الشباب","Al Tuhami Club":"التهامي","Al-Safa Club":"الصفا","Al Safa FC":"الصفا","Al-Nahda Club (Saudi Arabia)":"النهضة","Hajer FC":"هجر","Hajer Club":"هجر","Al-Feiha FC":"الفيحاء","Al-Fayha Club":"الفيحاء","Al-Ansar FC (Saudi Arabia)":"الأنصار","Al-Ansar":"الأنصار","Al Raed S.FC":"الرائد","Al-Ra'ed":"الرائد","Al-Raed FC":"الرائد","Al Nassr Football Club":"النصر","Al-Nassr F.C.":"النصر","Al Nassr":"النصر","Al-Nassr FC":"النصر","Al Nassr FC":"النصر","Al-Taawoun FC":"التعاون","Al-Taawon FC":"التعاون","Al Taawoun FC":"التعاون","Al-Hedaya Club":"الهداية","Al-Majd Club":"المجد","Al-Hilal Saudi Club":"الهلال","Al Hilal":"الهلال","Al Hilal SC":"الهلال","Al Hilal SFC":"الهلال","Al-Hilal SFC":"الهلال","Al Hilal Saudi Club":"الهلال","Al-Hilal SC":"الهلال","Al-Hazem FC":"الحزم","Al Hazem SC":"الحزم","Al Fateh SC":"الفتح","Al-Arabi SC (Saudi Arabia)":"العربي","Al-Jabalain Club":"الجبلين","Al Jabalain":"الجبلين","Al-Watani":"الوطني","Al-Watani Club":"الوطني","Al-Najma SC (Saudi Arabia)":"النجمة","Bisha FC":"بيشة","Al-Tai FC":"الطائي","Al-Bukiryah FC":"البكيرية","Al-Sharq Club":"الشرق","Sharq COD":"الشرق","Munief SC":"منيف","Al-Shoalah":"الشعلة","Al-Shoulla FC":"الشعلة","Al-Salam Saudi Club":"السلام","Al-Omran Club":"العمران","Category:Al-Omran Club players":"العمران","Baish Club":"بيش","Tuwaiq Club":"طويق","Al-Badaya Club":"البدائع","Neom SC":"نيوم","Neom Sports Club":"نيوم","Al-Suqoor Club":"نيوم","Al Jubail Club":"الجبيل","Al-Jubail Club":"الجبيل","Abha Club":"أبها","Radwa Club":"رضوى","Al-Jazira Club":"الجزيرة","Al-Washm Club":"الوشم","AlQadsiah":"القادسية","Al-Qadsiah FC":"القادسية","Qadsiah FC":"القادسية","Al-Qadsiah Saudi Club of Kings":"القادسية","Al-Qadsiah SC":"القادسية","Qadsiah SC":"القادسية","Al Qadsiah FC":"القادسية","Al-Qadsiah Saudi Club":"القادسية","AlQadsiah SC":"القادسية","Jeddah Club":"جدة","Al-Ibtisam Club":"الابتسام","Heraa FC":"حراء","Okaz Club":"عكاظ","Al-Alameen Club":"العلمين","Al-Kawkab FC":"الكوكب","Al Kawkab Football Club":"الكوكب","Al Kawkab FC":"الكوكب","Al-Zulfi FC":"الزلفي","Al-Qaisumah FC":"القيصومة","Al-Kholood Club":"الخلود","Al-Yarmuk Club (Saudi Arabia)":"اليرموك","Mudhar Club":"مضر","Al-Noor FC":"النور","Al-Ard Club":"العرض","Al-Hamadah Club":"الحمادة","Al-Taqadom FC":"التقدم","Damac Club":"ضمك","Al-Anwar Club":"الأنوار","Al-Thoqbah Club":"الثقبة","Al-Amjad F.C.":"الأمجاد","Al-Qala Club":"القلعة","Al-Jewaa Club":"الجواء","Sajir Club":"ساجر","Sajer FC":"ساجر","Al-Houra FC":"الحوراء","Al-Houra Club":"الحوراء","Al-Zayton Club":"الزيتون","Al-Orobah F.C.":"العروبة","Al-Orobah FC":"العروبة","Al-Mujazzal Club":"المجزل","Al-Qurayat Club":"القريات","Al-Lewaa Club":"اللواء","Wej Sports Club":"وج","Weg SC":"وج","Wej SC":"وج","Al-Hait Club":"الحائط","Al Hait Club":"الحائط","Al Dera'a FC":"الدرع","Al-Dera'a FC":"الدرع","Sudair Club":"سدير","Al-Diriyah Club":"الدرعية","Diriyah Club":"الدرعية","Al-Hada Club":"الهدى","Al-Jeel Club":"الجيل","Al-Rawdhah Club":"الروضة","Al-Rawdah Club":"الروضة","Al-Nojoom FC":"النجوم","Al-Waad FC":"الوعد","Arar FC":"عرعر","Arar F.C.":"عرعر","Al-Areen Club":"العرين","Hetten FC":"حطين","Al Okhdood":"الأخدود","Al-Okhdood Club":"الأخدود","Al Okhdood Club":"الأخدود","Sharurah Club":"شرورة","Al Bahah Club":"الباحة","Al-Jandal SC":"الجندل","Al Jandal Club":"الجندل","Afif FC":"عفيف","Al-Tasamoh FC":"القنفذة","Al-Tasamoh FC (Saudi)":"القنفذة","Al-Khaldi Club":"الخالدي","Al-Mehmal Club":"المحمل","Al-Qarah FC (Saudi)":"القارة","Al-Qarah FC":"القارة","Al-Muzahimiyyah Club":"المزاحمية","Al-Muzahmiyya Club":"المزاحمية","Al-Tadamon Club":"التضامن","Najd FC":"نجد","Al-Sarawat FC":"السروات","Al-Qotah Club (Saudi)":"الغوطة","Al-Gottah FC":"الغوطة","Al-Sir Club":"السر","Qaryat Al-Ulya Club":"قرية العليا","Artawi Al-Raqas Club":"الأرطاوي","Al-Muheet SC":"المحيط","Al-Waseel Club":"الوصيل","Al-Tobad Club":"التوباد","Al-Wadi Al-Akhdar Club":"الوادي","Al Oyoon FC":"العيون","Al-Ain FC (Saudi Arabia)":"العين","Al-Ain FC":"العين","Kumait FC":"كميت","Al Entsar FC":"الانتصار","Al-Entesar Club":"الانتصار","Jubbah Club":"جبة","Jubbah FC":"جبة","Al-Aghar Club":"الأغر","Mossdah FC":"مصدة","Al-Khuwaildiyah FC":"الخويلدية","Al-Ghazwa Club":"الغزوة","Al Ghazwah FC":"الغزوة","Al-Sadd FC":"السد","Al-Sadd FC (Saudi Arabia)":"السد","Thahlan Club":"ثهلان","Al Batin FC":"الباطن","Al-Sahel FC":"الساحل","Al-Sahel SC (Saudi Arabia)":"الساحل","Ras Tanura SC":"رأس تنورة","Al-Asyah FC":"الأسياح","Jerash FC":"جرش","Jarash Club":"جرش","Al-Shaheed FC":"الشهيد","Al Selmiyah Club":"السلمية","Al-Rayyan Club":"الريان","Al-Rayyan Club (Saudi Arabia)":"الريان","Al-Hejaz Club":"الحجاز","Al Hejaz Club":"الحجاز","Al-Taraf Club":"الطرف","Najran S.FC":"نجران","Najran Sport Club":"نجران","Najran SC":"نجران","Al-Sawari Club":"الصواري","Al-Helaliah FC":"الهلالية","Feid SC":"فيد","Al-Ula FC":"العلا","Al-Ula Club":"العلا","Al-Bateen SC":"البطين","Al-Taraji Club":"الترجي","Al-Shurooq Club":"الشروق","Al-Fursan Club":"الفرسان","Al-Sahari Club":"الصحاري","Sdoos Club":"سدوس","Ushaiger Club":"أشيقر","Al-Khabra Club":"الخبراء","Duba Club":"ضباء","Al-Maseef SC":"المصيف","Al-Qous FC":"القوس","Al-Qaws Club":"القوس","Al-Nairyah Club":"النعيرية","Al-Adalh FC":"العدالة","Al Adalah Club":"العدالة","Al-Saqer FC":"الصقر","Al-Saqr Club":"الصقر","Qafar Club":"قفار","Tayma Club":"تيماء","Al-Entelaq FC":"الانطلاق","Al-Lith Club":"الليث","Al-Farouk Club":"الفاروق","Al-Dahab Club":"الذهب","Almaa Club":"ألمع","Tabarjal SC":"طبرجل","Al-Qwarah Club":"القوارة","Al-Watan FC":"الوطن","Sameera FC":"سميراء","Al-Fao Club":"الفاو","Qilwah Club":"قلوة","Haql Club":"حقل","Khaybar SC":"خيبر","Hubuna SC":"حبونا","Al-Bajadiyah FC":"البجادية","Al-Ashaa Club":"بقيق","Al-Aqeeq FC":"النخل","Al-Faisaly Amman":"الفيصلي الأردني"};   // assets/shared/teams-ar.json
@@ -1982,10 +1977,11 @@ function whenDates(it, now){
 }
 // a name too long for its line: smaller letters down to `min`, then two lines (`two`) or cut short. Measured only when it changes
 function fitName(el, min, two){
-  if(!el || el.__fit === el.textContent) return;
-  el.__fit = el.textContent; el.style.fontSize = ''; el.classList.remove('two');
+  if(!el || el.__fit === el.textContent + el.clientWidth) return;
+  el.style.fontSize = ''; el.classList.remove('two');
   for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && s > min; ) el.style.fontSize = --s + 'px';
   if(two && el.scrollWidth > el.clientWidth){ el.style.fontSize = ''; el.classList.add('two'); }
+  el.__fit = el.textContent + el.clientWidth;
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
