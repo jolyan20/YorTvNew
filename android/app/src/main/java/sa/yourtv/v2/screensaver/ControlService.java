@@ -66,26 +66,15 @@ public class ControlService extends Service {
         }
     };
 
-    // a TCL refuses the foreground service in the first moments after an install and says nothing; left like that, it freezes
-    // this app as soon as another one opens: no phone page, no adhan over apps. Asked again until it holds, then left alone
-    private final Runnable hold = new Runnable() {
-        public void run() {
-            if (held()) return;
-            start(ControlService.this);
-            handler.postDelayed(this, 10_000);
-        }
-    };
-
-    /** our notification is up as a foreground service's (before Android 8 there is nothing to hold) */
+    /** our notification is up as a foreground service's (before Android 8 there is nothing to hold); see Wake */
     private boolean held() {
         if (Build.VERSION.SDK_INT < 26) return true;
         try {
             for (android.service.notification.StatusBarNotification n : ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).getActiveNotifications())
                 if (n.getId() == 1 && (n.getNotification().flags & Notification.FLAG_FOREGROUND_SERVICE) != 0) return true;
-            return holds++ >= 30;   // five minutes: a TV that hides notifications is not asked for ever
+            return false;
         } catch (Exception e) { return true; }
     }
-    private int holds = 0;
 
     private boolean installed(String pkg) {
         try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
@@ -117,7 +106,6 @@ public class ControlService extends Service {
         server.start();
         handler.postDelayed(tailscale, 20_000);
         handler.postDelayed(sync, 15_000);
-        handler.postDelayed(hold, 5_000);
         game = new GameOverlay(this);
         ControlStore.prefs(this).registerOnSharedPreferenceChangeListener(gameChanged);
         game.update();
@@ -132,7 +120,11 @@ public class ControlService extends Service {
     }
 
     @Override
-    public int onStartCommand(Intent intent, int flags, int startId) { foreground(); return START_STICKY; }
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        foreground();
+        if (!held()) Wake.soon(this);   // where it does hold, the first wake finds it so and no other follows
+        return START_STICKY;
+    }
 
     /** every start() must be answered with startForeground, not only the first: a TCL refuses the one made right after an
      *  install, and the next start(), from the screen opening, then closed the app and the phone page with it */
@@ -144,7 +136,6 @@ public class ControlService extends Service {
     public void onDestroy() {
         handler.removeCallbacks(tailscale);
         handler.removeCallbacks(sync);
-        handler.removeCallbacks(hold);
         ControlStore.prefs(this).unregisterOnSharedPreferenceChangeListener(gameChanged);
         if (game != null) game.stop();
         if (weather != null) weather.stop();

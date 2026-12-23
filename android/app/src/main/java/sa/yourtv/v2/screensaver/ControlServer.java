@@ -66,7 +66,9 @@ final class ControlServer implements Runnable {
                 while (running) {
                     final Socket s = server.accept();
                     if (!ControlStore.allowed(s.getInetAddress()) || !slots.tryAcquire()) { s.close(); continue; }
-                    new Thread(() -> { try { handle(s); } finally { slots.release(); } }, "control-request").start();
+                    // closed here whatever the answer was: a file's (replyFile) or another TV's (relayPeer) left it open, and the
+                    // sister TV, reading to the end, gave the file up
+                    new Thread(() -> { try { handle(s); } finally { try { s.close(); } catch (Exception ignored) { } slots.release(); } }, "control-request").start();
                 }
             } catch (Exception e) {
                 try { Thread.sleep(5000); } catch (InterruptedException ignored) { }   // port busy: try again
