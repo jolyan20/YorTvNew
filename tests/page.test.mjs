@@ -50,6 +50,19 @@ const TESTS = {
       check(`${tag}: 12-hour clock, the settings' city, a photo, Western digits`, r.h === '4' && r.m === '10' && r.city === 'جدة' && /photos\/spa-/.test(r.photo) && !r.indic.length, JSON.stringify(r));
       check(`${tag}: the watch, whole with its frame, inside its panel`, r.round);
       check(`${tag}: everything inside its panel`, !out.length, out.slice(0, 5).join(' | '));
+      if (online) {
+        const cut = await p.evaluate(() => {
+          const lines = [...document.querySelectorAll('#v2-series .wd')], bad = [], t0 = Date.parse('2027-01-15T12:00:00+03:00');
+          if (lines.length !== 2) return ['lines: ' + lines.length];
+          for (let d = 0; d < 366; d++) lines.forEach((w, i) => {
+            w.textContent = whenDates({ next: { t: t0 + d * 864e5 } }, Date.now());
+            const r = document.createRange(); r.selectNodeContents(w);
+            if (r.getBoundingClientRect().width > w.getBoundingClientRect().width + .1) bad.push(i + ' ' + w.textContent);
+          });
+          return bad;
+        });
+        check(`${tag}: a film's date whole, whatever the day of the year`, !cut.length, cut.length + ': ' + cut.slice(0, 3).join(' | '));
+      }
       await p.close();
     }
   },
