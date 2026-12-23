@@ -204,6 +204,14 @@ public = {"raw.githubusercontent.com", "github.com", "www.ncm.gov.sa", "geocodin
           "jolyan20.github.io"}   # the last one is only the name the page gives YouTube's player, never opened
 check("private: the apps ask public sources only", hosts <= public, sorted(hosts - public))
 
+screen = (ROOT / "src/screen.js").read_text(encoding="utf-8")
+policy = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', (ROOT / "dist/tv.html").read_text(encoding="utf-8"))[1]
+asked = set(re.findall(r"https://([a-z0-9.-]+\.[a-z]+)/", screen)) - {"cdn.mp3quran.net", "image.tmdb.org"}   # a recitation and posters: not data
+check("the page's policy: every source it asks is allowed", asked and all(f"https://{h}" in policy.split("connect-src")[1] for h in asked), sorted(asked))
+check("the page's policy: no handler written in the markup, it would not run", not re.search(r"""[\s"']on[a-z]+=\\?["']""", screen + (ROOT / "src/screen.html").read_text(encoding="utf-8")))
+server = (ROOT / "android/app/src/main/java/sa/yourtv/v2/screensaver/ControlServer.java").read_text(encoding="utf-8")
+check("private: only the page's own key opens the household's data on the TV", server.count("from.isLoopbackAddress()") == 2 and server.count("if (!screen)") == 7, server.count("from.isLoopbackAddress()"))
+
 print()
 print(f"{len(failures)} failed" if failures else "all checks passed")
 sys.exit(1 if failures else 0)

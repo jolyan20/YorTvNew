@@ -27,18 +27,6 @@ public class SaverReceiver extends BroadcastReceiver {
         Prefs p = new Prefs(c);
         String action = String.valueOf(i.getAction());
         switch (action) {
-            case "sa.yourtv.v2.screensaver.HUB": {
-                try {
-                    org.json.JSONArray devices = new org.json.JSONArray(i.getStringExtra("devices"));
-                    for(int n=0;n<devices.length();n++) {
-                        org.json.JSONObject d=devices.getJSONObject(n);
-                        if(!d.getString("id").matches("[a-z0-9_-]{1,20}") || !d.getString("host").matches("192\\.168\\.[0-9]{1,3}\\.[0-9]{1,3}") || !d.getString("pin").matches("[0-9]{6}")) throw new Exception();
-                    }
-                    ControlStore.prefs(c).edit().putString("controlDevices",devices.toString()).apply();
-                    setResultData("hub configured");
-                } catch(Exception e) { setResultData("invalid devices"); }
-                return;
-            }
             case "sa.yourtv.v2.screensaver.GET":
                 setResultData(describe(p));
                 return;

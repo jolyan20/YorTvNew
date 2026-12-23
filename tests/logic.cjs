@@ -21,7 +21,7 @@ const pass = s => console.log('PASS ' + s);
     const tags = [], asked = [], none = { add() {}, remove() {}, toggle() {} };
     let back = 0;
     const host = { classList: none, replaceChildren() {}, prepend() {} }, week = { classList: none };
-    const c = vm.createContext({ kahfStop() {}, quiet: o => asked.push(o.hold), HARAM_HELD: false, haramLive() {}, ADHAN_DONE: '', ADHAN_FINISHED: '', ADHAN_ACTIVE: false, ADHAN_STOP: null, Date, Math,
+    const c = vm.createContext({ TV: p => p, kahfStop() {}, quiet: o => asked.push(o.hold), HARAM_HELD: false, haramLive() {}, ADHAN_DONE: '', ADHAN_FINISHED: '', ADHAN_ACTIVE: false, ADHAN_STOP: null, Date, Math,
       todayKey: () => 'day', adhanMode: () => mode, adhanWords: () => '', adhanVolume() {}, CTRL: { files }, renderPanel: () => back++, setTimeout: () => 1, clearTimeout() {},
       localStorage: { getItem: () => null, setItem() {} },
       document: { getElementById: () => host, querySelector: () => week, createElement: tag => { const m = { tag, currentTime: 0, setAttribute() {}, removeAttribute() {}, load() {}, pause() {}, play: () => Promise.resolve() }; tags.push(m); return m; } } });
@@ -51,7 +51,7 @@ const pass = s => console.log('PASS ' + s);
   const code = cut('let HARAM_HELD', 'function renderLive(');
   const tv = (o = {}) => {
     const posts = [], store = {};
-    const c = vm.createContext({ fetch: (u, q) => { const b = JSON.parse(q.body); posts.push(b); c.CTRL.quran = b.on; return Promise.resolve(); }, loadControl() {}, Date, Math, JSON,
+    const c = vm.createContext({ TV: p => p, fetch: (u, q) => { const b = JSON.parse(q.body); posts.push(b); c.CTRL.quran = b.on; return Promise.resolve(); }, loadControl() {}, Date, Math, JSON,
       kahfStop() {}, ADHAN_ACTIVE: false, DUA_UNTIL: 0, _Q: new URLSearchParams(o.home ? 'home=1' : ''), CTRL: { quran: false }, DISP: () => ({ autoQuran: !o.off }),
       document: { querySelector: () => ({ getBoundingClientRect: () => ({ left: 25, top: 11, width: 356, height: 305 }) }) }, innerWidth: 960, innerHeight: 540,
       computePrayers: () => ({ Dhuhr: '12:20', Isha: '19:00' }), hm2m: s => { const [a, b] = s.split(':'); return a * 60 + +b; }, now: [12, 0], weekdayOf: () => c.day || 'Fri',

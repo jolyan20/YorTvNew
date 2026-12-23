@@ -9,13 +9,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** The WebView shared by the preview activity and the dream. */
+/** The WebView shared by the preview activity and the dream; `gone`: its process was lost, make another. */
 final class ScreenView {
     private ScreenView() {}
 
     @SuppressLint("SetJavaScriptEnabled")
     @SuppressWarnings("deprecation")
-    static WebView create(final Context c) {
+    static WebView create(final Context c, final Runnable gone) {
         WebView w = new WebView(c);
         w.setBackgroundColor(0xFF040E09);   // no white flash before the page paints
         w.setFocusable(false);
@@ -27,6 +27,13 @@ final class ScreenView {
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 WebResourceResponse res = PhotoCache.serve(c, r.getUrl().toString());
                 return res != null ? res : super.shouldInterceptRequest(v, r);
+            }
+
+            /** Android took the page's process, short of memory on a weak TV, or it broke: unanswered, the app closes with it */
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                v.postDelayed(gone, 3000);
+                return true;
             }
         });
         WebSettings s = w.getSettings();

@@ -32,8 +32,7 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         ControlService.start(this);
         root = new FrameLayout(this);
-        web = ScreenView.create(this);
-        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        page();
         quran = new QuranWindow(root);
         setContentView(root);
         web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -69,6 +68,12 @@ public class MainActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         root.postDelayed(() -> { if (quran != null) quran.playVideo(video, 0, 1800, ClockSync.now()); }, 3000);
+    }
+
+    private void page() {
+        if (web != null) { root.removeView(web); web.destroy(); }
+        web = ScreenView.create(this, () -> { if (web != null) page(); });
+        root.addView(web, 0, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     @Override
@@ -109,7 +114,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         ControlStore.prefs(this).unregisterOnSharedPreferenceChangeListener(follow);
         if (quran != null) { quran.end(); quran = null; }
-        if (web != null) web.destroy();
+        if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
 }

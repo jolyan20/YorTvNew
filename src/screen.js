@@ -21,6 +21,11 @@ const BGS = __BG_SET__;
 const _Q = new URLSearchParams((location.hash || '').replace(/^#/, ''));
 const _list = k => (_Q.get(k) || '').split(',').map(x=>x.trim()).filter(Boolean);
 const _num = (k, d) => { const v = parseFloat(_Q.get(k)); return isNaN(v) ? d : v; };
+// this TV's own server answers the page by the key the app put in its address (ControlStore.pageKey)
+const TV = path => 'http://127.0.0.1:8766' + path + (path.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(_Q.get('k') || '');
+// a picture that cannot be had: a team's crest leaves its place empty, any other goes. No on…= attribute works in
+// the page (its content policy, build.py)
+document.addEventListener('error', e => { const t = e.target; if(t.tagName !== 'IMG') return; if(t.closest('.crest')) t.style.visibility = 'hidden'; else if(t.matches('.pst img, .lgo')) t.remove(); }, true);
 const CONFIG = {
   city: _Q.get('city') || 'الرياض',
   latitude: _num('lat', 24.7136),
@@ -565,7 +570,7 @@ function showAlerts(turn){
 let REV = -1;
 async function watchRev(){
   try{
-    const r = await fetchT('http://127.0.0.1:8766/api/rev', 900);
+    const r = await fetchT(TV('/api/rev'), 900);
     if(!r.ok) return;
     const j = await r.json();
     window.setClockOffset(+j.offset || 0);
@@ -661,7 +666,7 @@ function playAdhan(cur){
     if(!name){finish();return;}
     ADHAN_ACTIVE=true;week.classList.add('adhan-playing');host.classList.add('on');host.replaceChildren();host.__h=null;
     media=document.createElement(isVideo?'video':'audio');media.preload='auto';media.muted=false;media.setAttribute('playsinline','');
-    media.src=`http://127.0.0.1:8766/file/${name}?v=${files[name].at}`;
+    media.src=TV(`/file/${name}?v=${files[name].at}`);
     host.classList.toggle('pic',isVideo);
     host.innerHTML=adhanWords(cur,isVideo);host.prepend(media);
     const current=media, late=()=>(Date.now()-t0)/1000;
@@ -693,12 +698,12 @@ function playAdhan(cur){
 }
 // the adhan at the household's level (20 of 100 unless the phone page says otherwise), the TV's own volume after
 function adhanVolume(on){
-  try{ fetch('http://127.0.0.1:8766/api/adhanvolume', {method:'POST', body: JSON.stringify({on})}).catch(()=>{}); }catch(e){}
+  try{ fetch(TV('/api/adhanvolume'), {method:'POST', body: JSON.stringify({on})}).catch(()=>{}); }catch(e){}
 }
 // the Quran channel's window is the app's own player, which no sound here stops: it is asked to wait (hold: seconds at
 // most, 0 when over) for the adhan and Surat al-Kahf, and to be lower (duck: ms) for a chime. It comes back by itself.
 function quiet(o){
-  try{ fetch('http://127.0.0.1:8766/api/quiet', {method:'POST', body: JSON.stringify(o)}).catch(()=>{}); }catch(e){}
+  try{ fetch(TV('/api/quiet'), {method:'POST', body: JSON.stringify(o)}).catch(()=>{}); }catch(e){}
 }
 // short sounds made here (no files): a soft chime, and a referee's whistle for kick-off
 let ACTX = null;
@@ -780,7 +785,7 @@ function haramLive(on, mins){   // mins: it ends by then, even if no page is ope
   if(on) kahfStop();
   const c = document.querySelector('.week').getBoundingClientRect();   // the picture, 712×400, at the card's top; its words under it
   const box = [c.left / innerWidth, c.top / innerHeight, c.width / innerWidth, c.width * 400 / 712 / innerHeight].map(x => +x.toFixed(4));
-  return fetch('http://127.0.0.1:8766/api/autoquran', {method: 'POST', body: JSON.stringify({on, box, until: Date.now() + (mins || 180) * 60000})}).then(loadControl).catch(() => {});
+  return fetch(TV('/api/autoquran'), {method: 'POST', body: JSON.stringify({on, box, until: Date.now() + (mins || 180) * 60000})}).then(loadControl).catch(() => {});
 }
 function autoQuran(){
   // the launcher's own page has no player to show it in: the screensaver starts it when it is up
@@ -1252,7 +1257,7 @@ function forThisTv(o){
 }
 async function loadControl(){
   try{
-    const r = await fetchT('http://127.0.0.1:8766/api/public', 4000);
+    const r = await fetchT(TV('/api/public'), 4000);
     if(!r.ok) return;
     const next = forThisTv(await r.json());
     const changed = JSON.stringify(next.family || []) !== JSON.stringify(CTRL.family || []);
@@ -1363,7 +1368,7 @@ function rotateScreens(){
 const FACES = __FACES__;
 function kidFace(k){
   const f = (CTRL.files || {})['kid-' + k.id];
-  if(k.face === 'photo' && f && f.size > 0) return `<span class="face" style="background-image:url('http://127.0.0.1:8766/file/kid-${esc(k.id)}?v=${f.at}')"></span>`;
+  if(k.face === 'photo' && f && f.size > 0) return `<span class="face" style="background-image:url('${esc(TV(`/file/kid-${k.id}?v=${f.at}`))}')"></span>`;
   return FACES[k.face] ? `<span class="face"><svg viewBox="0 0 100 100">${FACES[k.face].svg}</svg></span>` : '';
 }
 // «النجوم»: a child's stars, given on the phone page (and one for each of their tasks marked done)
@@ -1407,14 +1412,14 @@ function renderMessage(){
       try{ localStorage.setItem('msgDone', MSG_DONE); }catch(e){}
       // the message's own volume (0..100, chosen on the phone) for its sound and its clip, the TV's own after
       const lv = m.volume == null || m.volume === '' ? null : Math.max(0, Math.min(100, +m.volume));
-      const vol = on => { try{ fetch('http://127.0.0.1:8766/api/adhanvolume', {method:'POST', body: JSON.stringify(on ? {on, level: lv} : {on})}).catch(()=>{}); }catch(e){} };
+      const vol = on => { try{ fetch(TV('/api/adhanvolume'), {method:'POST', body: JSON.stringify(on ? {on, level: lv} : {on})}).catch(()=>{}); }catch(e){} };
       if(lv !== null && (m.sound !== 'off' || (m.clip && m.clip.id))){
         vol(true);
         const clipMs = m.clip && m.clip.id ? ((m.clip.end || m.clip.start + 240) - (m.clip.start || 0)) * 1000 + 9000 : 0;
         setTimeout(() => vol(false), Math.max(4000, clipMs));
       }
       try{ if(m.sound !== 'off') setTimeout(() => messageTone(kind), lv !== null ? 300 : 0); }catch(e){}
-      if(m.clip && m.clip.id) setTimeout(() => { try{ fetch('http://127.0.0.1:8766/api/clip', {method:'POST', body: JSON.stringify(m.clip)}).catch(()=>{}); }catch(e){} }, m.sound !== 'off' ? 1800 : 0);
+      if(m.clip && m.clip.id) setTimeout(() => { try{ fetch(TV('/api/clip'), {method:'POST', body: JSON.stringify(m.clip)}).catch(()=>{}); }catch(e){} }, m.sound !== 'off' ? 1800 : 0);
     }
   }
 }
@@ -1605,7 +1610,7 @@ function whenDates(it, now){
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
-  + (it.poster ? `<img src="${esc(it.poster)}" alt="" onerror="this.remove()">` : '') + (it.fresh ? '<span class="new">جديد</span>' : '') + '</div>';
+  + (it.poster ? `<img src="${esc(it.poster)}" alt="">` : '') + (it.fresh ? '<span class="new">جديد</span>' : '') + '</div>';
 // under the name: «الجزء 6، الحلقة 12» for a series, «فيلم» for a film
 function seriesEp(it){
   if(it.movie) return 'فيلم';
@@ -1927,7 +1932,7 @@ const LEAGUE_ART=(()=>{try{return JSON.parse(localStorage.getItem('league-art')|
 const LEAGUE_ART_PENDING=new Set();
 function leagueLogo(ev){
  const id=String(ev.idLeague||'');
- const img=u=>u ? `<img class="lgo" src="${esc(tiny(u))}" alt="" onerror="this.remove()">` : '';
+ const img=u=>u ? `<img class="lgo" src="${esc(tiny(u))}" alt="">` : '';
  if(ev.strLeagueBadge)return img(ev.strLeagueBadge);
  if(id && !LEAGUE_ART[id] && !LEAGUE_ART_PENDING.has(id)){
   LEAGUE_ART_PENDING.add(id);
@@ -1949,7 +1954,7 @@ function sides(ev, st, scored){
  return !scored || st!=='done' || h===a ? ['',''] : h>a ? [' win',' lose'] : [' lose',' win'];
 }
 const tiny=u=>/thesportsdb/.test(u) ? u+'/tiny' : u;
-const teamCrest=(b,c)=>`<span class="crest ${c||''}">${b?`<img src="${esc(tiny(b))}" alt="" onerror="this.style.visibility='hidden'">`:ic('ball')}</span>`;
+const teamCrest=(b,c)=>`<span class="crest ${c||''}">${b?`<img src="${esc(tiny(b))}" alt="">`:ic('ball')}</span>`;
 // what stands between the two teams: the score once it has begun, else the time of kick-off
 function between(x, st, scored){
  if(scored) return `<bdi dir="rtl">${+x.ev.intHomeScore} : ${+x.ev.intAwayScore}</bdi>`;
@@ -2165,7 +2170,7 @@ function bdaySlide(){
   const x = todaysFamily()[0], f = x.f || {}, files = CTRL.files || {}, ph = f.id && files['fam-' + f.id] && files['fam-' + f.id].size > 0;
   const name = esc(String(f.name || '').replace(/^(عيد\s+)?ميلاد\s+/, ''));
   const wish = x.ic === 'birthday' ? `كل عام وأنت بخير يا ${name}` : x.ic === 'anniv' ? 'كل عام وأنتم بخير' : esc(x.o.greet);
-  const photo = ph ? `<span class="ph" style="background-image:url('http://127.0.0.1:8766/file/fam-${esc(f.id)}?v=${files['fam-' + f.id].at}')"></span>` : `<span class="ph">${occIcon(x.ic)}</span>`;
+  const photo = ph ? `<span class="ph" style="background-image:url('${esc(TV(`/file/fam-${f.id}?v=${files['fam-' + f.id].at}`))}')"></span>` : `<span class="ph">${occIcon(x.ic)}</span>`;
   return {ic: 'gift', title: 'مناسبة اليوم · ' + (f.name || ''), rows: [`<li class="bday">${photo}<b class="n48 gold">${wish}</b>${x.ord ? `<span class="l">${x.ord}</span>` : ''}</li>`]};
 }
 function cardSlides(){
@@ -2592,12 +2597,16 @@ function applyBackground(force){
 }
 
 // The last painted panels, shown at once on the next start while fresh data loads; not those of another half day.
-const SNAP_KEY = 'snap-haram-2:' + location.hash;   // bump when the panels' markup changes
+const SNAP_KEY = 'snap-haram-3:' + location.hash.replace(/&k=[^&]*/, '');   // bump when the panels' markup changes
 const SNAP_SEL = ['#pt-strip', '#v2-forecast', '#week-list', '#match-row'];
 function saveSnap(){
   try{ localStorage.setItem(SNAP_KEY, JSON.stringify({at: Date.now(), v: SNAP_SEL.map(q => (document.querySelector(q)||{}).innerHTML || '')})); }catch(e){}
 }
 function restoreSnap(){
+  try{   // the panels of older settings, and the prayer times of days gone by, are not needed again
+    const p = riyadhParts(), day = `/${pad(p.d)}-${pad(p.mo)}-${p.y}?`;
+    Object.keys(localStorage).forEach(k => { if(/^snap-/.test(k) ? k !== SNAP_KEY : /^prayers:/.test(k) && !k.includes(day)) localStorage.removeItem(k); });
+  }catch(e){}
   try{
     const {at, v} = JSON.parse(localStorage.getItem(SNAP_KEY) || '{}');
     if(v && Math.abs(Date.now() - at) < 12*3600000) SNAP_SEL.forEach((q, i) => { const el = document.querySelector(q); if(el && v[i]) el.innerHTML = v[i]; });

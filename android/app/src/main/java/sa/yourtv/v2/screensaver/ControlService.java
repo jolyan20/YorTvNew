@@ -103,6 +103,7 @@ public class ControlService extends Service {
         foreground();
         ControlStore.pin(this);   // made once, shown in the settings
         server = new ControlServer(this);
+        ControlStore.prefs(this).edit().remove("controlDevices").apply();   // an older build kept another TV's PIN here
         server.start();
         handler.postDelayed(tailscale, 20_000);
         handler.postDelayed(sync, 15_000);

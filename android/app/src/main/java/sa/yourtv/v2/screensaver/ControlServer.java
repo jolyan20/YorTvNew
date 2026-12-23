@@ -19,7 +19,7 @@ import java.util.concurrent.Semaphore;
 /**
  * A tiny web server for the phone page (port 8766), reachable from the home network and from Tailscale only:
  *   GET  /               the page (assets/control.html)
- *   GET  /api/public     the screensaver page's view of the settings, from this TV itself (127.0.0.1)
+ *   GET  /api/public     the screensaver page's view of the settings: this TV itself (127.0.0.1) and the page's own key (k=)
  *   POST /api/login      {"pin": "123456"} -> {"key": session key}
  *   POST /api/logout     ends this phone's session
  *   GET  /api/state      everything                         } with the session key
@@ -128,14 +128,15 @@ final class ControlServer implements Runnable {
             if(!device.isEmpty() && !device.equals("local")) {
                 if(!ControlStore.sessionValid(app,get(h,"x-key",""))) {reply(s,401,"application/json","{}",false);return;}
                 if(!path.matches("/api/(state|prefs|teams|shows|save|upload|quran|appupdate|test|openoverlay|tvname|remote)(\\?.*)?")) {reply(s,403,"application/json","{}",false);return;}
-                String peerHost = ControlStore.tvHost(app, device);
-                if (peerHost != null) { relayPeer(s, in, method, path, h, len, peerHost); return; }   // a TV of the household: its sync key
-                relayDevice(s,in,method,path,h,len,device); return;
+                String peerHost = ControlStore.tvHost(app, device);   // a TV of the household: its sync key
+                if (peerHost == null) { reply(s, 404, "application/json", "{}", false); return; }
+                relayPeer(s, in, method, path, h, len, peerHost); return;
             }
             byte[] body = new byte[upload ? 0 : len];
             for (int got = 0; got < body.length; ) { int n = in.read(body, got, body.length - got); if (n < 0) throw new java.io.EOFException(); got += n; }
             String query = path.contains("?") ? path.substring(path.indexOf('?') + 1) : "";
             if (path.contains("?")) path = path.substring(0, path.indexOf('?'));
+            boolean screen = from.isLoopbackAddress() && ControlStore.pageKeyMatches(app, param(query, "k"));   // this TV's own screen page
 
             if ("GET".equals(method) && ("/".equals(path) || "/index.html".equals(path))) {
                 reply(s, 200, "text/html; charset=utf-8", asset("control.html"), false); return;
@@ -150,13 +151,13 @@ final class ControlServer implements Runnable {
                 reply(s, 200, "application/json; charset=utf-8", asset("faces.json"), false); return;
             }
             if ("/api/public".equals(path)) {   // the screensaver page on this TV: file:// origin, so CORS here only
-                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 NoticeOverlay.screenSeen = System.currentTimeMillis();   // the screen is up: it shows the notices itself
                 reply(s, 200, "application/json; charset=utf-8", ControlStore.state(app).toString(), true); return;
             }
             if ("/api/autoquran".equals(path)) {   // the screensaver page: the Makkah stream for Jumu'ah and Taraweeh
-                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 JSONArray b = a.optJSONArray("box");   // where the cards are on the page, as shares of the screen
@@ -165,14 +166,14 @@ final class ControlServer implements Runnable {
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
             if ("/api/adhanvolume".equals(path)) {   // the screensaver page: the adhan at its own level, then back
-                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 adhanVolume(a.optBoolean("on"), a.has("level") ? a.optInt("level") : -1);   // a message's own level, else the adhan's
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
             if ("/api/quiet".equals(path)) {   // the screen page sounds something: the broadcast waits («hold» seconds, 0: over) or is lower («duck» ms)
-                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 if (a.has("hold")) QuranWindow.hold(Math.min(7200, a.optInt("hold")));
@@ -188,12 +189,12 @@ final class ControlServer implements Runnable {
                 return;
             }
             if ("/api/rev".equals(path)) {   // the screen page, every second: has anything changed, and the household's clock
-                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 reply(s, 200, "application/json", "{\"rev\":" + rev + ",\"offset\":" + ClockSync.offset + "}", true); return;
             }
             if ("/api/clip".equals(path)) {   // the screen page: a message's YouTube clip, now
-                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 String id = a.optString("id");
@@ -209,7 +210,7 @@ final class ControlServer implements Runnable {
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
             if ("/api/adhan".equals(path)) {   // the screensaver page: play the adhan video now
-                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if (!screen) { reply(s, 403, "text/plain", "local only", false); return; }
                 if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 String id = a.optString("id");
@@ -236,7 +237,7 @@ final class ControlServer implements Runnable {
 
             if ("GET".equals(method) && path.startsWith("/file/")) {   // the screensaver page on this TV: the adhan, a photo
                 String name = path.substring(6);
-                java.io.File f = from.isLoopbackAddress() && Uploads.okName(name) ? Uploads.file(app, name) : null;
+                java.io.File f = screen && Uploads.okName(name) ? Uploads.file(app, name) : null;
                 if (f == null || !f.isFile()) { reply(s, 404, "text/plain", "none", false); return; }
                 replyFile(s, Uploads.type(app, name), f, get(h, "range", "")); return;
             }
@@ -275,14 +276,13 @@ final class ControlServer implements Runnable {
             // the phone's session on this TV, or another TV of the household passing on that phone's request (relayPeer)
             if (!ControlStore.sessionValid(app, key) && !ControlSync.keyMatches(app, get(h, "x-sync", ""))) { reply(s, 401, "application/json", "{\"error\":\"session\"}", false); return; }
             if("GET".equals(method) && "/api/devices".equals(path)) {
-                JSONArray list=new JSONArray(), devices=new JSONArray(ControlStore.prefs(app).getString("controlDevices","[]"));
+                JSONArray list=new JSONArray();
                 String meName = ControlStore.me(app).optString("name");
                 list.put(new JSONObject().put("id","local").put("name", meName.isEmpty() ? "هذا التلفزيون" : meName));
                 JSONArray tvs = ControlStore.tvs(app);   // the household's other TVs: one login controls them all
                 for (int n = 0; n < tvs.length(); n++) { JSONObject t = tvs.getJSONObject(n);
                     if (!t.optString("id").equals(ControlStore.me(app).optString("id")) && ControlStore.tvHost(app, t.optString("id")) != null)
                         list.put(new JSONObject().put("id", t.optString("id")).put("name", t.optString("name"))); }
-                for(int n=0;n<devices.length();n++){JSONObject d=devices.getJSONObject(n);list.put(new JSONObject().put("id",d.getString("id")).put("name",d.optString("name",d.getString("id"))));}
                 reply(s,200,"application/json",list.toString(),false);return;
             }
             if ("GET".equals(method) && "/api/prefs".equals(path)) {
@@ -293,11 +293,7 @@ final class ControlServer implements Runnable {
                 reply(s, 200, "application/json; charset=utf-8", ControlPrefs.searchTeams(app, q).toString(), false); return;
             }
             if ("POST".equals(method) && upload) {   // ?name=adhan-main|adhan-fajr|fam-<id> [&del=1], the file as the body
-                String name = "", del = "";
-                for (String kv : query.split("&")) {
-                    if (kv.startsWith("name=")) name = kv.substring(5);
-                    if (kv.startsWith("del=")) del = kv.substring(4);
-                }
+                String name = param(query, "name"), del = param(query, "del");
                 String type = get(h, "content-type", "").split(";")[0].trim().toLowerCase();
                 boolean video = name.startsWith("adhan-video-");
                 boolean audio = name.startsWith("adhan-") && !video;
@@ -480,36 +476,6 @@ final class ControlServer implements Runnable {
         } catch (Exception e) { reply(client, 503, "application/json", "{\"error\":\"device_unavailable\"}", false); }
     }
 
-    private final Map<String,String> deviceSessions=new java.util.concurrent.ConcurrentHashMap<>();
-    private void relayDevice(Socket client,InputStream body,String method,String path,Map<String,String> headers,int length,String id) throws Exception {
-        JSONObject device=null;JSONArray devices=new JSONArray(ControlStore.prefs(app).getString("controlDevices","[]"));
-        for(int i=0;i<devices.length();i++)if(id.equals(devices.getJSONObject(i).getString("id")))device=devices.getJSONObject(i);
-        if(device==null){reply(client,404,"application/json","{}",false);return;}
-        String host=device.getString("host");
-        try {
-            String token=deviceSessions.get(id);
-            if(token==null){
-                try(Socket remote=new Socket()){
-                    remote.connect(new java.net.InetSocketAddress(host,ControlStore.PORT),4000);remote.setSoTimeout(10000);
-                    byte[] data=new JSONObject().put("pin",device.getString("pin")).toString().getBytes(StandardCharsets.UTF_8);
-                    OutputStream out=remote.getOutputStream();out.write(("POST /api/login HTTP/1.1\r\nHost: "+host+"\r\nContent-Type: application/json\r\nContent-Length: "+data.length+"\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));out.write(data);out.flush();
-                    InputStream input=remote.getInputStream();String head=readHead(input);if(head==null||!head.startsWith("HTTP/1.1 200"))throw new java.io.IOException("login");
-                    ByteArrayOutputStream result=new ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=input.read(buf))!=-1){result.write(buf,0,n);if(result.size()>16384)throw new java.io.IOException("response");}
-                    token=new JSONObject(result.toString("UTF-8")).getString("key");deviceSessions.put(id,token);
-                }
-            }
-            try(Socket remote=new Socket()){
-                remote.connect(new java.net.InetSocketAddress(host,ControlStore.PORT),4000);remote.setSoTimeout(90000);client.setSoTimeout(90000);
-                OutputStream out=remote.getOutputStream();String type=get(headers,"content-type","application/json");if(!type.matches("[A-Za-z0-9/;= ._-]+"))type="application/octet-stream";
-                out.write((method+" "+path+" HTTP/1.1\r\nHost: "+host+"\r\nX-Key: "+token+"\r\nContent-Type: "+type+"\r\nContent-Length: "+length+"\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.UTF_8));
-                byte[] buf=new byte[65536];int left=length;while(left>0){int n=body.read(buf,0,Math.min(left,buf.length));if(n<0)throw new java.io.EOFException();out.write(buf,0,n);left-=n;}out.flush();
-                InputStream input=remote.getInputStream();String head=readHead(input);if(head==null)throw new java.io.IOException("response");
-                if(head.startsWith("HTTP/1.1 401")){deviceSessions.remove(id);reply(client,502,"application/json","{\"error\":\"device_session_retry\"}",false);return;}
-                OutputStream target=client.getOutputStream();target.write(head.getBytes(StandardCharsets.UTF_8));int n;while((n=input.read(buf))!=-1)target.write(buf,0,n);target.flush();
-            }
-        }catch(Exception e){reply(client,503,"application/json","{\"error\":\"device_unavailable\"}",false);}
-    }
-
     /** ms until this address may try again (0 = now) */
     private synchronized long lockWait(String who) {
         long now = System.currentTimeMillis();
@@ -526,6 +492,11 @@ final class ControlServer implements Runnable {
         recentFails.addLast(now);
         while (!recentFails.isEmpty() && recentFails.peekFirst() < now - GLOBAL_WINDOW_MS) recentFails.removeFirst();
         if (recentFails.size() >= GLOBAL) { globalLockUntil = now + GLOBAL_WINDOW_MS; recentFails.clear(); }
+    }
+
+    private static String param(String query, String name) {
+        for (String kv : query.split("&")) if (kv.startsWith(name + "=")) return kv.substring(name.length() + 1);
+        return "";
     }
 
     private static String get(Map<String, String> m, String k, String dflt) {

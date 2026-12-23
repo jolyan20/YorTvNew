@@ -30,6 +30,7 @@ final class HomeCard {
     private WebView web;
     private long pageAt = -1;
     private String url;
+    private boolean front;   // the home screen is in front
 
     HomeCard(Activity activity, ViewGroup parent, FrameLayout.LayoutParams params) {
         this.activity = activity;
@@ -39,6 +40,7 @@ final class HomeCard {
 
     /** onResume: follow the current settings; a changed choice gets a fresh page. */
     void refresh() {
+        front = true;
         String want = readUrl();
         long at = new java.io.File(activity.getFilesDir(), "web/tv.html").lastModified();
         if (!want.equals(url) || at != pageAt) { destroy(); create(want); pageAt = at; }   // new settings or a new page
@@ -57,6 +59,7 @@ final class HomeCard {
 
     /** onPause: no timers or network while an app is in front. */
     void pause() {
+        front = false;
         if (web != null) { web.onPause(); web.pauseTimers(); }
     }
 
@@ -124,6 +127,14 @@ final class HomeCard {
                         activity.getContentResolver().openInputStream(android.net.Uri.withAppendedPath(CONFIG, path)));
                 } catch (Exception ignored) { }   // the screensaver app is missing: from GitHub
                 return null;
+            }
+
+            /** Android took the page's process, short of memory while an app was in front: unanswered, the home screen
+             *  would close with it. A new page now, or when the home screen is back */
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (v == web) { destroy(); parent.postDelayed(() -> { if (front && web == null) refresh(); }, 3000); }
+                return true;
             }
 
             private WebResourceResponse answer(String type, java.io.InputStream in) {

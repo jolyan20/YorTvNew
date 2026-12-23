@@ -6,6 +6,7 @@ browser takes them from GitHub. The style sheet is written in the design's own p
 vw here, so the page looks the same on every screen.
 """
 import base64
+import hashlib
 import json
 import re
 import unicodedata
@@ -216,6 +217,24 @@ def light(css):
     return re.sub(r"\n\s*", "\n", re.sub(r"/\*.*?\*/", "", css, flags=re.S)).strip()
 
 
+# where the page asks for its data; nothing else is asked, whatever ends up in the page
+DATA = """raw.githubusercontent.com umqserv.kacst.gov.sa api.aladhan.com api.open-meteo.com air-quality-api.open-meteo.com www.ncm.gov.sa
+    site.api.espn.com www.thesportsdb.com api.tvmaze.com api.themoviedb.org www.wikidata.org api.alquran.cloud""".split()
+
+
+def policy(page):
+    """The page may read this TV's files and the household's data, so no script runs in it but its own, known by its
+    hash: a film's name or a match's from a site that turned bad stays text. ('unsafe-inline' is for a WebView too old
+    to know a hash; one that knows it ignores the word.)"""
+    scripts = re.findall(r"<script>(.*?)</script>", page, re.S)
+    assert len(scripts) == 1, "one script in the page"
+    own = base64.b64encode(hashlib.sha256(scripts[0].encode("utf-8")).digest()).decode("ascii")
+    tv = "http://127.0.0.1:8766"
+    return "; ".join(["default-src 'none'", f"script-src 'sha256-{own}' 'unsafe-inline'", "style-src 'unsafe-inline'",
+                      "font-src https://raw.githubusercontent.com data:", f"img-src https: data: {tv}", f"media-src https: {tv}",
+                      f"connect-src {tv} " + " ".join("https://" + h for h in DATA), "base-uri 'none'", "form-action 'none'"])
+
+
 def main():
     read = lambda f: (ROOT / f).read_text(encoding="utf-8").strip()
     dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
@@ -241,6 +260,7 @@ def main():
     for token, value in values.items():
         assert token in page, f"{token} is not in the page"
         page = page.replace(token, value)
+    page = page.replace("__CSP__", policy(page))
     out = ROOT / "dist/tv.html"
     out.parent.mkdir(exist_ok=True)
     out.write_text(page + "\n", encoding="utf-8", newline="\n")

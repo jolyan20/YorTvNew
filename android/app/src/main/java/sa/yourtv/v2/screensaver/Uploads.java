@@ -5,7 +5,6 @@ import android.content.Context;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
 
 /**
@@ -75,16 +74,6 @@ final class Uploads {
     /** name -> {size (-1 = deleted), at} */
     static JSONObject list(Context c) {
         try { return new JSONObject(ControlStore.prefs(c).getString("uploads", "{}")); } catch (Exception e) { return new JSONObject(); }
-    }
-
-    static byte[] read(Context c, String name) throws Exception {
-        File f = file(c, name);
-        if (f == null || !f.isFile()) return null;
-        byte[] b = new byte[(int) f.length()];
-        try (FileInputStream in = new FileInputStream(f)) {
-            for (int got = 0; got < b.length; ) { int n = in.read(b, got, b.length - got); if (n < 0) break; got += n; }
-        }
-        return b;
     }
 
     static String type(Context c, String name) {

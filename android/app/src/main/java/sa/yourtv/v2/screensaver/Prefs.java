@@ -161,7 +161,8 @@ final class Prefs {
             + "&langs=" + Uri.encode(join(list("langs"), ","))
             + "&shows=" + join(ids, ",")
             + "&minrating=" + minRating()
-            + "&ram=" + ramMb();
+            + "&ram=" + ramMb()
+            + "&k=" + ControlStore.pageKey(ctx);
     }
 
     /** this TV's memory in MB: under about 2.6 GB the screen goes light (the phone page can force it either way) */

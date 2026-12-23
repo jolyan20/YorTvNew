@@ -40,12 +40,17 @@ public class ScreenDream extends DreamService {
         setScreenBright(true);
         ControlService.start(this);
         root = new FrameLayout(this);
-        web = ScreenView.create(this);
-        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        page();
         quran = new QuranWindow(root);
         setContentView(root);
         ControlStore.prefs(this).registerOnSharedPreferenceChangeListener(follow);
         getSharedPreferences("settings", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(reload);
+    }
+
+    private void page() {
+        if (web != null) { root.removeView(web); web.destroy(); }
+        web = ScreenView.create(this, () -> { if (web != null) page(); });
+        root.addView(web, 0, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     @Override

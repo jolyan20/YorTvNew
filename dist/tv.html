@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3XDX1AYj0P16NabF3lXnwOlgSmyHyFOmd11mtaD48TU=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -320,6 +321,11 @@ const BGS = [{"f":"spa-100008.jpg","t":"سحب تعانق قمم جبال عسي
 const _Q = new URLSearchParams((location.hash || '').replace(/^#/, ''));
 const _list = k => (_Q.get(k) || '').split(',').map(x=>x.trim()).filter(Boolean);
 const _num = (k, d) => { const v = parseFloat(_Q.get(k)); return isNaN(v) ? d : v; };
+// this TV's own server answers the page by the key the app put in its address (ControlStore.pageKey)
+const TV = path => 'http://127.0.0.1:8766' + path + (path.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(_Q.get('k') || '');
+// a picture that cannot be had: a team's crest leaves its place empty, any other goes. No on…= attribute works in
+// the page (its content policy, build.py)
+document.addEventListener('error', e => { const t = e.target; if(t.tagName !== 'IMG') return; if(t.closest('.crest')) t.style.visibility = 'hidden'; else if(t.matches('.pst img, .lgo')) t.remove(); }, true);
 const CONFIG = {
   city: _Q.get('city') || 'الرياض',
   latitude: _num('lat', 24.7136),
@@ -864,7 +870,7 @@ function showAlerts(turn){
 let REV = -1;
 async function watchRev(){
   try{
-    const r = await fetchT('http://127.0.0.1:8766/api/rev', 900);
+    const r = await fetchT(TV('/api/rev'), 900);
     if(!r.ok) return;
     const j = await r.json();
     window.setClockOffset(+j.offset || 0);
@@ -960,7 +966,7 @@ function playAdhan(cur){
     if(!name){finish();return;}
     ADHAN_ACTIVE=true;week.classList.add('adhan-playing');host.classList.add('on');host.replaceChildren();host.__h=null;
     media=document.createElement(isVideo?'video':'audio');media.preload='auto';media.muted=false;media.setAttribute('playsinline','');
-    media.src=`http://127.0.0.1:8766/file/${name}?v=${files[name].at}`;
+    media.src=TV(`/file/${name}?v=${files[name].at}`);
     host.classList.toggle('pic',isVideo);
     host.innerHTML=adhanWords(cur,isVideo);host.prepend(media);
     const current=media, late=()=>(Date.now()-t0)/1000;
@@ -992,12 +998,12 @@ function playAdhan(cur){
 }
 // the adhan at the household's level (20 of 100 unless the phone page says otherwise), the TV's own volume after
 function adhanVolume(on){
-  try{ fetch('http://127.0.0.1:8766/api/adhanvolume', {method:'POST', body: JSON.stringify({on})}).catch(()=>{}); }catch(e){}
+  try{ fetch(TV('/api/adhanvolume'), {method:'POST', body: JSON.stringify({on})}).catch(()=>{}); }catch(e){}
 }
 // the Quran channel's window is the app's own player, which no sound here stops: it is asked to wait (hold: seconds at
 // most, 0 when over) for the adhan and Surat al-Kahf, and to be lower (duck: ms) for a chime. It comes back by itself.
 function quiet(o){
-  try{ fetch('http://127.0.0.1:8766/api/quiet', {method:'POST', body: JSON.stringify(o)}).catch(()=>{}); }catch(e){}
+  try{ fetch(TV('/api/quiet'), {method:'POST', body: JSON.stringify(o)}).catch(()=>{}); }catch(e){}
 }
 // short sounds made here (no files): a soft chime, and a referee's whistle for kick-off
 let ACTX = null;
@@ -1079,7 +1085,7 @@ function haramLive(on, mins){   // mins: it ends by then, even if no page is ope
   if(on) kahfStop();
   const c = document.querySelector('.week').getBoundingClientRect();   // the picture, 712×400, at the card's top; its words under it
   const box = [c.left / innerWidth, c.top / innerHeight, c.width / innerWidth, c.width * 400 / 712 / innerHeight].map(x => +x.toFixed(4));
-  return fetch('http://127.0.0.1:8766/api/autoquran', {method: 'POST', body: JSON.stringify({on, box, until: Date.now() + (mins || 180) * 60000})}).then(loadControl).catch(() => {});
+  return fetch(TV('/api/autoquran'), {method: 'POST', body: JSON.stringify({on, box, until: Date.now() + (mins || 180) * 60000})}).then(loadControl).catch(() => {});
 }
 function autoQuran(){
   // the launcher's own page has no player to show it in: the screensaver starts it when it is up
@@ -1551,7 +1557,7 @@ function forThisTv(o){
 }
 async function loadControl(){
   try{
-    const r = await fetchT('http://127.0.0.1:8766/api/public', 4000);
+    const r = await fetchT(TV('/api/public'), 4000);
     if(!r.ok) return;
     const next = forThisTv(await r.json());
     const changed = JSON.stringify(next.family || []) !== JSON.stringify(CTRL.family || []);
@@ -1662,7 +1668,7 @@ function rotateScreens(){
 const FACES = {"reem":{"name":"ريم","svg":"<rect width=\"100\" height=\"100\" fill=\"#5f8fe0\"/><path d=\"M40 33L35 11M60 33L65 11\" stroke=\"#6b3f58\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M33 40Q12 30 9 41q9 12 27 9zM67 40q21-10 24 1-9 12-27 9z\" fill=\"#f29bc1\"/><path d=\"M32 40q18-16 36 0 3 22-6 38-5 10-12 10t-12-10q-9-16-6-38z\" fill=\"#f29bc1\"/><path d=\"M50 32q8 18 5 34 6 4 5 11-2 11-10 11t-10-11q-1-7 5-11-3-16 5-34z\" fill=\"#fff4f8\"/><path d=\"M46 74h8l-4 5z\" fill=\"#6b3f58\"/><circle cx=\"39.5\" cy=\"53\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"41.1\" cy=\"51.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"60.5\" cy=\"53\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"62.1\" cy=\"51.3\" r=\"1.6\" fill=\"#fff\"/><path d=\"M46 81q4 4 8 0\" fill=\"none\" stroke=\"#6b3f58\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"},"shaheen":{"name":"شاهين","svg":"<rect width=\"100\" height=\"100\" fill=\"#f7b3cd\"/><path d=\"M50 16q32 0 34 38 2 34-34 46-36-12-34-46 2-38 34-38z\" fill=\"#3f7fd6\"/><path d=\"M50 52q20 2 20 26 0 14-20 22-20-8-20-22 0-24 20-26z\" fill=\"#e8f1ff\"/><path d=\"M41 74l4 5 4-5M52 74l4 5 4-5M46 84l4 5 4-5\" fill=\"none\" stroke=\"#3f7fd6\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><circle cx=\"36\" cy=\"45\" r=\"10\" fill=\"#ffe08a\"/><circle cx=\"64\" cy=\"45\" r=\"10\" fill=\"#ffe08a\"/><path d=\"M30 57l-3 13M70 57l3 13\" stroke=\"#234c86\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"36\" cy=\"45\" r=\"5.4\" fill=\"#1d2433\"/><circle cx=\"37.6\" cy=\"43.3\" r=\"1.8\" fill=\"#fff\"/><circle cx=\"64\" cy=\"45\" r=\"5.4\" fill=\"#1d2433\"/><circle cx=\"65.6\" cy=\"43.3\" r=\"1.8\" fill=\"#fff\"/><path d=\"M43 51q7-7 14 0 0 8-7 14-7-6-7-14z\" fill=\"#f2a33a\"/><path d=\"M46 17q-2-9 4-12 0 6 7 8-3 2-4 5z\" fill=\"#3f7fd6\"/>"},"jammool":{"name":"جمّول","svg":"<rect width=\"100\" height=\"100\" fill=\"#2f9c93\"/><circle cx=\"27\" cy=\"29\" r=\"7\" fill=\"#d9a55f\"/><circle cx=\"73\" cy=\"29\" r=\"7\" fill=\"#d9a55f\"/><path d=\"M50 18q23 0 23 24 0 10-5 17 9 6 9 17 0 16-27 16T23 76q0-11 9-17-5-7-5-17 0-24 23-24z\" fill=\"#e6b772\"/><path d=\"M29 34q21-9 42 0v-7q-21-10-42 0z\" fill=\"#c8453f\"/><path d=\"M34 29l4 4 4-5 4 4 4-5 4 5 4-4 4 5 4-4\" fill=\"none\" stroke=\"#ffe3a3\" stroke-width=\"2\"/><circle cx=\"39\" cy=\"47\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"40.6\" cy=\"45.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"61\" cy=\"47\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"62.6\" cy=\"45.3\" r=\"1.6\" fill=\"#fff\"/><path d=\"M33 44q6-5 12 0M55 44q6-5 12 0\" fill=\"none\" stroke=\"#8a5f2c\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M43 70l3 4M57 70l-3 4\" stroke=\"#8a5f2c\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M39 81q11 11 22 0\" fill=\"none\" stroke=\"#8a5f2c\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"},"ghaima":{"name":"غيمة","svg":"<rect width=\"100\" height=\"100\" fill=\"#7d6bd0\"/><path d=\"M27 66q-17-1-17-16 0-14 15-16 3-17 21-17 14 0 20 12 23-2 24 18 0 18-18 19z\" fill=\"#eef4ff\"/><path d=\"M28 80l-3 8M50 78l-3 9M72 80l-3 8\" stroke=\"#8fd3ff\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"31\" cy=\"54\" r=\"5\" fill=\"#f9b6cf\"/><circle cx=\"69\" cy=\"54\" r=\"5\" fill=\"#f9b6cf\"/><circle cx=\"40\" cy=\"46\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"41.6\" cy=\"44.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"60\" cy=\"46\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"61.6\" cy=\"44.3\" r=\"1.6\" fill=\"#fff\"/><path d=\"M44 54q6 6 12 0\" fill=\"none\" stroke=\"#1d2433\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"},"hudhud":{"name":"هدهد","svg":"<rect width=\"100\" height=\"100\" fill=\"#4b9a5b\"/><g stroke=\"#f0a15a\" stroke-width=\"7\" stroke-linecap=\"round\"><path d=\"M47 40L30 14M50 38L45 9M54 38L61 9M58 41L76 17\"/></g><g fill=\"#2a2a35\"><circle cx=\"29.500\" cy=\"13\" r=\"4.500\"/><circle cx=\"45\" cy=\"8\" r=\"4.500\"/><circle cx=\"61\" cy=\"8\" r=\"4.500\"/><circle cx=\"77\" cy=\"16\" r=\"4.500\"/></g><circle cx=\"53\" cy=\"53\" r=\"20\" fill=\"#f0a15a\"/><path d=\"M38 65q16 10 30 0 13 18 12 35H26q0-20 12-35z\" fill=\"#f6bd85\"/><path d=\"M26 100q2-14 8-22l46 8v14z\" fill=\"#2a2a35\"/><path d=\"M30 91l50 6\" stroke=\"#fff\" stroke-width=\"5\"/><path d=\"M36 52L6 62l30 0z\" fill=\"#4a4453\"/><circle cx=\"46\" cy=\"49\" r=\"5\" fill=\"#1d2433\"/><circle cx=\"47.6\" cy=\"47.3\" r=\"1.7\" fill=\"#fff\"/>"},"qunfudh":{"name":"قنفذ","svg":"<rect width=\"100\" height=\"100\" fill=\"#f0c04f\"/><path d=\"M12 82L6 66l9 1-4-15 10 4 0-16 11 7 4-16 10 9 8-14 7 14 12-7 1 15 13-2-4 14 12 3-8 12 9 7H12z\" fill=\"#7a4f63\"/><path d=\"M50 40q25 0 27 25 1 23-27 25-28-2-27-25 2-25 27-25z\" fill=\"#fbe3cd\"/><circle cx=\"32\" cy=\"69\" r=\"5\" fill=\"#f3a5b5\"/><circle cx=\"68\" cy=\"69\" r=\"5\" fill=\"#f3a5b5\"/><circle cx=\"40\" cy=\"60\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"41.6\" cy=\"58.3\" r=\"1.6\" fill=\"#fff\"/><circle cx=\"60\" cy=\"60\" r=\"4.6\" fill=\"#1d2433\"/><circle cx=\"61.6\" cy=\"58.3\" r=\"1.6\" fill=\"#fff\"/><ellipse cx=\"50\" cy=\"69\" rx=\"5\" ry=\"4\" fill=\"#3b2733\"/><path d=\"M44 76q6 6 12 0\" fill=\"none\" stroke=\"#3b2733\" stroke-width=\"2.6\" stroke-linecap=\"round\"/>"}};
 function kidFace(k){
   const f = (CTRL.files || {})['kid-' + k.id];
-  if(k.face === 'photo' && f && f.size > 0) return `<span class="face" style="background-image:url('http://127.0.0.1:8766/file/kid-${esc(k.id)}?v=${f.at}')"></span>`;
+  if(k.face === 'photo' && f && f.size > 0) return `<span class="face" style="background-image:url('${esc(TV(`/file/kid-${k.id}?v=${f.at}`))}')"></span>`;
   return FACES[k.face] ? `<span class="face"><svg viewBox="0 0 100 100">${FACES[k.face].svg}</svg></span>` : '';
 }
 // «النجوم»: a child's stars, given on the phone page (and one for each of their tasks marked done)
@@ -1706,14 +1712,14 @@ function renderMessage(){
       try{ localStorage.setItem('msgDone', MSG_DONE); }catch(e){}
       // the message's own volume (0..100, chosen on the phone) for its sound and its clip, the TV's own after
       const lv = m.volume == null || m.volume === '' ? null : Math.max(0, Math.min(100, +m.volume));
-      const vol = on => { try{ fetch('http://127.0.0.1:8766/api/adhanvolume', {method:'POST', body: JSON.stringify(on ? {on, level: lv} : {on})}).catch(()=>{}); }catch(e){} };
+      const vol = on => { try{ fetch(TV('/api/adhanvolume'), {method:'POST', body: JSON.stringify(on ? {on, level: lv} : {on})}).catch(()=>{}); }catch(e){} };
       if(lv !== null && (m.sound !== 'off' || (m.clip && m.clip.id))){
         vol(true);
         const clipMs = m.clip && m.clip.id ? ((m.clip.end || m.clip.start + 240) - (m.clip.start || 0)) * 1000 + 9000 : 0;
         setTimeout(() => vol(false), Math.max(4000, clipMs));
       }
       try{ if(m.sound !== 'off') setTimeout(() => messageTone(kind), lv !== null ? 300 : 0); }catch(e){}
-      if(m.clip && m.clip.id) setTimeout(() => { try{ fetch('http://127.0.0.1:8766/api/clip', {method:'POST', body: JSON.stringify(m.clip)}).catch(()=>{}); }catch(e){} }, m.sound !== 'off' ? 1800 : 0);
+      if(m.clip && m.clip.id) setTimeout(() => { try{ fetch(TV('/api/clip'), {method:'POST', body: JSON.stringify(m.clip)}).catch(()=>{}); }catch(e){} }, m.sound !== 'off' ? 1800 : 0);
     }
   }
 }
@@ -1904,7 +1910,7 @@ function whenDates(it, now){
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
-  + (it.poster ? `<img src="${esc(it.poster)}" alt="" onerror="this.remove()">` : '') + (it.fresh ? '<span class="new">جديد</span>' : '') + '</div>';
+  + (it.poster ? `<img src="${esc(it.poster)}" alt="">` : '') + (it.fresh ? '<span class="new">جديد</span>' : '') + '</div>';
 // under the name: «الجزء 6، الحلقة 12» for a series, «فيلم» for a film
 function seriesEp(it){
   if(it.movie) return 'فيلم';
@@ -2226,7 +2232,7 @@ const LEAGUE_ART=(()=>{try{return JSON.parse(localStorage.getItem('league-art')|
 const LEAGUE_ART_PENDING=new Set();
 function leagueLogo(ev){
  const id=String(ev.idLeague||'');
- const img=u=>u ? `<img class="lgo" src="${esc(tiny(u))}" alt="" onerror="this.remove()">` : '';
+ const img=u=>u ? `<img class="lgo" src="${esc(tiny(u))}" alt="">` : '';
  if(ev.strLeagueBadge)return img(ev.strLeagueBadge);
  if(id && !LEAGUE_ART[id] && !LEAGUE_ART_PENDING.has(id)){
   LEAGUE_ART_PENDING.add(id);
@@ -2248,7 +2254,7 @@ function sides(ev, st, scored){
  return !scored || st!=='done' || h===a ? ['',''] : h>a ? [' win',' lose'] : [' lose',' win'];
 }
 const tiny=u=>/thesportsdb/.test(u) ? u+'/tiny' : u;
-const teamCrest=(b,c)=>`<span class="crest ${c||''}">${b?`<img src="${esc(tiny(b))}" alt="" onerror="this.style.visibility='hidden'">`:ic('ball')}</span>`;
+const teamCrest=(b,c)=>`<span class="crest ${c||''}">${b?`<img src="${esc(tiny(b))}" alt="">`:ic('ball')}</span>`;
 // what stands between the two teams: the score once it has begun, else the time of kick-off
 function between(x, st, scored){
  if(scored) return `<bdi dir="rtl">${+x.ev.intHomeScore} : ${+x.ev.intAwayScore}</bdi>`;
@@ -2464,7 +2470,7 @@ function bdaySlide(){
   const x = todaysFamily()[0], f = x.f || {}, files = CTRL.files || {}, ph = f.id && files['fam-' + f.id] && files['fam-' + f.id].size > 0;
   const name = esc(String(f.name || '').replace(/^(عيد\s+)?ميلاد\s+/, ''));
   const wish = x.ic === 'birthday' ? `كل عام وأنت بخير يا ${name}` : x.ic === 'anniv' ? 'كل عام وأنتم بخير' : esc(x.o.greet);
-  const photo = ph ? `<span class="ph" style="background-image:url('http://127.0.0.1:8766/file/fam-${esc(f.id)}?v=${files['fam-' + f.id].at}')"></span>` : `<span class="ph">${occIcon(x.ic)}</span>`;
+  const photo = ph ? `<span class="ph" style="background-image:url('${esc(TV(`/file/fam-${f.id}?v=${files['fam-' + f.id].at}`))}')"></span>` : `<span class="ph">${occIcon(x.ic)}</span>`;
   return {ic: 'gift', title: 'مناسبة اليوم · ' + (f.name || ''), rows: [`<li class="bday">${photo}<b class="n48 gold">${wish}</b>${x.ord ? `<span class="l">${x.ord}</span>` : ''}</li>`]};
 }
 function cardSlides(){
@@ -2891,12 +2897,16 @@ function applyBackground(force){
 }
 
 // The last painted panels, shown at once on the next start while fresh data loads; not those of another half day.
-const SNAP_KEY = 'snap-haram-2:' + location.hash;   // bump when the panels' markup changes
+const SNAP_KEY = 'snap-haram-3:' + location.hash.replace(/&k=[^&]*/, '');   // bump when the panels' markup changes
 const SNAP_SEL = ['#pt-strip', '#v2-forecast', '#week-list', '#match-row'];
 function saveSnap(){
   try{ localStorage.setItem(SNAP_KEY, JSON.stringify({at: Date.now(), v: SNAP_SEL.map(q => (document.querySelector(q)||{}).innerHTML || '')})); }catch(e){}
 }
 function restoreSnap(){
+  try{   // the panels of older settings, and the prayer times of days gone by, are not needed again
+    const p = riyadhParts(), day = `/${pad(p.d)}-${pad(p.mo)}-${p.y}?`;
+    Object.keys(localStorage).forEach(k => { if(/^snap-/.test(k) ? k !== SNAP_KEY : /^prayers:/.test(k) && !k.includes(day)) localStorage.removeItem(k); });
+  }catch(e){}
   try{
     const {at, v} = JSON.parse(localStorage.getItem(SNAP_KEY) || '{}');
     if(v && Math.abs(Date.now() - at) < 12*3600000) SNAP_SEL.forEach((q, i) => { const el = document.querySelector(q); if(el && v[i]) el.innerHTML = v[i]; });

@@ -57,11 +57,7 @@ final class ControlStore {
     }
 
     static synchronized String newSession(Context c) {
-        byte[] k = new byte[32];
-        RANDOM.nextBytes(k);
-        StringBuilder sb = new StringBuilder();
-        for (byte x : k) sb.append(String.format("%02x", x));
-        String key = sb.toString();
+        String key = random(32);
         try {
             JSONObject s = sessions(c);
             s.put(hash(key), System.currentTimeMillis() + SESSION_MS);
@@ -101,10 +97,32 @@ final class ControlStore {
 
     /** only a hash of each session key is kept on the TV */
     private static String hash(String key) throws Exception {
-        byte[] d = MessageDigest.getInstance("SHA-256").digest(key.getBytes("UTF-8"));
+        return hex(MessageDigest.getInstance("SHA-256").digest(key.getBytes("UTF-8")));
+    }
+
+    private static String hex(byte[] b) {
         StringBuilder sb = new StringBuilder();
-        for (byte x : d) sb.append(String.format("%02x", x));
+        for (byte x : b) sb.append(String.format("%02x", x));
         return sb.toString();
+    }
+
+    private static String random(int bytes) {
+        byte[] b = new byte[bytes];
+        RANDOM.nextBytes(b);
+        return hex(b);
+    }
+
+    /** the screen page's own key, made on this TV and given only in the page's address (Prefs.fragment; the home app has
+     *  it through ConfigProvider). Being on this TV is not enough to be answered: any other app here, or a web page open
+     *  in one, reaches 127.0.0.1 too and would read the household's data */
+    static synchronized String pageKey(Context c) {
+        String k = prefs(c).getString("pageKey", "");
+        if (k.length() != 32) prefs(c).edit().putString("pageKey", k = random(16)).apply();
+        return k;
+    }
+
+    static boolean pageKeyMatches(Context c, String given) {
+        return MessageDigest.isEqual(pageKey(c).getBytes(), given.getBytes());
     }
 
     static JSONObject state(Context c) {

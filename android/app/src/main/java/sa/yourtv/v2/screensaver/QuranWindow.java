@@ -186,6 +186,7 @@ final class QuranWindow {
 
     /** one video, in step on every TV: at household moment `at` + 2 s it is at `start`; the broadcast is back after it */
     void playVideo(String id, int start, int end, long at) {
+        if (id == null || !id.matches("[A-Za-z0-9_-]{11}")) return;   // it is written into the player's page
         close();
         clip = true;
         openWeb(id, start, end, at + 2000);
@@ -323,6 +324,12 @@ final class QuranWindow {
                 if (isAd(r.getUrl())) return new android.webkit.WebResourceResponse("text/plain", "utf-8", 204, "No Content",
                     java.util.Collections.<String, String>emptyMap(), new java.io.ByteArrayInputStream(new byte[0]));
                 return super.shouldInterceptRequest(v, r);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {   // as in ScreenView
+                root.post(() -> { if (web != w) return; if (clip) endClip(); else { close(); sync(); } });
+                return true;
             }
         });
         WebSettings s = w.getSettings();

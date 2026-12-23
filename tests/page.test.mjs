@@ -309,6 +309,29 @@ const TESTS = {
     await p.close();
   },
 
+  // ---- a site that turned bad, or a name typed on the phone: text, whatever it holds
+  async hostile() {
+    const BAD = `"'><img src=x onerror="window.__ran=1"><b class=evil>`, good = demo(AT, { control: { message: { text: 'رسالة', sender: 'الوالد', style: 'alert', at: AT - 1000, until: AT + 6e5, sound: 'off' } } });
+    const spoil = (v, k = '') => Array.isArray(v) ? v.map(x => spoil(x, k)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, spoil(b, a)]))
+      : typeof v === 'string' && /name|text|title|summary|sender|icon|displayClock/i.test(k) ? v + BAD : v;
+    const p = await open('teams=136013&k=0123456789abcdef', { route: (u, q) => { const a = good(u, q); return a && typeof a.body === 'string' && /^[[{]/.test(a.body) ? { ...a, body: JSON.stringify(spoil(JSON.parse(a.body))) } : a; } });
+    await wait(1500);
+    const seen = await p.evaluate(async () => {
+      let evil = 0;
+      for (let i = 0; i < 8; i++) { CARD_TURN = i; renderPanel(); renderV2(); await new Promise(r => setTimeout(r, 40)); evil += document.querySelectorAll('.evil').length; }
+      const shown = document.body.innerText.includes('onerror=');   // the names did reach the screen, as text
+      document.body.insertAdjacentHTML('beforeend', '<img src="data:," onerror="window.__ran=1">');   // even one that got through
+      await fetch('https://example.com/?x=1').catch(() => {});
+      await new Promise(r => setTimeout(r, 300));
+      return { evil, shown, ran: !!window.__ran };
+    });
+    check('hostile text: shown as text, and no script in it runs', seen.shown && !seen.evil && !seen.ran, JSON.stringify(seen));
+    check('hostile text: nothing is sent to a site the page does not know', !p.requests.some(r => r.includes('example.com')));
+    const own = p.requests.filter(r => r.includes('127.0.0.1:8766')), bare = own.filter(r => !r.includes('k=0123456789abcdef'));
+    check("the TV's own server is asked with the page's key every time", own.length > 1 && !bare.length, bare.join(' ') || own.length);
+    await p.close();
+  },
+
   // ---- quick: shown at once, from nothing, on a processor six times slower
   async quick() {
     const p = await browser.open('about:blank', { route: demo(AT), init: clockAt(AT) });
