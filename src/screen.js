@@ -658,9 +658,13 @@ function adhanWords(cur, pic){
 }
 function renderAdhan(mins){
   const el = document.getElementById('adhan');
-  if(!el || ADHAN_ACTIVE) return;
+  if(!el) return;
   const cur = PRAYERS.find(x => mins >= x.h*60 + x.mi && mins < x.h*60 + x.mi + 5);
-  if(cur && ADHAN_FINISHED !== todayKey() + cur.key && mins >= cur.h*60 + cur.mi + 2.5) showDua(todayKey() + cur.key);   // no adhan played here
+  if(ADHAN_ACTIVE && !(cur && mins < cur.h*60 + cur.mi + 1 && ADHAN_DONE.endsWith('Test'))) return;
+  if(ADHAN_ACTIVE) ADHAN_STOP(true);   // a test still playing when a prayer's time comes: the real adhan takes its place
+  if(cur && ADHAN_FINISHED !== todayKey() + cur.key && mins >= cur.h*60 + cur.mi + 2.5){   // no adhan played here: its words give way to the dua
+    ADHAN_FINISHED = todayKey() + cur.key; showDua(ADHAN_FINISHED);
+  }
   if(!cur || ADHAN_FINISHED===todayKey()+cur.key){ el.classList.remove('on'); return; }
   setHTML(el, adhanWords(cur));
   el.classList.add('on');
@@ -689,7 +693,7 @@ function playAdhan(cur){
   const host=document.getElementById('adhan'), week=document.querySelector('.week');
   let media=null, timer=null, finished=false;
   const stopMedia=()=>{clearTimeout(timer);if(media){media.onended=media.onerror=media.onplaying=media.ontimeupdate=null;media.pause();media.removeAttribute('src');media.load();media=null;}};
-  const finish=()=>{if(finished)return;finished=true;stopMedia();adhanVolume(false);ADHAN_ACTIVE=false;ADHAN_FINISHED=key;if(typeof showDua==='function')showDua(key);week.classList.remove('adhan-playing');host.classList.remove('on','pic');host.replaceChildren();host.__h=null;quiet({hold:0});renderPanel();};
+  const finish=over=>{if(finished)return;finished=true;stopMedia();ADHAN_ACTIVE=false;if(over!==true){adhanVolume(false);if(cur.key!=='Test')ADHAN_FINISHED=key;if(typeof showDua==='function')showDua(key);}week.classList.remove('adhan-playing');host.classList.remove('on','pic');host.replaceChildren();host.__h=null;if(over!==true)quiet({hold:0});renderPanel();};
   ADHAN_STOP=finish;   // «إيقاف الاختبار» on the phone
   // Whole, and together with the other TVs: every TV fetches the file first and starts it 2.5 s after the prayer's
   // moment, a slow one earlier by what starting cost it last time. Only a screen opened in the middle of the adhan is

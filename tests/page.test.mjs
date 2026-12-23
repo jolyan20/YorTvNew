@@ -139,6 +139,13 @@ const TESTS = {
         const spills = eval(spillsText), out = [];
         showDua('k'); if (!document.getElementById('dua').classList.contains('on')) out.push('no dua'); out.push(...spills().map(x => 'dua ' + x));
         navigateCard(1); if (document.getElementById('dua').classList.contains('on')) out.push('the arrow did not close the dua');
+        // the turning card at a prayer's time: a test gives way to the real adhan; with none played here, the words, then the dua, then the cards
+        DUA_DONE = ''; const up = () => ['adhan', 'dua'].filter(id => getComputedStyle(document.getElementById(id)).display !== 'none').join(), pr = PRAYERS.find(x => x.key === 'Maghrib'), at = pr.h * 60 + pr.mi, file = CTRL.adhanDefault;
+        CTRL.adhanDefault = true; runSelfTest('adhan'); if (!ADHAN_ACTIVE || !/تجربة/.test(document.getElementById('adhan').textContent)) out.push('no test'); renderAdhan(at - .1); if (!/تجربة/.test(document.getElementById('adhan').textContent)) out.push('the test ended before the time');
+        renderAdhan(at + .1); if (!ADHAN_ACTIVE || !/صلاة المغرب/.test(document.getElementById('adhan').textContent)) out.push('the real adhan did not take the test\'s place');
+        ADHAN_STOP(); if (up() !== 'dua') out.push('after the adhan: ' + up()); closeDua(); renderAdhan(at + 3.2); if (up()) out.push('after its dua: ' + up());
+        ADHAN_FINISHED = DUA_DONE = ''; CTRL.adhanDefault = file; renderAdhan(at + 1.5); if (up() !== 'adhan') out.push('no adhan here, the words: ' + up());
+        renderAdhan(at + 2.6); if (up() !== 'dua') out.push('no adhan here, the dua: ' + up()); closeDua(); renderAdhan(at + 4); if (up()) out.push('no adhan here, after: ' + up());
         CTRL.message = { text: 'موعد الطيارة الساعة تسع ونص، اللي يبي يروح معي للمطار يكون جاهز قبلها بساعة إن شاء الله', style: 'urgent', sender: 'أبو سلمان <b>', at: Date.now(), until: Date.now() + 6e4, sound: 'off' };
         renderMessage(); const m = document.getElementById('msgbox'), B = m.firstElementChild.getBoundingClientRect();
         if (!m.classList.contains('on') || !m.textContent.includes('تحذير') || !m.textContent.includes('أبو سلمان <b>')) out.push('message: ' + m.textContent);
@@ -146,7 +153,7 @@ const TESTS = {
         CTRL.message.until = Date.now() - 1; renderMessage(); if (m.classList.contains('on')) out.push('a message past its time');
         return out;
       }, `(${spills})`);
-      check(`${size.join('x')}: the dua and a message, shown, inside, and gone in time`, !two.length, two.slice(0, 4).join(' | '));
+      check(`${size.join('x')}: the adhan, the dua and a message, each in its turn, inside, and gone in time`, !two.length, two.slice(0, 4).join(' | '));
       await p.close();
     }
   },
