@@ -7,7 +7,9 @@ screen to read when ESPN and TheSportsDB do not answer it (and at once on start,
 ESPN's scoreboard gives the whole window in one or a few calls; TheSportsDB's eventsday.php gives the coming week
 with its own team ids (the ids the screen follows teams by). A game both list is kept once, TheSportsDB's copy with
 ESPN's crests if it has none; an ESPN-only game takes TheSportsDB's ids for its teams where the league's other games
-name them. A league where both failed keeps its last file, marked "stale".
+name them. The Saudi Super Cup, which ESPN does not carry and TheSportsDB lists late, is also read from its year's
+page on the Arabic Wikipedia (who plays, when, which round, the result). A cup's semi-finals and final are marked as
+TheSportsDB marks them, intRound 150 and 200. A league where all failed keeps its last file, marked "stale".
 
 Out: fixtures/<TheSportsDB league id>.json = {"id", "league", "updated", "stale", "events": [...]}, events in
 TheSportsDB's shape (the screen's espnEvent() makes the same shape), and fixtures/report.json.
@@ -37,6 +39,7 @@ LEAGUES = [
     ("4332", "الدوري الإيطالي", ["ita.1"]),
 ]
 BACK_DAYS, AHEAD_DAYS, SDB_DAYS = 1, 30, 2
+ROUNDS = {"final": "200", "semifinals": "150"}   # ESPN's names for them -> TheSportsDB's numbers
 # a hard limit for the whole run (the job stops at 40 minutes): club searches end first, then TheSportsDB is skipped
 START = time.time()
 SEARCH_UNTIL, SDB_UNTIL = START + 12 * 60, START + 25 * 60
@@ -132,7 +135,7 @@ def espn_event(e, league, lg_logo):
             "strHomeTeam": (home.get("team") or {}).get("displayName") or "", "strAwayTeam": (away.get("team") or {}).get("displayName") or "",
             "idHomeTeam": "espn" + str((home.get("team") or {}).get("id")), "idAwayTeam": "espn" + str((away.get("team") or {}).get("id")),
             "strHomeTeamBadge": logo(home), "strAwayTeamBadge": logo(away), "intHomeScore": score(home), "intAwayScore": score(away),
-            "strStatus": status, "strProgress": re.sub(r"[^0-9+]", "", str(st.get("displayClock") or "")) if state == "in" else ""}
+            "intRound": ROUNDS.get((e.get("season") or {}).get("slug"), ""), "strStatus": status, "strProgress": re.sub(r"[^0-9+]", "", str(st.get("displayClock") or "")) if state == "in" else ""}
 
 
 def espn_league(league, slugs, start, end):
@@ -157,6 +160,65 @@ def espn_league(league, slugs, start, end):
         if ok:
             return slug, list(got.values())
     return None, None
+
+
+WIKI = "https://ar.wikipedia.org/w/api.php?action=parse&format=json&prop=wikitext&redirects=1&page="
+WIKI_CUPS = {"5650": ("كأس السوبر السعودي", "4668")}   # the page's name before its year, and the league its clubs play in
+MONTHS = "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split()
+
+
+def wiki_games(text, league, year, names, now):
+    """a cup page's games: each «صندوق كرة قدم» under the heading that names its round; one whose clubs, day or time is
+    not known yet is left out"""
+    out, rnd = [], ""
+    for m in re.finditer(r"^=+\s*(.+?)\s*=+\s*$|\{\{\s*صندوق كرة قدم\b", text, re.M):
+        if m.group(1):
+            h = m.group(1)
+            rnd = "150" if "نصف" in h else "" if re.search("ربع|ثمن|دور", h) else "200" if "النهائي" in h else rnd
+            continue
+        box = text[m.start():text.find("\n}}", m.start())]
+        f = {k.strip(): v.strip() for k, v in re.findall(r"^\|([^=|\n]+)=(.*)$", box, re.M)}
+        plain = lambda s: re.sub(r"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", r"\1", s).strip()
+        day, at = re.search(r"(\d{1,2})\s+(\S+)\s+(\d{4})", f.get("تاريخ", "")), re.search(r"(\d{1,2}):(\d{2})", f.get("وقت", ""))
+        home, away = names.get(plain(f.get("فريق1", ""))), names.get(plain(f.get("فريق2", "")))
+        if not (day and at and home and away and day[2] in MONTHS):
+            continue
+        t = datetime.datetime(int(day[3]), MONTHS.index(day[2]) + 1, int(day[1]), int(at[1]), int(at[2]), tzinfo=datetime.timezone.utc) - datetime.timedelta(hours=3)
+        res = re.search(r"(\d+)\s*[-–:]\s*(\d+)", f.get("نتيجة", "")) if now > t + datetime.timedelta(minutes=105) else None
+        ev = {"idEvent": "wiki{}-{}-{}".format(league, year, len(out) + 1), "idLeague": league, "strTimestamp": t.strftime("%Y-%m-%dT%H:%M:%S"),
+              "intRound": rnd, "intHomeScore": res and res[1], "intAwayScore": res and res[2], "strStatus": "FT" if res else "NS", "strProgress": ""}
+        for side, club in (("Home", home), ("Away", away)):
+            ev.update({"str%sTeam" % side: club["name"], "id%sTeam" % side: club.get("id") or "", "str%sTeamBadge" % side: club.get("badge") or ""})
+        out.append(ev)
+    return out
+
+
+def wiki_league(league, now, played):
+    """the cup's games from this year's page and the next's, or None; `played`: the clubs' league games, whose ids and
+    crests they take"""
+    if league not in WIKI_CUPS:
+        return None
+    clubs = {}
+    for ev in played:
+        for side in ("Home", "Away"):
+            k = key(ev.get("str%sTeam" % side, "")).replace(" ", "")
+            c = clubs.setdefault(k, {})
+            for f, v in (("id", ev.get("id%sTeam" % side)), ("badge", ev.get("str%sTeamBadge" % side))):
+                if v and (not c.get(f) or str(c[f]).startswith("espn")):
+                    c[f] = v
+    names = {}
+    for en, ar in json.loads((Path(__file__).resolve().parents[2] / "assets/shared/teams-ar.json").read_text(encoding="utf-8")).items():
+        k = key(en).replace(" ", "")
+        if k in clubs and ar not in names:
+            names[ar] = dict(clubs[k], name=en)
+    out, ok = [], False
+    for year in (now.year, now.year + 1):
+        j = get(WIKI + urllib.parse.quote("{} {}".format(WIKI_CUPS[league][0], year)))
+        text = ((j or {}).get("parse") or {}).get("wikitext", {}).get("*")
+        if text:
+            ok = True
+            out += wiki_games(text, league, year, names, now)
+    return out if ok else None
 
 
 def sdb_league(league, start):
@@ -273,6 +335,8 @@ def merge(sdb, espn, clubs=None, league=None):
             for k in ("strHomeTeamBadge", "strAwayTeamBadge", "strLeagueBadge", "intHomeScore", "intAwayScore"):
                 if not twin.get(k) and e.get(k):
                     twin[k] = e[k]
+            if e.get("intRound") in ROUNDS.values():
+                twin["intRound"] = e["intRound"]
             if e.get("strStatus") not in ("NS", "LIVE") and twin.get("strStatus") in (None, "", "NS", "Not Started"):
                 twin["strStatus"] = e["strStatus"]
             continue
@@ -293,14 +357,17 @@ def main():
     today = datetime.datetime.now(datetime.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     start, end = today - datetime.timedelta(days=BACK_DAYS), today + datetime.timedelta(days=AHEAD_DAYS)
     report = {"updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "leagues": []}
-    clubs = Clubs(PREV / "clubs.json")
+    clubs, roshn = Clubs(PREV / "clubs.json"), []
     for lid, name, slugs in LEAGUES:
         if only and lid not in only:
             continue
         slug, espn = espn_league(lid, slugs, start, end)
         sdb = sdb_league(lid, start)
+        wiki = wiki_league(lid, datetime.datetime.now(datetime.timezone.utc), roshn)
+        if wiki is not None:
+            espn = (espn or []) + wiki
         row = {"id": lid, "league": name, "espn": slug, "espnGames": None if espn is None else len(espn),
-               "sdbGames": None if sdb is None else len(sdb)}
+               "sdbGames": None if sdb is None else len(sdb), **({} if wiki is None else {"wikiGames": len(wiki)})}
         path = OUT / (lid + ".json")
         if espn is None and sdb is None:
             prev = PREV / (lid + ".json")
@@ -313,6 +380,8 @@ def main():
             events = [ev for ev in merge(sdb, espn, clubs, lid) if (lambda t: t is None or start <= t <= end + datetime.timedelta(days=1))(when(ev))]
             for ev in events:
                 ev["idLeague"] = lid
+            if lid == "4668":
+                roshn = events
             path.write_text(json.dumps({"id": lid, "league": name, "updated": report["updated"], "stale": False, "events": events},
                                        ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
             row["games"] = len(events)

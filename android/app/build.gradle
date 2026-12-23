@@ -51,7 +51,7 @@ def copyPage = tasks.register('copyPage', Copy) {
     from('../../dist') { include 'tv.html' }
     from('../../assets/shared') { include 'control.html', 'control-icon.png', 'teams-ar.json', 'faces.json' }
     from('../../assets') { include 'logos/**', 'watch/**' }
-    from('../../photos') { include 'spa-100008.jpg', 'spa-28104.jpg'; into 'photos' }   // IN_APP in src/build.py
+    from('../../photos') { include 'spa-100008.jpg', 'spa-79636.jpg'; into 'photos' }   // IN_APP in src/build.py
     into "$buildDir/generated/page"
 }
 preBuild.dependsOn copyPage

@@ -5,6 +5,7 @@
 
 Prints one line per check and exits non-zero if any failed. No network.
 """
+import datetime
 import json
 import py_compile
 import re
@@ -110,6 +111,10 @@ check("every narration from the four Sunan carries the scholars' grades", all(h[
       [h["text"][:30] for h in sunan if not h["full"].get("grades")])
 check("every hadith on screen has the Prophet's words and fits the card",
       all(any(k == "q" for k, _ in h["parts"]) and sum(len(t.split()) for _, t in h["parts"]) <= HADITH_MAX_WORDS for h in hadith))
+outside_verses = "".join(re.sub("﴿[^﴾]*﴾", "", t) for h in hadith for _, t in h["parts"])
+harakat = sorted(set(re.findall("[\u064B-\u065F\u0670]", outside_verses)) - {"\u064B", "\u0651"})
+check("hadith: of the marks only the shadda and «ً», and none in who narrates it", not harakat
+      and not any(re.search("[\u064C-\u065F\u0670]", re.sub("﴿[^﴾]*﴾", "", t)) for h in hadith for k, t in h["parts"] if k == "n"), harakat)
 font = set(TTFont(ROOT / "assets/fonts/Thmanyah-Regular.woff2").getBestCmap())
 marks = set(TTFont(ROOT / "assets/fonts/NotoNaskhArabic-Marks.woff2").getBestCmap())
 text = "".join(v["text"] + v["surah"] for v in verses) + "".join(t for h in hadith for _, t in h["parts"]) \
@@ -117,6 +122,26 @@ text = "".join(v["text"] + v["surah"] for v in verses) + "".join(t for h in hadi
 missing = sorted({c for c in text if not c.isspace() and ord(c) not in font and c not in "ﷺ﴿﴾"})   # those: NotoMarks
 check("verse/hadith text: every character in Thmanyah", not missing, missing)
 check("NotoMarks has ﷺ ﴿ ﴾", {0xFDFA, 0xFD3E, 0xFD3F} <= marks)
+# ---- the picks: whose, and from where; the seasons' weathers; a cup's page
+wisdom = json.loads((ROOT / "assets/shared/wisdom-ar.json").read_text(encoding="utf-8"))
+kinds = {"proverb", "folk", "verse", "nabati", "saying"}
+bare = [w["text"] for w in wisdom if w["k"] not in kinds or not (w.get("note") or w.get("bio")) or (w["k"] != "folk" and not w.get("src"))
+        or (w["k"] in ("verse", "nabati", "saying") and not w.get("who"))]
+check(f"picks: {len(wisdom)}, each with its source, and its poet or sayer", len(wisdom) >= 60 and not bare and len({w["text"] for w in wisdom}) == len(wisdom), bare)
+display = set(TTFont(ROOT / "assets/fonts/ThmanyahDisplay-Bold.woff2").getBestCmap())
+missing = sorted({c for w in wisdom for c in w["text"] if not c.isspace() and ord(c) not in display}
+                 | {c for w in wisdom for k in ("who", "bio", "note", "src") for c in w.get(k, "") if not c.isspace() and ord(c) not in font})
+check("picks: every character in Thmanyah", not missing, missing)
+seasons = json.loads((ROOT / "assets/shared/seasons.json").read_text(encoding="utf-8"))
+check("seasons: a weather for each of the farmers' seasons", {f[1] for f in seasons["farmers"]} == set(seasons["weather"])
+      and set(seasons["weather"].values()) == {"cold", "spring", "hot", "rain"})
+from fetch_fixtures import wiki_games   # noqa: E402
+box = "{{صندوق كرة قدم\n|تاريخ = %s\n|وقت = %s\n|فريق1 = [[نادي أ|أ]]\n|نتيجة = %s\n|فريق2 = [[ب]]\n}}\n"
+cup = "== نصف النهائي ==\n" + box % ("19 ديسمبر 2026", "19:00", "0–2") + "== النهائي ==\n" + box % ("23 ديسمبر 2026", "19:00", "") + box % ("", "", "")
+games = wiki_games(cup, "5650", 2026, {"أ": {"name": "A"}, "ب": {"name": "B"}}, datetime.datetime(2026, 12, 23, 12, tzinfo=datetime.timezone.utc))
+check("a cup's page: its games, rounds and results; one without a day is left out",
+      [(g["strTimestamp"], g["intRound"], g["intHomeScore"], g["intAwayScore"], g["strStatus"]) for g in games]
+      == [("2026-12-19T16:00:00", "150", "0", "2", "FT"), ("2026-12-23T16:00:00", "200", None, None, "NS")], games)
 team_ar = json.loads((ROOT / "assets/shared/teams-ar.json").read_text(encoding="utf-8"))
 names = "".join(v for v in (team_ar.values() if isinstance(team_ar, dict) else []) if isinstance(v, str))
 missing = sorted({c for c in names if not c.isspace() and ord(c) not in font})

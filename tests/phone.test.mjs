@@ -8,7 +8,7 @@ const html = readFileSync(path.join(ROOT, 'assets/shared/control.html'));
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
 const sent = [], json = o => ({ body: JSON.stringify(o) });
-let serviceOn = false, screens = { list: [{ id: 'k1a2', name: 'سلمان', kid: true, stars: 3, cards: {} }] };
+let serviceOn = false, picks = [], screens = { list: [{ id: 'k1a2', name: 'سلمان', kid: true, stars: 3, cards: {} }] };
 const faces = readFileSync(path.join(ROOT, 'assets/shared/faces.json')), files = {}, photos = [];
 const tv = (url, q) => {
   const u = new URL(url);
@@ -17,9 +17,9 @@ const tv = (url, q) => {
   if (u.pathname === '/api/login') return JSON.parse(q.postData).pin === '123456' ? json({ key: 'k1' }) : { ...json({ error: 'pin' }), status: 401 };
   if (u.pathname === '/api/devices') return json([{ id: 'local', name: 'المجلس' }, { id: 'hall', name: 'الصالة' }]);
   if (u.pathname === '/faces.json') return { body: faces, type: 'application/json' };
-  if (u.pathname === '/api/save') { const o = JSON.parse(q.postData); if (o.section === 'screens') screens = o.value; return json({ ok: true }); }
+  if (u.pathname === '/api/save') { const o = JSON.parse(q.postData); if (o.section === 'screens') screens = o.value; if (o.section === 'picks') picks = o.value; return json({ ok: true }); }
   if (u.pathname === '/api/upload') { const n = u.searchParams.get('name'); photos.push(n); files[n] = { size: 9, at: 1 }; return json({ ok: true }); }
-  if (u.pathname === '/api/state') return json({ tasks: [], reminders: [], family: [], screens, files, display: {} });
+  if (u.pathname === '/api/state') return json({ tasks: [], reminders: [], family: [], picks, screens, files, display: {} });
   if (u.pathname === '/api/prefs') return json({ regions: [{ name: 'الرياض', cities: ['الرياض'] }], city: ['الرياض'], teams: [] });
   if (u.pathname === '/api/remote') {
     if (!q.postData) return json({ on: serviceOn, apps: [{ pkg: 'com.google.android.youtube.tv', name: 'YouTube' }, { pkg: 'net.shahid', name: 'شاهد' }] });
@@ -62,6 +62,14 @@ await p.evaluate(async () => {
 });
 await kid(1); await wait(900);
 check('a photo goes to that child\'s place on the TV', photos.join() === 'kid-k1a2' && screens.list[0].face === 'photo', photos.join() + ' ' + JSON.stringify(screens.list));
+
+// a poet of today, chosen by the household: with the poet's name and the source, or not at all
+await click('.tabs button[data-k="screen"]');
+const pick = (text, who, src) => p.evaluate((t, w, s) => { document.getElementById('pick-text').value = t; document.getElementById('pick-who').value = w; document.getElementById('pick-src').value = s; addPick(); }, text, who, src);
+await pick('شطر أول\nشطر ثان', 'شاعر', ''); await wait(200);
+const unnamed = picks.length;
+await pick('شطر أول\nشطر ثان', 'شاعر', 'ديوانه');
+check('a verse of the household\'s own: kept with its poet and source, refused without', await p.until(() => document.querySelectorAll('#pick-list li').length === 1) && !unnamed && picks[0].who === 'شاعر' && picks[0].src === 'ديوانه', JSON.stringify(picks));
 
 await click('.tabs button[data-k="remote"]');
 check('the remote: the TV\'s apps', await p.until(() => document.querySelectorAll('#rm-apps button').length === 2));

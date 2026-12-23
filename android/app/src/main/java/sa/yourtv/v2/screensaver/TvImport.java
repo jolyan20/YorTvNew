@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  * two are paired for ControlSync from then on, each with the other's address and one shared key.
  */
 final class TvImport {
-    private static final String[] TAKE = {"tasks", "reminders", "family", "sleep", "display", "series", "bedtime", "wird", "screens", "alarm", "tmdb"};
+    private static final String[] TAKE = {"tasks", "reminders", "family", "sleep", "display", "series", "bedtime", "wird", "picks", "screens", "alarm", "tmdb"};
 
     private TvImport() {}
 

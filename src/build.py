@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "https://raw.githubusercontent.com/jolyan20/YorTvNew/master/"
 FONTS = {"__F_REGULAR__": "Thmanyah-Regular.woff2", "__F_MEDIUM__": "Thmanyah-Medium.woff2", "__F_DISPLAY__": "ThmanyahDisplay-Bold.woff2"}
-IN_APP = ("spa-100008.jpg", "spa-28104.jpg")   # the photos inside the app, by day and by night (android/app/build.gradle)
+IN_APP = ("spa-100008.jpg", "spa-79636.jpg")   # the photos inside the app, by day and by night (android/app/build.gradle)
 
 BASMALA = "بسم الله الرحمن الرحيم"   # compared without harakat: the API orders them its own way
 
@@ -82,6 +82,22 @@ def bare_map(text):
     return "".join(c for c, _ in keep), [i for _, i in keep] + [len(text)]
 
 
+# words everyone reads right without a shadda
+PLAIN = re.compile("^[وفبلك]?[أا]?[وفبلك]?(?:ان|انما|انه|انها|انهم|انك|اني|انا|ثم|كل|حتى|لكن|الا|مما|عما|اما|كان|كانما|لعل|كلما|الذي|الذين|التي|الله|اللهم|لله|رب|رسول|النبي|لما|هن|هو|هي|اي|ايها|يا)$")
+
+
+def spell(text, names=False):
+    """The words as the book has them with the least marks: of the harakat only the shadda that tells one word from
+    another («عدّ») and the tanwin of «ً» stay, and in who narrates it (`names`) no shadda either. A verse of the Quran
+    (﴿…﴾) keeps every mark."""
+    def word(w):
+        w = re.sub("[\u064C-\u0650\u0652\u0670]", "", w)
+        w = re.sub("^([وفبك]?ال|[وف]?لل)(\\w)\u0651", r"\1\2", w)   # الشّمس: said so by itself
+        bare = re.sub("[\u064B-\u0652]", "", w).strip("،,.:؛!؟«»()")
+        return re.sub("\u0651", "", w) if names or PLAIN.match(re.sub("[إأآ]", "ا", bare)) else w
+    return "".join(x if x.startswith("﴿") else " ".join(word(w) for w in x.split(" ")) for x in re.split("(﴿[^﴾]*﴾)", text))
+
+
 def simple_parts(parts):
     """The «Riyad as-Salihin» form: from the companion who narrated it, «عن أبي هريرة …», then the hadith as the book
     has it. The narrators before the companion, and the compiler's notes after the Prophet's last words, go."""
@@ -117,7 +133,7 @@ def simple_parts(parts):
         out.append([k, t])
     while out and out[-1][0] == "n":
         out.pop()
-    return out
+    return [[k, spell(t, k == "n")] for k, t in out]
 
 
 WEAK = re.compile(r"da.?if|weak|munkar|mawdu|fabricat|shadh|mudtarib", re.I)   # as .github/tools/verify_hadith.py

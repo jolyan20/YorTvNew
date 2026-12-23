@@ -1,5 +1,11 @@
 {
   "source": "umqserv.kacst.gov.sa, every day of 2027: the day (month-day) each season comes in",
+  "weather": {
+    "المربعانية": "cold", "الشبط": "cold", "العقارب": "cold",
+    "الحميمين": "spring", "الذراعيين": "spring",
+    "الثريا": "hot", "التوبيع": "hot", "الجوزاء": "hot", "المرزم": "hot", "الكليبين": "hot", "سهيل": "hot",
+    "الوسم": "rain"
+  },
   "stars": [
     ["01-02", "نوء الشولة"],
     ["01-15", "نوء النعايم"],

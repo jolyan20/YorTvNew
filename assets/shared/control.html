@@ -321,6 +321,18 @@
       </div>
     </div>
     <div class="card">
+      <h2>🖋️ شعر ومقولات من اختياركم</h2>
+      <p class="muted">أبيات شاعر معاصر أو مقولة تحبونها، تظهر في بطاقة «من اختياركم» كل يوم واحدة، مع اسم صاحبها والمصدر. محفوظة على تلفزيوناتكم فقط.</p>
+      <div class="row">
+        <div><label>النوع</label><select id="pick-k"><option value="nabati">شعر عامي</option><option value="verse">شعر فصيح</option><option value="saying">مقولة</option><option value="folk">مثل</option></select></div>
+        <div><label>الشاعر أو القائل</label><input id="pick-who" maxlength="60"></div>
+      </div>
+      <label>النص (في الشعر: كل شطر في سطر)</label><textarea id="pick-text" rows="4" maxlength="320"></textarea>
+      <label>المصدر (الديوان أو القصيدة أو الرابط)</label><input id="pick-src" maxlength="90">
+      <button class="main" onclick="addPick()">إضافة</button>
+      <ul id="pick-list"></ul>
+    </div>
+    <div class="card">
       <h2>📺 نافذة قناة القرآن</h2>
       <div class="row">
         <div><label>الحجم</label><select id="q-size"><option value="s">صغيرة</option><option value="m">متوسطة</option><option value="l">كبيرة</option></select></div>
@@ -543,7 +555,7 @@ async function findTvs(){
   }catch(e){ $('imp-status').textContent = 'تعذر البحث'; }
 }
 const IMPORT_NAMES = {tasks:'المهام', reminders:'التذكيرات', family:'المناسبات', sleep:'ساعات النوم', display:'إعدادات الشاشة', series:'المسلسلات',
-  bedtime:'وقت النوم', wird:'الورد', screens:'الشاشات والنجوم', alarm:'المنبه', tmdb:'حساب الأفلام', prefs:'المدينة والفرق'};
+  bedtime:'وقت النوم', wird:'الورد', picks:'اختياراتكم من الشعر', screens:'الشاشات والنجوم', alarm:'المنبه', tmdb:'حساب الأفلام', prefs:'المدينة والفرق'};
 async function importTv(){
   const host = $('imp-host').value.trim(), pin = $('imp-pin').value.trim();
   if(!host || !pin) return toast('اكتب العنوان والرمز السري', true);
@@ -729,6 +741,9 @@ function render(){
       <label class="ghost small">📷<input type="file" accept="image/*" style="display:none" onchange="famPhoto(${i}, this.files[0])"></label>
       ${ph ? `<button class="ghost small" onclick="unload('fam-${esc(f.id)}')">بدون صورة</button>` : ''}
       <button class="x" onclick="delItem('family', ${i})" aria-label="حذف">×</button></li>`; }).join('') : '<li class="muted">ما فيه مناسبات</li>';
+  const picks = STATE.picks || [];
+  $('pick-list').innerHTML = picks.map((w, i) => `<li><span class="t">${esc(w.text)}<small>${esc([w.who, w.src].filter(Boolean).join(' · '))}</small></span>
+      <button class="x" onclick="delItem('picks', ${i})" aria-label="حذف">×</button></li>`).join('');
   const sl = STATE.sleep || {};
   $('sleep-from').value = sl.from || '00:00'; $('sleep-to').value = sl.to || ''; $('sleep-off').checked = !!sl.off;
   renderTvs();
@@ -1059,6 +1074,12 @@ function addFamily(){
   save('family', [...(STATE.family || []), {id: uid(), name, date, icon, yearly: yearly === '1', ...tvOf('fam-tv')}]);
   $('fam-name').value = '';
 }
+function addPick(){
+  const text = $('pick-text').value.trim(), who = $('pick-who').value.trim(), src = $('pick-src').value.trim();
+  if(!text || !who || !src) return toast('اكتب النص واسم صاحبه والمصدر', true);
+  save('picks', [...(STATE.picks || []), {id: uid(), k: $('pick-k').value, text, who, src}].slice(-200));
+  ['pick-text', 'pick-src'].forEach(k => $(k).value = '');
+}
 function saveSleep(){ save('sleep', {from: $('sleep-from').value || '00:00', to: $('sleep-to').value || '', off: $('sleep-off').checked}); }
 function saveDisplay(){
   const cards = {}; document.querySelectorAll('[data-card]').forEach(x => cards[x.dataset.card] = x.checked);
@@ -1075,7 +1096,7 @@ async function saveTvName(){
   catch(e){ if(e.message !== 'pin') toast('تعذر الحفظ، تأكد من الاتصال', true); }
 }
 // what a backup holds: the household's data and its settings (not the passing message or game time)
-const BACKUP = ['tasks', 'reminders', 'family', 'sleep', 'display', 'series', 'bedtime', 'wird', 'screens', 'alarm', 'tmdb'];
+const BACKUP = ['tasks', 'reminders', 'family', 'sleep', 'display', 'series', 'bedtime', 'wird', 'picks', 'screens', 'alarm', 'tmdb'];
 function exportBackup(){
   const data = {app: 'YorTvNew', at: new Date().toISOString(), sections: {}};
   BACKUP.forEach(k => { if(STATE[k] != null) data.sections[k] = STATE[k]; });

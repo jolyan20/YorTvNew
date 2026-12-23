@@ -103,15 +103,15 @@ const TESTS = {
       const r = await p.evaluate(() => {
         const ul = document.getElementById('week-list'), bad = [];
         let least = 99;
-        for (const s of [...VERSES.keys()].map(verseOfDay).concat([...HADITH.keys()].map(hadithOfDay))) {
+        for (const s of [...VERSES.keys()].map(verseOfDay).concat([...HADITH.keys()].map(hadithOfDay), [...WISDOM.keys()].map(k => wisdomOfDay(k)))) {
           ul.className = 'txt'; ul.innerHTML = s.rows.join(''); fitCard(ul);
           const C = document.querySelector('.week').getBoundingClientRect(), last = ul.lastElementChild.getBoundingClientRect(), q = ul.querySelector('.quote').getBoundingClientRect();
           least = Math.min(least, parseFloat(getComputedStyle(ul.querySelector('.quote')).fontSize) / innerWidth * 1920);
           if (last.bottom > C.bottom - 2 || q.top < C.top || q.left < C.left || q.right > C.right) bad.push(ul.textContent.slice(0, 40));
         }
-        return { n: VERSES.length + HADITH.length, bad, least: Math.round(least) };
+        return { n: VERSES.length + HADITH.length + WISDOM.length, bad, least: Math.round(least) };
       });
-      check(`${size.join('x')}: all ${r.n} verses and hadith fit, none smaller than ${r.least}`, !r.bad.length && r.least >= 20, r.bad.length + ' spill: ' + r.bad.slice(0, 3).join(' | '));
+      check(`${size.join('x')}: all ${r.n} verses, hadith and picks fit, none smaller than ${r.least}`, !r.bad.length && r.least >= 20, r.bad.length + ' spill: ' + r.bad.slice(0, 3).join(' | '));
       await p.close();
     }
   },
@@ -212,6 +212,14 @@ const TESTS = {
       out.dates = [...document.querySelectorAll('#p-fam .l:last-child span')].map(x => x.textContent).join(' | ');
       const S = (starSeasonName, starSeasonDay, farmerSeasonName, farmerSeasonDay) => { const d = document.createElement('div'); d.innerHTML = seasonsLeft({ starSeasonName, starSeasonDay, farmerSeasonName, farmerSeasonDay }); return [...d.children].map(x => x.textContent).join(' '); };
       out.stars = S('نوء القلب', 4, 'المربعانية', 17) + ' | ' + S('نوء الشولة', 13, 'المربعانية', 39) + ' | ' + S('نوء جديد', 1, 'اسم جديد', 1);
+      const at0 = Date.now(), cup = (id, hrs, round) => Object.assign(ev(id, hrs, null, 'NS'), { idHomeTeam: '2' + id, intRound: round });
+      TODAY_GAMES = [{ ev: cup('c1', 1, '0'), t: at0 + 36e5, lg: 'الكأس' }]; renderMatches(); out.fin = [document.querySelectorAll('.p-match .fin').length, document.querySelector('.p-match').classList.contains('final')];
+      TODAY_GAMES = [{ ev: cup('c2', 1, '200'), t: at0 + 36e5, lg: 'الكأس' }]; renderMatches(); out.fin.push(document.querySelector('.p-match .fin').textContent, document.querySelector('.p-match').classList.contains('final'));
+      out.semi = roundTag(cup('c3', 1, '150')).replace(/<[^>]+>/g, '');
+      const color = (html, s) => { const d = document.createElement('div'); d.className = 'c week'; d.innerHTML = html; document.querySelector('.stage').append(d); const c = getComputedStyle(d.querySelector(s)).color; d.remove(); return c; };
+      const h = hadithOfDay(0).rows.join(''); out.hadith = [color(h, '.nar.by'), color(h, '.quote')];
+      out.seasons = [['الشولة', 'المربعانية'], ['المقدم', 'الذراعيين'], ['الهقعة', 'الجوزاء'], ['العواء', 'الوسم']].map(([s, f]) => starWeather('نوء ' + s) + ' ' + SEASONS.weather[f]).join('|');
+      CTRL.picks = [{ id: 'p', k: 'nabati', text: 'شطر أول\nشطر ثان', who: 'شاعر', src: 'ديوانه' }]; const own = cardSlides().map(s => s()).find(s => /من اختياركم/.test(s.title)); out.own = own ? own.rows.join(' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
       return out;
     });
     const score = t => /الهلال\D*2\D+1\D*النصر/.test(t);
@@ -225,6 +233,10 @@ const TESTS = {
     check('no game today: the followed teams\' next one, with both crests, paler', /لا مباريات اليوم.*الهلال.*النصر/.test(r.none) && /\| 2 \| true$/.test(r.none), r.none);
     check('an occasion: the day, then the Hijri date, then the Gregorian with the age', r.dates === 'الأربعاء | ١٢ شعبان ١٤٤٨ هـ | 20 يناير 2027 م (العمر 8)' || r.dates === 'الأربعاء | 12 شعبان 1448 هـ | 20 يناير 2027 م (العمر 8)', r.dates);
     check('what is left to the next star and to the end of the season', r.stars === 'متبقي على نجم الشولة 10 أيام وتنتهي المربعانية، وبعدها الشبط 23 يومًا | متبقي على نجم النعايم يوم واحد وتنتهي المربعانية، وبعدها الشبط يوم واحد | ', r.stars);
+    check('a cup\'s final: its gold tag and frame, and only then', JSON.stringify(r.fin) === '[0,false,"النهائي",true]' && r.semi === 'نصف النهائي', JSON.stringify([r.fin, r.semi]));
+    check('hadith: who narrates it in one colour, the hadith in white', r.hadith[0] !== r.hadith[1] && r.hadith[1] === 'rgb(255, 255, 255)', r.hadith.join(' '));
+    check('each season and its stars in their weather', r.seasons === 'cold cold|spring spring|hot hot|rain rain', r.seasons);
+    check('the household\'s own verse, with its poet and source', r.own === 'شطر أول شطر ثان شاعر المصدر: ديوانه', r.own);
     check('games: no script errors', !p.errors.length, p.errors.join('; '));
     await p.close();
 
@@ -250,6 +262,30 @@ const TESTS = {
     check('with both sources down, the games come from the project\'s own files', /الهلال/.test(t[0]) && /الاتحاد/.test(t[1]) && files.length >= 8, t.join(' || ').slice(0, 300) + ' ' + files.length);
     check('a game known by its team\'s name alone', await f.until(() => TEAM_FIX.some(ev => ev.idEvent === 'espn7'), 60000));
     await f.close();
+  },
+
+  // ---- every text stands out from its panel, by day and by night
+  async contrast() {
+    for (const [name, at] of [['day', AT], ['night', Date.parse('2027-01-14T20:30:00+03:00')]]) {
+      const p = await browser.open(PAGE + '#teams=136013&panel=verse', { route: demo(at, { night: name === 'night' }), init: clockAt(at) });
+      await p.until(loaded, 8000);
+      const r = await p.evaluate(() => {
+        const nums = c => c.match(/[\d.]+/g).map(Number), lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+        const low = []; let n = 0; turnCard = () => { }; document.documentElement.classList.add('lowram');   // nothing half faded in
+        const panel = nums(getComputedStyle(document.querySelector('.stage .c')).backgroundColor);
+        const look = where => document.querySelectorAll('.stage *').forEach(e => {
+          const t = [...e.childNodes].filter(x => x.nodeType === 3 && x.textContent.trim()).map(x => x.textContent.trim()).join(' '), s = getComputedStyle(e);
+          if (!t || !e.getClientRects().length || s.visibility === 'hidden') return;
+          let o = 1, bg = panel; for (let x = e; x && x !== document.body; x = x.parentElement) { const y = getComputedStyle(x), c = nums(y.backgroundColor); o *= +y.opacity; if (bg === panel && c.length === 3) bg = c; }
+          const m = nums(s.color), a = (m[3] ?? 1) * o, L = [lum([0, 1, 2].map(i => m[i] * a + bg[i] * (1 - a))), lum(bg)].sort((x, y) => y - x), k = (L[0] + .05) / (L[1] + .05);
+          n++; if (k < 7) low.push(where + ' ' + k.toFixed(1) + ' ' + t.slice(0, 24));
+        });
+        for (let i = 0; i < cardSlides().length; i++) { CARD_TURN = i; renderPanel(); look(document.getElementById('week-hd').textContent); }
+        return { n, low };
+      });
+      check(`${name}: every text at least 7 to 1 on its panel`, r.n > 200 && !r.low.length, r.n + ' texts; ' + [...new Set(r.low)].slice(0, 8).join(' | '));
+      await p.close();
+    }
   },
 
   // ---- private: the household's names, tasks, reminders, films, message and sender never leave the TV

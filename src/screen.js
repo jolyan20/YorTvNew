@@ -101,7 +101,8 @@ const I = {
   partly:'<path d="M9.5 19.5h8a3.6 3.6 0 0 0 .5-7.1 5.2 5.2 0 0 0-9.9-.4 3.8 3.8 0 0 0 1.4 7.5zM5.3 12.6A4 4 0 1 1 12 7.6M8 1.8v1.4M2 8.2h1.4M3.9 4l1 1M12.2 4l-1 1"/>',
   rain:'<path d="M7 14.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 6.1 4.25 4.25 0 0 0 7 14.5zM8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/>',
   storm:'<path d="M7 14h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 5.6 4.25 4.25 0 0 0 7 14zM12.8 14.5l-2.6 4h2.8l-1.6 3.5"/>',
-  snow:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',
+  leaf:'<path d="M12 21v-8M12 13c0-4 2.6-6.6 7.5-7 .3 4.9-2.4 7.6-7.5 7zM12 16c0-3.2-2.2-5.2-6.5-5.5-.2 4 2.2 6 6.5 5.5z"/>',
+  snow:'<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
   fog:'<path d="M4 8h16M6 12h12M4 16h16"/>',
   dust:'<path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12.5h15a2.5 2.5 0 1 1-2.5 2.5M3 17h8"/>',
   coat:'<path d="M9 3.5L4.5 6 3 14h3v6.5h12V14h3l-1.5-8L15 3.5 12 6.5zM12 6.5v14"/>',
@@ -122,6 +123,7 @@ const I = {
   time:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
   heart:'<path d="M12 20s-8-4.8-8-10.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5C20 15.2 12 20 12 20z"/>',
   horn:'<path d="M4 10v4h3.5l8.5 4.5v-13L7.5 10zM19 9.5a4 4 0 0 1 0 5M8 14l1.5 5.5"/>',
+  cup:'<path d="M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0zM7.5 5.5H4c0 3.5 1.2 5 3.8 5.3M16.5 5.5H20c0 3.5-1.2 5-3.8 5.3M12 14v3.5M8.5 20.5h7M10 17.5h4v3h-4z"/>',
   game:'<path d="M7.5 8h9a4.5 4.5 0 0 1 4.3 5.7c-.8 3.3-3 4-4.8 1.8l-.8-1H8.8l-.8 1c-1.8 2.2-4 1.5-4.8-1.8A4.5 4.5 0 0 1 7.5 8zM8 10v2.8M6.6 11.4h2.8M15.5 11.4h2"/>',
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${I[n] || ''}</svg>`;
@@ -251,12 +253,22 @@ function tickDates(){
   // the star season (anwa') and the farmers' season, with the day of each: only from the official calendar
   const se = u && u.seasons;
   put('seasons', se && se.starSeasonName
-    ? `<b>${esc(se.starSeasonName)}</b> ${ar(se.starSeasonDay)} · <b>${esc(se.farmerSeasonName)}</b> ${ar(se.farmerSeasonDay)}` : '');
+    ? `${sz(starWeather(se.starSeasonName), se.starSeasonName, 1)} ${ar(se.starSeasonDay)}<i>·</i>${sz(SEASONS.weather[se.farmerSeasonName], se.farmerSeasonName)} ${ar(se.farmerSeasonDay)}` : '');
   put('next-star', se && se.starSeasonName ? seasonsLeft(se) : '');
 }
 // what is left to the next star, and to the end of the farmers' season with the one after it. The calendar gives today's
 // season and its day; how long each lasts is from the calendar's own year (assets/shared/seasons.json)
 const SEASONS = __SEASONS__;
+// each season in its weather's colour, and the weather's mark: cold blue, spring green, hot red, the rains amber. A star
+// has the weather of the farmers' season its first day falls in.
+const SEASON_IC = {cold: 'snow', spring: 'leaf', hot: 'sun', rain: 'rain'};
+const sz = (w, name, mark) => `<b class="sz ${w || ''}">${mark && w ? ic(SEASON_IC[w]) : ''}${esc(name)}</b>`;
+function starWeather(name){
+  const s = SEASONS.stars.find(x => x[1].replace(/^نوء /, '') === String(name).replace(/^نوء /, ''));
+  if(!s) return '';
+  const f = SEASONS.farmers.filter(x => x[0] <= s[0]).pop() || SEASONS.farmers[SEASONS.farmers.length - 1];
+  return SEASONS.weather[f[1]] || '';
+}
 function seasonNext(list, name, day){
   const k = list.findIndex(x => x[1] === name), n = k < 0 ? null : list[(k + 1) % list.length];
   if(!n) return null;
@@ -265,8 +277,9 @@ function seasonNext(list, name, day){
 }
 function seasonsLeft(se){
   const star = seasonNext(SEASONS.stars, se.starSeasonName, +se.starSeasonDay), farm = seasonNext(SEASONS.farmers, se.farmerSeasonName, +se.farmerSeasonDay);
-  return (star ? `<span>متبقي على نجم ${esc(star.name)}</span><b>${daysLeft(star.left)}</b>` : '')
-    + (farm ? `<span>وتنتهي ${esc(se.farmerSeasonName)}، وبعدها ${esc(farm.name)}</span><b>${daysLeft(farm.left)}</b>` : '');
+  const w = SEASONS.weather, row = (words, weather, left) => `<span>${words}</span><b class="sz ${weather || ''}">${daysLeft(left)}</b>`;
+  return (star ? row(`متبقي على نجم ${sz(starWeather(star.name), star.name)}`, starWeather(star.name), star.left) : '')
+    + (farm ? row(`وتنتهي ${sz(w[se.farmerSeasonName], se.farmerSeasonName)}، وبعدها ${sz(w[farm.name], farm.name)}`, w[farm.name], farm.left) : '');
 }
 // ---------- the official Umm al-Qura calendar (umqserv.kacst.gov.sa, behind ummulqura.org.sa): the day's Hijri
 // and solar Hijri dates, the star and farmers' seasons and this city's prayer times, one call a day, kept on the
@@ -1648,7 +1661,7 @@ async function refreshLive(){
     const evs = await dayGames(lg, mine.some(x => riyadhParts(new Date(x.t)).h < 3));
     if(!evs) continue;
     evs.filter(f => riyadhDay(toDate(f)) === TODAY_DAY).forEach(f => {
-      const x = mine.find(y => y.ev.idEvent === f.idEvent);
+      const x = mine.find(y => y.ev.idEvent === f.idEvent) || mine.find(y => sameFixture(y.ev, f));
       if(x) Object.assign(x.ev, f); else mine.push({ev: f, rank, lg: name});   // the same object everywhere it is shown
     });
     TODAY_BY[lg] = mine; fresh = true;
@@ -1705,7 +1718,7 @@ function matchMoments(){
   if(!live){ el.classList.remove('on'); return; }
   const tv = channelOf(live), side = (n, id, b) => `<div>${teamCrest(b)}<div class="big">${esc(shortTeam(teamAr(n, id)))}</div></div>`;
   setHTML(el, `<div class="hd">${tl('ball')}بدأت المباراة</div><div class="gm">${side(live.strHomeTeam, live.idHomeTeam, live.strHomeTeamBadge || live.strHomeBadge)}`
-    + `<div class="cp">${leagueLogo(live)}</div>${side(live.strAwayTeam, live.idAwayTeam, live.strAwayTeamBadge || live.strAwayBadge)}</div>`
+    + `<div class="cp">${leagueLogo(live)}${roundTag(live)}</div>${side(live.strAwayTeam, live.idAwayTeam, live.strAwayTeamBadge || live.strAwayBadge)}</div>`
     + `<div class="l">${esc(live.strLeague ? leagueAr(live) : '')}${tv ? ` · على ${esc(tv)}` : ''}</div>`);
   el.classList.add('on');
 }
@@ -1740,7 +1753,8 @@ async function fixtureFile(league){
 // ESPN's public scoreboard first (a whole day's games in one answer, live minute and score, no key, no limit);
 // TheSportsDB when ESPN does not answer or does not carry the competition. ESPN's games are given TheSportsDB's
 // shape here, so everything after reads one kind of game.
-// (the names the match files' run found answering, fixtures/report.json; ESPN has no Saudi Super Cup)
+// (the names the match files' run found answering, fixtures/report.json; ESPN has no Saudi Super Cup, and TheSportsDB
+// lists it late: its match file, made from the cup's own page too, is read along with TheSportsDB)
 const ESPN_SLUG = {'4668': 'ksa.1', '5649': 'ksa.kings.cup', '4719': 'afc.champions',
   '4480': 'uefa.champions', '4328': 'eng.1', '4335': 'esp.1', '4332': 'ita.1'};
 function espnEvent(e, league, lgLogo){
@@ -1757,7 +1771,7 @@ function espnEvent(e, league, lgLogo){
   return {idEvent: 'espn' + e.id, idLeague: league, strLeagueBadge: lgLogo || '', strTimestamp: new Date(e.date).toISOString(),
     strHomeTeam: (home.team || {}).displayName || '', strAwayTeam: (away.team || {}).displayName || '',
     idHomeTeam: 'espn' + (home.team || {}).id, idAwayTeam: 'espn' + (away.team || {}).id,
-    strHomeTeamBadge: logo(home), strAwayTeamBadge: logo(away),
+    strHomeTeamBadge: logo(home), strAwayTeamBadge: logo(away), intRound: {final: '200', semifinals: '150'}[(e.season || {}).slug] || '',
     intHomeScore: score(home), intAwayScore: score(away), strStatus: status, strProgress: ty.state === 'in' && minute ? minute : ''};
 }
 async function espnDay(league, d){
@@ -1775,7 +1789,14 @@ async function dayGames(league, early){
   const p = riyadhParts(), day = Date.UTC(p.y, p.mo - 1, p.d), iso = t => new Date(t).toISOString().slice(0, 10);
   const sdb = async d => { const j = await sdbGet(`eventsday.php?d=${d}&l=${league}`) || await sdbGet(`eventsday.php?d=${d}&l=${league}`); return j ? (j.events || []) : null; };
   const file = async d => { const f = await fixtureFile(league); return f && f.filter(ev => toDate(ev).toISOString().slice(0, 10) === d); };
-  const one = async d => { const e = await espnDay(league, d); if(e !== null) return e; const g = await sdb(d); return g !== null ? g : file(d); };
+  const one = async d => {
+    const e = await espnDay(league, d);
+    if(e !== null) return e;
+    const g = await sdb(d);
+    if(g !== null && ESPN_SLUG[league]) return g;
+    const f = await file(d);
+    return g || f ? uniqueFixtures([...(g || []), ...(f || [])]) : null;
+  };
   // ESPN files a day by US time: the day after is asked too, so the evening games here are never missed
   const days = early ? [day - 86400000, day, day + 86400000] : [day, day + 86400000];
   const got = await Promise.all(days.map(t => one(iso(t))));
@@ -1801,11 +1822,17 @@ function uniqueFixtures(evs){
   const out = [];
   evs.forEach(ev => {
     const k = out.findIndex(o => sameFixture(o, ev));
-    if(k < 0) out.push(ev);
-    else if(/^espn/.test(ev.idEvent) && !/^espn/.test(out[k].idEvent)) out[k] = Object.assign({}, out[k], ev);
+    if(k < 0){ out.push(ev); return; }
+    const round = [ev, out[k]].find(e => ROUND_AR[e.intRound]);   // whichever of the two sources says it is a final
+    if(/^espn/.test(ev.idEvent) && !/^espn/.test(out[k].idEvent)) out[k] = Object.assign({}, out[k], ev);
+    if(round) out[k] = Object.assign({}, out[k], {intRound: round.intRound});
   });
   return out;
 }
+// a cup's last games, by TheSportsDB's numbers for them (a league's rounds never reach 150)
+const ROUND_AR = {'150': 'نصف النهائي', '200': 'النهائي'};
+const isFinal = ev => String(ev.intRound) === '200';
+const roundTag = ev => isFinal(ev) ? `<span class="fin">${ic('cup')}النهائي</span>` : ROUND_AR[ev.intRound] ? `<span class="semi">${ROUND_AR[ev.intRound]}</span>` : '';
 function sameGame(a, b){
   if(Math.abs(toDate(a) - toDate(b)) >= 20*60000) return false;
   const [h, w] = [a.strHomeTeam, a.strAwayTeam], [x, y] = [b.strHomeTeam, b.strAwayTeam];
@@ -1873,7 +1900,7 @@ function buildToday(){
     .map(ev => ({ev, rank: TOP_LEAGUES.length, lg: leagueAr(ev) || ev.strLeague || ''}));
   const isMine = ev => mine.has(String(ev.idHomeTeam)) || mine.has(String(ev.idAwayTeam)) || mineNames.has(teamKey(ev.strHomeTeam)) || mineNames.has(teamKey(ev.strAwayTeam));
   TODAY_GAMES = [...got.flat(), ...own].filter(Boolean).map(x => Object.assign(x, {t: toDate(x.ev).getTime(), mine: isMine(x.ev)}))
-    .sort((a, b) => (gameState(b, now) === 'live') - (gameState(a, now) === 'live') || b.mine - a.mine || a.rank - b.rank || a.t - b.t);
+    .sort((a, b) => (gameState(b, now) === 'live') - (gameState(a, now) === 'live') || isFinal(b.ev) - isFinal(a.ev) || b.mine - a.mine || a.rank - b.rank || a.t - b.t);
   renderMatches();
 }
 // short names for the bottom row (the full ones are in the followed teams' card)
@@ -1892,7 +1919,7 @@ function gameState(x, now){
   const ev = x.ev, scored = ev.intHomeScore != null && ev.intAwayScore != null;
   if(offLabel(ev)) return 'off';
   if(FINAL.includes((ev.strStatus || '').toUpperCase()) || (scored && now > x.t + 2.5*3600000)) return 'done';
-  if(now >= x.t) return 'live';
+  if(now >= x.t) return now < x.t + 3*3600000 ? 'live' : 'done';   // no source gave its end: over by then, even after penalties
   return 'next';
 }
 // a competition's own logo, kept once found
@@ -1935,12 +1962,12 @@ const isScored=(ev,st)=>ev.intHomeScore!=null && ev.intAwayScore!=null && (st===
 function todaySlot(x, now){
  const ev=x.ev, st=gameState(x,now), scored=isScored(ev,st), [hs,as]=sides(ev,st,scored);
  const side=(n,id,b,c)=>`<div>${teamCrest(b)}<div class="m${c}">${esc(shortTeam(teamAr(n,id)))}</div></div>`;
- return `<div class="gm ${st}">${side(ev.strHomeTeam,ev.idHomeTeam,ev.strHomeTeamBadge,hs)}<div class="cp">${leagueLogo(ev)}<span class="l">${esc(x.lg || ev.strLeague || '')}</span><div class="n48">${between(x,st,scored)}</div></div>${side(ev.strAwayTeam,ev.idAwayTeam,ev.strAwayTeamBadge,as)}</div>`;
+ return `<div class="gm ${st}">${side(ev.strHomeTeam,ev.idHomeTeam,ev.strHomeTeamBadge,hs)}<div class="cp">${isFinal(ev) ? '' : leagueLogo(ev)}${roundTag(ev)}<span class="l">${esc(x.lg || ev.strLeague || '')}</span><div class="n48">${between(x,st,scored)}</div></div>${side(ev.strAwayTeam,ev.idAwayTeam,ev.strAwayTeamBadge,as)}</div>`;
 }
 // one of the followed teams' games on the turning card: the competition and the day over the names and the score
 function fixtureRow(x, now){
  const ev=x.ev, st=gameState(x,now), scored=isScored(ev,st), [hs,as]=sides(ev,st,scored);
- return `<li class="fx ${st}">${teamCrest(ev.strHomeTeamBadge,'h')}<div class="cp l">${leagueLogo(ev)}${esc(x.lg || ev.strLeague || '')}<i></i>${gameWhen(x,now)}</div>`
+ return `<li class="fx ${st}">${teamCrest(ev.strHomeTeamBadge,'h')}<div class="cp l">${leagueLogo(ev)}${esc(x.lg || ev.strLeague || '')}${roundTag(ev)}<i></i>${gameWhen(x,now)}</div>`
   + `<div class="fx-n h${hs}">${esc(shortTeam(teamAr(ev.strHomeTeam,ev.idHomeTeam)))}</div><div class="n36">${between(x,st,scored)}</div><div class="fx-n a${as}">${esc(shortTeam(teamAr(ev.strAwayTeam,ev.idAwayTeam)))}</div>${teamCrest(ev.strAwayTeamBadge,'a')}</li>`;
 }
 let MATCH_PAGE = 0;
@@ -1956,11 +1983,12 @@ function noGamesToday(now){
   if(!x) return '<div class="none"><b>لا مباريات اليوم</b></div>';
   const side = (n, id, b) => `<div>${teamCrest(b)}<div class="one">${esc(shortTeam(teamAr(n, id)))}</div></div>`;
   return `<div class="nog"><span>لا مباريات اليوم، وهذه القادمة لفرقك</span><div class="ng">${side(next.strHomeTeam, next.idHomeTeam, next.strHomeTeamBadge)}`
-    + `<div>${leagueLogo(next)}<b>${fmtTime(x.t)}</b></div>${side(next.strAwayTeam, next.idAwayTeam, next.strAwayTeamBadge)}</div><span>${gameWhen(x, now)}</span></div>`;
+    + `<div>${roundTag(next) || leagueLogo(next)}<b>${fmtTime(x.t)}</b></div>${side(next.strAwayTeam, next.idAwayTeam, next.strAwayTeamBadge)}</div><span>${gameWhen(x, now)}</span></div>`;
 }
 // one of today's games at a time; its countdown, minute or end stands in the panel's title
 function renderMatches(turn){
   const now = Date.now(), n = TODAY_GAMES.length, row = document.getElementById('match-row'), when = document.getElementById('match-when');
+  row.parentNode.classList.toggle('final', n > 0 && isFinal(TODAY_GAMES[(MATCH_PAGE + (turn ? 1 : 0)) % n].ev));
   if(!n){
     const all = TOP_LEAGUES.every(([id]) => TODAY_DONE.has(id));
     // still loading: keep what is shown (the saved games), never a false «none»
@@ -2160,6 +2188,8 @@ function cardSlides(){
   if(VERSES.length && cardOn('verse')) slides.push(() => verseOfDay(day));
   if(HADITH.length && cardOn('hadith')) slides.push(() => hadithOfDay(day));
   if(WISDOM.length && cardOn('wisdom')) slides.push(() => wisdomOfDay(day));
+  const own = (CTRL.picks || []).filter(w => w && w.text);
+  if(own.length && cardOn('wisdom')) slides.push(() => wisdomOfDay(day, own));
   if(cardOn('tasks') && (myTasks().some(t => !t.done) || todaysReminders().length)) slides.push(() => tasksSlide());
   if(cardOn('stars')){   // every child's card on the family screen; a child's own on theirs
     const sc = SCREEN();
@@ -2296,22 +2326,18 @@ function wirdAlerts(){
   const p = riyadhParts();
   return p.h*60 + p.mi >= minutesOf('Isha', 19*60) ? [pill('wird', 'الورد: لم يُقرأ ورد اليوم بعد')] : [];
 }
-// «مختارات»: one a day — a proverb and what it means, a verse with its poet, a saying, or a poet's profile.
+// «مختارات»: one a day — a proverb and its story, a verse (classical, or nabati in the spoken tongue), a saying; each
+// with whose it is and where it is from. The household's own (the phone page: a poet of today, a line they love) have
+// their own card, one a day too.
 const WISDOM = __WISDOM__;   // assets/shared/wisdom-ar.json
-const PICK_KIND = {proverb:'مثل', verse:'شعر', saying:'قول مأثور', poet:'شاعر اليوم'};
-function wisdomOfDay(day){
-  const w = WISDOM[day % WISDOM.length];
-  const title = 'مختارات · ' + (PICK_KIND[w.k] || '');
-  if(w.k === 'proverb') return {ic: 'pen', txt: 1, title, rows:[
-    `<li class="quote">«${esc(w.text)}»</li>`, `<li class="bio">${esc(w.note)}</li>`]};
-  if(w.k === 'verse'){
-    const [a, b] = w.text.split('…').map(x => esc(x.trim()));
-    return {ic: 'pen', txt: 1, title, rows:[`<li class="quote verse2">${a}<br>${b || ''}</li>`,
-      `<li class="src">${esc(w.who)}</li>`, `<li class="bio">${esc(w.bio)}</li>`]};
-  }
-  if(w.k === 'poet') return {ic: 'pen', txt: 1, title, rows:[`<li class="quote">${esc(w.who)}</li>`, `<li class="bio">${esc(w.bio)}</li>`]};
-  return {ic: 'pen', txt: 1, title, rows:[`<li class="quote">«${esc(w.text)}»</li>`,
-    `<li class="src">${esc(w.who)}</li>`, `<li class="bio">${esc(w.bio)}</li>`]};
+const PICK_KIND = {proverb:'مثل', folk:'مثل شعبي', verse:'شعر', nabati:'شعر عامي', saying:'قول مأثور'};
+function wisdomOfDay(day, own){
+  const list = own || WISDOM, w = list[day % list.length], poem = w.k === 'verse' || w.k === 'nabati';
+  const lines = String(w.text).split(/\s*(?:…|\n)\s*/).filter(Boolean).map(esc);
+  const row = (c, t) => t ? `<li class="${c}">${esc(t)}</li>` : '';
+  return {ic: 'pen', txt: 1, title: (own ? 'من اختياركم · ' : 'مختارات · ') + (PICK_KIND[w.k] || 'شعر'), rows: [
+    `<li class="quote">${poem ? lines.join('<br>') : `«${lines.join(' ')}»`}</li>`,
+    row('of', w.who), row('bio', w.note || w.bio), row('src', w.src && 'المصدر: ' + w.src)]};
 }
 
 // a text's size: large for a short verse, smaller for a longer one, and then the largest that fits the card
@@ -2320,7 +2346,7 @@ function fitCard(ul){
   if(!q) return;
   const n = [...ul.querySelectorAll('.quote')].reduce((a, x) => a + x.textContent.replace(/[\u064B-\u0652\u0670]/g, '').length, 0);
   const plain = q.matches('.hadith, .wird');
-  let px = n < 70 && !plain ? 44 : n < 150 ? 36 : 30;
+  let px = plain ? (n < 150 ? 38 : 32) : n < 32 ? 56 : n < 70 ? 46 : n < 150 ? 38 : 30;
   for(; px > 14; px -= 2){
     ul.style.setProperty('--q', (px / 19.2).toFixed(3) + 'vw');
     if(ul.scrollHeight <= ul.clientHeight + 1) break;
@@ -2401,7 +2427,8 @@ function verseOfDay(k){
 function hadithOfDay(k){
   const h = HADITH[k % HADITH.length];
   const saw = s => s.replace(/ﷺ/g, '<span class="saw">ﷺ</span>').replace(/[﴿﴾]/g, m => `<span class="orn">${m}</span>`);
-  const body = h.parts.map(([k, t]) => k === 'q' ? `«${saw(esc(t))}»` : `<span class="nar">${saw(esc(t))}</span>`).join(' ');
+  // who narrates it and how it reached us in one colour, on a line of its own; his words, ﷺ, in the other
+  const body = h.parts.map(([k, t], i) => k === 'q' ? `«${saw(esc(t))}»` : `<span class="nar${i ? '' : ' by'}">${saw(esc(t))}</span>`).join(' ');
   return {ic: 'book', txt: 1, title:'حديث اليوم', rows:[`<li class="quote hadith">${body}</li>`, `<li class="src">${esc(h.source)}</li>`]};
 }
 
@@ -2565,7 +2592,7 @@ function applyBackground(force){
 }
 
 // The last painted panels, shown at once on the next start while fresh data loads; not those of another half day.
-const SNAP_KEY = 'snap-haram-1:' + location.hash;   // bump when the panels' markup changes
+const SNAP_KEY = 'snap-haram-2:' + location.hash;   // bump when the panels' markup changes
 const SNAP_SEL = ['#pt-strip', '#v2-forecast', '#week-list', '#match-row'];
 function saveSnap(){
   try{ localStorage.setItem(SNAP_KEY, JSON.stringify({at: Date.now(), v: SNAP_SEL.map(q => (document.querySelector(q)||{}).innerHTML || '')})); }catch(e){}
