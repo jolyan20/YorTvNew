@@ -27,4 +27,8 @@ jobs:
         run: |
           javac -d /tmp/live android/app/src/main/java/sa/yourtv/v2/screensaver/LiveList.java tests/LiveListTest.java
           java -cp /tmp/live sa.yourtv.v2.screensaver.LiveListTest
+      - name: The household's own password, in the app's own Java
+        run: |
+          javac -encoding UTF-8 -d /tmp/pass android/app/src/main/java/sa/yourtv/v2/screensaver/Password.java tests/PasswordTest.java
+          java -cp /tmp/pass sa.yourtv.v2.screensaver.PasswordTest
       - run: bash tests/run.sh

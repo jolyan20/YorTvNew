@@ -157,7 +157,7 @@ public class SaverReceiver extends BroadcastReceiver {
             + "\nminrating: " + p.minRating()
             + "\ngenres: " + Prefs.join(p.list("genres"), ",") + "\nlangs: " + Prefs.join(p.list("langs"), ",")
             + "\nautoupdate: " + p.autoUpdate()
-            + "\ncontrol: " + ControlStore.phoneUrl(p.context()) + " pin " + ControlStore.pin(p.context());
+            + "\ncontrol: " + ControlStore.phoneUrl(p.context()) + (ControlStore.ownPassword(p.context()) ? " (the household's own password)" : " pin " + ControlStore.pin(p.context()));
     }
 
     private static boolean isPanel(String v) {

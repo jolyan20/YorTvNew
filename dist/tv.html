@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-S1auKfYrErhNl2YN2C+ZU7XhBwehwylYHiuQzt8gVds=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CHhnW14mdKafj6z65nHedRCJuFTvs20g6k7SjLVvcgg=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -50,7 +50,7 @@ small{font-size:.9375vw}b{font-weight:500}
 .clock-face.beam-adhan{box-shadow:0 0 0 .2083vw #f3c969,0 0 3.125vw .8333vw #f3c96966}
 .now{display:flex;justify-content:space-between;align-items:center;margin-top:.8333vw;padding-bottom:.625vw;border-bottom:.0521vw solid var(--ln);white-space:nowrap}
 .time{font:700 2.3958vw/2.2917vw D,T;letter-spacing:-.01em}
-.nx{text-align:left}.nx .l{color:#fff}
+.nx{display:flex;align-items:center;gap:.7292vw;text-align:left}.nx .l{color:#fff}
 .np{font:700 1.4583vw/1.9792vw D,T;color:var(--gold)}
 .dn{font:700 1.4583vw/1.9792vw D,T;margin:.4688vw 0;padding-bottom:.4688vw;border-bottom:.0521vw solid var(--ln);display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
 .dn .l{font:400 1.0417vw/1.3542vw T;color:#fff;display:flex;align-items:center;gap:.4167vw}
@@ -171,9 +171,11 @@ small{font-size:.9375vw}b{font-weight:500}
 .posters{margin:auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:1.3542vw;text-align:center}
 .posters .pst{width:100%;height:15.1042vw;margin-bottom:.625vw}
 .posters b{display:block}
-.rowc{position:absolute;left:2.9167vw;top:41.6667vw;width:94.1667vw;height:12.7083vw;display:grid;grid-template-columns:19.4792vw 18.2292vw 34.375vw 18.3333vw;gap:1.25vw}
+.rowc{position:absolute;left:2.9167vw;top:41.6667vw;width:94.1667vw;height:12.7083vw;display:grid;grid-template:repeat(2,1fr)/38.9583vw 34.375vw 18.3333vw;gap:.8333vw 1.25vw}
+.rowc>.v2-series{grid-area:1/2/3}
+.rowc>.p-match{grid-area:1/3/3}
 .nofam #p-fam{display:none}
-.nofam #p-occ{grid-column:1/3}
+.nofam #p-occ{grid-row:1/3}
 .occ{display:grid;grid-template-columns:3.3333vw 1fr;column-gap:.9375vw;align-items:center}
 .occ>div{min-width:0}
 .oc-ic svg,.oc-ic img{width:3.3333vw;height:3.3333vw;object-fit:contain}
@@ -181,19 +183,41 @@ small{font-size:.9375vw}b{font-weight:500}
 .occ .n48{color:var(--teal);line-height:1.9792vw;margin-bottom:.2604vw}
 .occ .l{line-height:1.3542vw}
 .occ .l span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowc:not(.nofam) :is(#p-occ,#p-fam){padding:.5208vw 1.1458vw}
+.rowc:not(.nofam) :is(#p-occ,#p-fam) .hd{padding-bottom:.3646vw;margin-bottom:.4688vw}
+.rowc:not(.nofam) .occ{grid-template-columns:minmax(0,1fr) minmax(4.4792vw,max-content) 3.2292vw 8.8542vw 6.9792vw;column-gap:.7292vw;line-height:1.875vw;white-space:nowrap}
+.rowc:not(.nofam) .occ.two{grid-template-columns:auto auto 1fr auto;column-gap:1.3542vw}
+.rowc:not(.nofam) :is(.occ>div,.occ .l){display:contents}
+.rowc:not(.nofam) .occ>.oc-ic{display:none}
+.rowc:not(.nofam) .occ .n48{font-size:1.25vw;line-height:1.875vw;margin:0}
+.rowc:not(.nofam) .occ .l span{font-size:.9375vw;line-height:1.875vw}
+.rowc .hd .oi{width:1.5625vw;height:1.5625vw;margin:-.1042vw 0}
+.nofam .hd .oi{display:none}
+.hd .gr{color:var(--gold)}
 .shows{display:grid;grid-template-columns:1fr calc(50% + .2344vw);gap:0 .4167vw}
 .show{display:grid;grid-template-columns:4.5833vw 1fr;gap:.625vw;align-items:center;min-width:0}
 .show+.show{border-inline-start:.0521vw solid var(--ln);padding-inline-start:.8333vw}
 .show .pst{width:4.5833vw;height:6.875vw}
 .show>div:last-child{min-width:0}
-.show .nm{line-height:1.5625vw;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.show .l{margin:.2083vw 0;white-space:nowrap}
+.show>div:last-child{display:grid;grid-template-rows:2.2917vw 1.3542vw 1.4583vw 1.7708vw;align-items:center;white-space:nowrap}
+.show .nm{font-weight:500;overflow:hidden}
+.show .nm.two{font-size:.9375vw;line-height:1.1458vw;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .show .wd{color:#fff;font-size:.8854vw}
+.lf{color:var(--teal)}.out{color:var(--gold)}
 .pst{position:relative;width:4.7917vw;height:7.1875vw;border-radius:.4167vw;overflow:hidden;display:grid;place-items:center;font:700 2.0833vw/1 D,T;color:#d9c79c;background:linear-gradient(160deg,#28594b,#10291f)}
 .pst img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pst .new{position:absolute;bottom:0;left:0;right:0;text-align:center;font:500 .8333vw/1.3542vw T;color:#1b1506;background:var(--gold)}
 .none{color:var(--soft);height:7.1875vw;display:grid;place-content:center;justify-items:center;gap:.2083vw;text-align:center;white-space:nowrap}
 .shows .none{grid-column:1/3}
+.hg{width:2.0833vw;height:3.2292vw;flex:none;overflow:visible}
+.hg .g{fill:#ffffff14;stroke:#ffffffb8;stroke-width:1.6;stroke-linejoin:round}
+.hg .k{fill:#c8963f}.hg .s{fill:var(--gold)}
+.hg .f{stroke:var(--gold);stroke-width:1.5;stroke-dasharray:3 2;animation:fall .5s steps(5) infinite}
+@keyframes fall{to{stroke-dashoffset:-5}}
+#prayer-glass .hg{animation:turn 1s ease-in-out}
+@keyframes turn{from{transform:rotate(-180deg)}}
+.hd .hg{width:1.0417vw;height:1.6146vw;margin:-.1562vw 0}
+.iqb{display:flex;align-items:center;gap:.8333vw}
 .nog{display:grid;justify-items:center;gap:.3125vw;text-align:center;white-space:nowrap;font-size:.8854vw;line-height:1.25vw;color:var(--soft);opacity:.86}
 .ng{display:grid;grid-template-columns:1fr auto 1fr;gap:.7292vw;align-items:center;width:100%}
 .ng>div{min-width:0}
@@ -262,7 +286,7 @@ html.qcard .ms{left:42.0833vw;width:55vw}
     <div class="clock-face" role="img" aria-label="الوقت الحالي"><img src="https://raw.githubusercontent.com/jolyan20/YorTvNew/master/assets/watch/makkah-day.jpg" alt=""><img class="wnight" src="https://raw.githubusercontent.com/jolyan20/YorTvNew/master/assets/watch/makkah-night.jpg" alt=""></div>
     <div class="now p-prayer">
       <div><div class="time"><bdi dir="ltr"><span id="ck-h">--</span>:<span id="ck-m">--</span></bdi></div><div class="l" id="w-24"></div></div>
-      <div class="nx"><div class="np" id="prayer-name">—</div><div class="l" id="prayer-count"></div></div>
+      <div class="nx"><div><div class="np" id="prayer-name">—</div><div class="l" id="prayer-count"></div></div><div id="prayer-glass"></div></div>
     </div>
     <div class="dn"><span id="day-name"></span><span class="l" id="seasons"></span></div>
     <div class="ds dates"><div id="hijri"></div><div id="greg"></div><div id="shamsi"></div></div>
@@ -288,9 +312,9 @@ html.qcard .ms{left:42.0833vw;width:55vw}
   <section class="c ks v2-kids" id="v2-kids"></section>
 
   <footer class="rowc bottom">
-    <section class="c" id="p-occ"><h2 class="hd"><i data-ic="cal"></i>مناسبات قادمة</h2>
+    <section class="c" id="p-occ"><h2 class="hd"><i data-ic="cal"></i>مناسبات قادمة<span class="e l"></span></h2>
       <div class="occ"><div class="oc-ic"></div><div><div class="m one" id="ramadan-label"></div><div class="n48" id="ramadan-days">—</div><div class="l" id="ramadan-sub"></div></div></div></section>
-    <section class="c" id="p-fam"><h2 class="hd"><i data-ic="home"></i>عائلتنا</h2>
+    <section class="c" id="p-fam"><h2 class="hd"><i data-ic="home"></i>عائلتنا<span class="e l"></span></h2>
       <div class="occ"><div class="oc-ic"></div><div><div class="m one" id="fam-label"></div><div class="n48" id="fam-days">—</div><div class="l" id="fam-sub"></div></div></div></section>
     <section class="c v2-series"><h2 class="hd"><i data-ic="tv"></i>الأفلام والمسلسلات</h2><div class="shows" id="v2-series"></div></section>
     <section class="c p-match"><h2 class="hd"><i data-ic="ball"></i>مباريات اليوم<span class="e l" id="match-when"></span></h2><div id="match-row"></div></section>
@@ -388,8 +412,38 @@ function cdText(ms){
   return d ? (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + (d <= 10 ? ' أيام' : ' يومًا')) + ' و' + hms : hms;
 }
 const cdn = (t, done) => `<span class="cdn" data-to="${t}" data-done="${done || 'الآن'}">${cdText(t - Date.now())}</span>`;
+// An hourglass beside a countdown, from `a` to `z`: the sand above is the part of that time still left and the sand below the
+// part gone, by volume as in a real one, so it narrows and falls faster towards the end. Drawn again only when the sand has
+// moved (200 steps in all); the falling grains move by themselves, once a second on a TV with little memory.
+const HG = (() => {
+  const N = 24, H = 25, wide = t => 1.3 + 14.7 * Math.pow(Math.sin(Math.PI / 2 * Math.min(1, t * 1.12)), 1.25), sum = [0];
+  for(let i = 1; i <= N; i++) sum[i] = sum[i-1] + wide((i - .5) / N) ** 2;   // the volume from the neck up
+  const high = v => { v *= sum[N]; let i = 1; while(i < N && sum[i] < v) i++; return (i - 1 + (v - sum[i-1]) / (sum[i] - sum[i-1])) / N; };
+  const side = (t0, t1, s, dir) => { const p = []; for(let i = 0; i <= 12; i++){ const t = t0 + (t1 - t0) * i / 12; p.push((20 + s * wide(t)).toFixed(1) + ' ' + (31 + dir * t * H).toFixed(1)); } return p; };
+  const shape = (t0, t1, dir, tip) => 'M' + [...side(t0, t1, 1, dir), ...(tip ? [tip] : []), ...side(t1, t0, -1, dir)].join('L') + 'z';
+  return {
+    glass: shape(0, 1, -1) + shape(0, 1, 1),
+    above: f => { const t = high(f); return f <= 0 ? '' : shape(0, t, -1, '20 ' + (31 - t * H + Math.min(3, t * H * .4)).toFixed(1)); },   // hollowed where it runs out
+    below: g => { const t = high(1 - g); return g <= 0 ? '' : 'M' + [...side(1, t, 1, 1), '20 ' + HG.top(g).toFixed(1), ...side(t, 1, -1, 1)].join('L') + 'z'; },   // heaped where it lands
+    top: g => 31 + high(1 - g) * H - Math.min(4, g * 12) * Math.min(1, high(1 - g) * 3)
+  };
+})();
+const glass = (a, z) => `<svg class="hg" viewBox="0 0 40 62" data-a="${a}" data-z="${z}" aria-hidden="true"><path class="g" d="${HG.glass}"/><path class="s"/><path class="s"/><path class="f"/><rect class="k" x="1" y="1" width="38" height="5" rx="2.5"/><rect class="k" x="1" y="56" width="38" height="5" rx="2.5"/></svg>`;
+function tickGlass(){
+  const now = Date.now(), slow = document.documentElement.classList.contains('lowram');
+  document.querySelectorAll('.hg').forEach(el => {
+    const a = +el.dataset.a, z = +el.dataset.z, k = Math.ceil(Math.max(0, Math.min(1, (z - now) / (z - a || 1))) * 200), [, up, down, fall] = el.children;
+    if(el.__k !== k){
+      el.__k = k;
+      up.setAttribute('d', HG.above(k / 200)); down.setAttribute('d', HG.below(1 - k / 200));
+      fall.setAttribute('d', k ? 'M20 30V' + HG.top(1 - k / 200).toFixed(1) : '');
+    }
+    if(slow && k) fall.setAttribute('stroke-dashoffset', -(Math.floor(now / 1000) % 5));
+  });
+}
 function tickCountdowns(){
   const now = Date.now();
+  tickGlass();
   document.querySelectorAll('[data-to]').forEach(el => {
     const left = +el.dataset.to - now, txt = left > 0 ? cdText(left) : el.dataset.done;
     if(el.textContent !== txt) el.textContent = txt;
@@ -741,6 +795,10 @@ function tickPrayer(){
   const p = riyadhParts(), mins = p.h*60 + p.mi + p.s/60, {items, cur, lit, left} = prayerNow(mins);
   setHTML(document.getElementById('prayer-name'), prayerName(lit));
   setHTML(document.getElementById('prayer-count'), (cur ? 'الإقامة بعد ' : 'بعد ') + humanRemaining(Math.max(60, Math.ceil(left) * 60)));
+  // its hourglass: from the time before this one (the adhan itself, for the iqama)
+  const gone = Math.min(...items.map(x => ((mins - atMin(x)) % 1440 + 1440) % 1440)), at = m => Math.round(Date.now() / 60000 + m) * 60000;
+  setHTML(document.getElementById('prayer-glass'), glass(at(-gone), at(left)));
+  tickGlass();
   setHTML(document.getElementById('pt-strip'), items.map(x => `<div class="${x === lit ? 'on' : atMin(x) <= mins ? 'p' : ''}">${prayerName(x)}`
     + `<b>${x.h % 12 || 12}:${pad(x.mi)}<small>${x.h < 12 ? 'ص' : 'م'}</small></b></div>`).join(''));
   renderAlerts();
@@ -921,9 +979,9 @@ function closeDua(){ if(Date.now() >= DUA_UNTIL) return false; DUA_UNTIL = 0; re
 function adhanWords(cur, pic){
   const gap = (cur.key === 'Dhuhr' && isFriday()) ? 0 : (CONFIG.iqama[cur.key] || 0);
   const when = cur.h == null ? '' : `${fmt12(cur.h, cur.mi)}، ${esc(cityName())}`, name = cur.key === 'Test' ? cur.name : 'صلاة ' + prayerName(cur);
-  const iqama = gap && cur.h != null ? cdn(prayerStart(cur) + gap * 60000, 'أقيمت') : '';
-  return pic ? `<div class="bt"><div><div class="l">حان الآن وقت</div><div class="big">${name}</div><div class="l">${when}</div></div><div>${iqama ? `<div class="l">الإقامة بعد</div><div class="n48">${iqama}</div>` : ''}</div></div>`
-    : `<div class="l">حان الآن وقت</div><div class="big0">${name}</div><div class="l">${when}</div>${iqama ? `<div class="iq"><span class="l">الإقامة بعد</span><span class="n48">${iqama}</span></div>` : ''}`;
+  const from = cur.h == null ? 0 : prayerStart(cur), iqama = gap && from ? cdn(from + gap * 60000, 'أقيمت') : '', sand = iqama && glass(from, from + gap * 60000);
+  return pic ? `<div class="bt"><div><div class="l">حان الآن وقت</div><div class="big">${name}</div><div class="l">${when}</div></div><div class="iqb">${iqama ? `${sand}<div><div class="l">الإقامة بعد</div><div class="n48">${iqama}</div></div>` : ''}</div></div>`
+    : `<div class="l">حان الآن وقت</div><div class="big0">${name}</div><div class="l">${when}</div>${iqama ? `<div class="iq">${sand}<span class="l">الإقامة بعد</span><span class="n48">${iqama}</span></div>` : ''}`;
 }
 function renderAdhan(mins){
   const el = document.getElementById('adhan');
@@ -1249,15 +1307,18 @@ function daysLeft(n){
   const r = n % 100;
   return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n + (r >= 3 && r <= 10 ? ' أيام' : r > 10 ? ' يومًا' : ' يوم');
 }
-// one occasion in its panel: its picture; its name; what is left; then a line each: the day, the Hijri date, and the
-// Gregorian date with the age after it for a birthday or an anniversary. From the day before, a live countdown; on the day, the greeting.
+// One occasion in its panel, on one line: its name, what is left, the day, the Hijri date and the Gregorian date; in the panel's
+// title its picture, with the age for a birthday or an anniversary. From the day before, a live countdown; on the day, its greeting.
 function renderOccasion(x, panel){
-  const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.l:last-child'];
+  const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.occ .l'];
+  panel.querySelector('.occ').classList.remove('two');
   put('.oc-ic', occIcon(x.ic));
   put(name, esc(x.school ? x.o.name : x.label));
+  fitName(panel.querySelector(name), 16);
   const target = x.school && x.days <= 0 ? x.school.to + 86400000 : x.t, at = target - 3*3600000, ms = at - Date.now();
-  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م${x.ord ? ` (${esc(x.ord)})` : ''}</span>`);
-  put(left, ms <= 0 ? esc(x.o.greet || 'اليوم') : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
+  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م</span>`);
+  put('.e', (ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : x.ord ? esc(x.ord) : '') + occIcon(x.ic).replace(/^<(svg|img)/, '<$1 class="oi"'));
+  put(left, ms <= 0 ? 'اليوم' : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
 }
 
 let FAM_CACHE = {key:'', list:[]}, FAM_K = -1;
@@ -1294,10 +1355,11 @@ function ramadanDay(panel){
   const rp = riyadhParts(), mins = rp.h*60 + rp.mi + rp.s/60, of = k => atMin(PRAYERS.find(p => p.key === k));
   const fajr = of('Fajr'), maghrib = of('Maghrib'), day = mins >= fajr && mins < maghrib;
   const at = day ? maghrib : mins < fajr ? fajr : fajr + 1440, put = (k, html) => setHTML(panel.querySelector(k), html);
-  put('.oc-ic', occIcon('ramadan'));
+  panel.querySelector('.occ').classList.add('two');
+  put('.oc-ic', occIcon('ramadan')); put('.e', occIcon('ramadan').replace('<svg', '<svg class="oi"'));
   put('.m', day ? 'الإفطار' : 'الإمساك');
   put('.n48', fmt12(Math.floor(at % 1440 / 60), at % 60));
-  put('.l:last-child', `<span>بعد ${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</span>`
+  put('.occ .l', `<span>بعد ${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</span>`
     + (day ? `<span>مضى ${Math.floor((mins - fajr) / (maghrib - fajr) * 100)}% من الصيام</span>` : ''));
 }
 
@@ -1908,10 +1970,18 @@ function whenLeft(it, now){
   const n = day(e.t) - day(now);
   return n < 1 ? 'اليوم' : daysLeft(n);
 }
+const leftColor = (it, now) => { const e = seriesNext(it, now); return !e || !e.t ? '' : e.t > now ? 'lf' : 'out'; };   // still to come, or out
 function whenDates(it, now){
   const e = seriesNext(it, now);
   if(!e || !e.t) return '';
   return esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(e.t)).replace(/،/g,''));
+}
+// a name too long for its line: smaller letters down to `min`, then two lines (`two`) or cut short. Measured only when it changes
+function fitName(el, min, two){
+  if(!el || el.__fit === el.textContent) return;
+  el.__fit = el.textContent; el.style.fontSize = ''; el.classList.remove('two');
+  for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth + 1 && s > min; ) el.style.fontSize = --s + 'px';
+  if(two && el.scrollWidth > el.clientWidth + 1){ el.style.fontSize = ''; el.classList.add('two'); }
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
@@ -1927,7 +1997,7 @@ function epWords(code){
 }
 function seriesSlide(){
   const now = Date.now(), all = seriesItems(), pages = Math.max(1, Math.ceil(all.length / 3)), k = ROUND % pages;
-  const cards = all.slice(k * 3, k * 3 + 3).map(it => `<div>${poster(it)}<b class="one">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="n36">${whenLeft(it, now)}</div><div class="l">${whenDates(it, now)}</div></div>`);
+  const cards = all.slice(k * 3, k * 3 + 3).map(it => `<div>${poster(it)}<b class="one">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div><div class="l">${whenDates(it, now)}</div></div>`);
   return {ic: 'tv', title: 'مسلسلاتي' + (pages > 1 ? ` · ${k + 1}/${pages}` : ''), rows: [`<li class="posters">${cards.join('')}</li>`]};
 }
 function seriesAlerts(now){
@@ -2310,7 +2380,9 @@ function renderMatches(turn){
   }
   if(turn) MATCH_PAGE++;
   const x = TODAY_GAMES[MATCH_PAGE %= n];
-  setHTML(when, gameState(x, now) === 'next' ? 'بعد ' + cdn(x.t, 'بدأت') : gameWhen(x, now));
+  const p = riyadhParts(new Date(x.t));   // its hourglass runs from the start of the day to the kick-off
+  const said = gameState(x, now) === 'next' ? `<span>بعد ${cdn(x.t, 'بدأت')}</span>` + glass(x.t - (p.h * 60 + p.mi || 1440) * 60000, x.t) : gameWhen(x, now);
+  if(softKey(said) !== when.__s){ when.__s = softKey(said); setHTML(when, said); tickGlass(); }
   softHTML(row, todaySlot(x, now));
 }
 
@@ -2929,8 +3001,9 @@ function renderV2(){
     + `<div class="kids">${page(kids, 3).map(k => [k, kidFace(k)]).map(([k, face]) => `<span${face ? ' class="fc"' : ''}>${face}<span class="one">${esc(k.name)}</span><span>${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span></span>`).join('')}</div>` : '');
   const off = GUEST() || !cardOn('series'), now = Date.now();
   document.querySelector('.v2-series').style.visibility = off ? 'hidden' : '';
-  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36">${whenLeft(it, now)}</div></div></div>`).join('')
+  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div></div>`).join('')
     || '<div class="none">لا جديد الآن</div>');
+  document.querySelectorAll('#v2-series .nm').forEach(el => fitName(el, 19, true));
 }
 function boot(){
   document.querySelectorAll('[data-ic]').forEach(el => { el.outerHTML = tl(el.dataset.ic); });

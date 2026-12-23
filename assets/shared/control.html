@@ -54,7 +54,8 @@
   .toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:16px;right:16px;background:var(--ok);color:#06150d;border-radius:12px;padding:12px;text-align:center;display:none;z-index:9;font-weight:600}
   .toast.err{background:var(--bad);color:#fff}
   #pinbox{max-width:360px;margin:60px auto;padding:0 16px;text-align:center}
-  #pinbox input{text-align:center;font-size:30px;letter-spacing:.35em}
+  #pinbox input[type=password],#pinbox input[type=text]{text-align:center;font-size:26px}
+  .see{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px 0}.see input{width:20px;height:20px;accent-color:var(--gold)}
   .team img{width:28px;height:28px;object-fit:contain}
   .order{display:flex;gap:4px}
   .gclock{font-size:44px;text-align:center;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums;color:var(--gold);margin:6px 0}
@@ -108,8 +109,9 @@
 
 <div id="pinbox">
   <h1>التحكم بالشاشات</h1>
-  <p class="muted">اكتب الرمز السري (٦ أرقام) الظاهر في إعدادات شاشة التوقف على التلفزيون، تحت «التحكم من الجوال».</p>
-  <input id="pin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" enterkeyhint="go">
+  <p class="muted">اكتب كلمة المرور اللي اخترتوها، أو الرمز السري (٦ أرقام) الظاهر في إعدادات شاشة التوقف على التلفزيون، تحت «التحكم من الجوال».</p>
+  <input id="pin" type="password" maxlength="64" autocomplete="current-password" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="كلمة المرور أو الرمز السري">
+  <label class="see"><input type="checkbox" onchange="seePass(this, 'pin')">إظهار ما أكتب</label>
   <button class="main" onclick="login()">دخول</button>
 </div>
 
@@ -375,7 +377,7 @@
       <div class="chips" id="imp-found"></div>
       <div class="row">
         <div><label>عنوان التلفزيون الثاني</label><input id="imp-host" inputmode="decimal" placeholder="192.168.1.20"></div>
-        <div><label>رمزه السري</label><input id="imp-pin" inputmode="numeric" placeholder="الرمز اللي في إعداداته"></div>
+        <div><label>رمزه أو كلمة مروره</label><input id="imp-pin" type="password" maxlength="64" autocomplete="off" placeholder="الرمز اللي في إعداداته"></div>
       </div>
       <div class="row">
         <div><label>اسم هذا التلفزيون</label><input id="imp-me" maxlength="30" placeholder="المجلس"></div>
@@ -388,6 +390,16 @@
       <h2>📺 اسم التلفزيون</h2>
       <p class="muted">الاسم اللي يظهر في القوائم وفي «يظهر على». ينحفظ للتلفزيون المختار أعلى الصفحة.</p>
       <div class="row"><input id="tv-name" maxlength="30" placeholder="مثلاً: الصالة"><button class="ghost" style="flex:0 0 auto" onclick="saveTvName()">حفظ الاسم</button></div>
+    </div>
+    <div class="card" id="pass-card">
+      <h2>🔑 كلمة المرور</h2>
+      <p class="muted">اختر كلمة مرور تدخل بها هذه الصفحة بدل الرمز العشوائي، وتصير لكل تلفزيونات البيت. بعد الحفظ تخرج الجوالات الثانية وتدخل بالجديدة، وجوالك يبقى داخل.</p>
+      <label id="pass-now-l"></label><input id="pass-now" type="password" maxlength="64" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+      <label>كلمة المرور الجديدة (٦ حروف أو أرقام على الأقل)</label><input id="pass-new" type="password" maxlength="64" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+      <label>اكتبها مرة ثانية</label><input id="pass-again" type="password" maxlength="64" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+      <label class="see" style="justify-content:flex-start"><input type="checkbox" id="pass-see" onchange="seePass(this, 'pass-now', 'pass-new', 'pass-again')">إظهار ما أكتب</label>
+      <button class="main" onclick="savePass()">حفظ كلمة المرور</button>
+      <p class="muted">لا تستعمل كلمة مرور بريدك أو بنكك. وإذا نسيتها: إعدادات شاشة التوقف على التلفزيون ← «نسيتم كلمة المرور؟».</p>
     </div>
     <div class="card">
       <h2>💾 نسخة احتياطية</h2>
@@ -560,7 +572,7 @@ async function findTvs(){
   try{
     const tvs = (await (await fetch('/api/import', {headers: {'X-Device': 'local', 'X-Key': KEY}})).json()).tvs || [];   // this TV searches, never relayed
     $('imp-found').innerHTML = tvs.map(t => `<button class="chip" onclick="$('imp-host').value='${esc(t.host)}'">📺 ${esc(t.host)}</button>`).join('');
-    $('imp-status').textContent = tvs.length ? 'اختر التلفزيون الثاني، واكتب رمزه السري' : 'ما لقيت تلفزيون ثاني. تأكد إنه شغّال على نفس الواي فاي، أو اكتب عنوانه';
+    $('imp-status').textContent = tvs.length ? 'اختر التلفزيون الثاني، واكتب رمزه أو كلمة مروره' : 'ما لقيت تلفزيون ثاني. تأكد إنه شغّال على نفس الواي فاي، أو اكتب عنوانه';
     if(tvs.length === 1) $('imp-host').value = tvs[0].host;
   }catch(e){ $('imp-status').textContent = 'تعذر البحث'; }
 }
@@ -568,7 +580,7 @@ const IMPORT_NAMES = {tasks:'المهام', reminders:'التذكيرات', fami
   bedtime:'وقت النوم', wird:'الورد', picks:'اختياراتكم من الشعر', screens:'الشاشات والنجوم', alarm:'المنبه', tmdb:'حساب الأفلام', prefs:'المدينة والفرق'};
 async function importTv(){
   const host = $('imp-host').value.trim(), pin = $('imp-pin').value.trim();
-  if(!host || !pin) return toast('اكتب العنوان والرمز السري', true);
+  if(!host || !pin) return toast('اكتب العنوان والرمز أو كلمة المرور', true);
   if(!confirm('تستبدل بيانات هذا التلفزيون ببيانات التلفزيون الثاني؟')) return;
   $('imp-status').textContent = 'جارٍ الاستيراد…';
   try{
@@ -601,8 +613,8 @@ async function runTest(what){
 }
 function toast(t, err){ const e = $('toast'); e.textContent = t; e.className = 'toast' + (err ? ' err' : ''); e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', 2200); }
 async function api(path, body){
-  const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'X-Device': DEVICE, 'X-Key': KEY, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
-  if(r.status === 401){ expired(); throw new Error('pin'); }
+  const key = KEY, r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'X-Device': DEVICE, 'X-Key': key, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  if(r.status === 401){ if(key === KEY) expired(); throw new Error('pin'); }   // an answer to the key before the password changed ends nothing
   if(!r.ok){if(r.status===503)toast('الشاشة المختارة غير متصلة، تأكد أنها مشغلة',true);throw new Error('http ' + r.status);}
   return r.json();
 }
@@ -611,10 +623,27 @@ async function login(){
   try{
     const r = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({pin})});
     if(r.status === 429){ const j = await r.json(); return toast(`محاولات كثيرة، حاول بعد ${j.minutes} دقيقة`, true); }
-    if(!r.ok) return toast('الرمز غير صحيح', true);
+    if(!r.ok) return toast('الرمز أو كلمة المرور غير صحيحة', true);
     KEY = (await r.json()).key; localStorage.setItem('tvkey', KEY); $('pin').value = '';
     await start();
   }catch(e){ toast('تعذر الاتصال بالتلفزيون', true); }
+}
+const seePass = (box, ...ids) => ids.forEach(id => $(id).type = box.checked ? 'text' : 'password');
+// the household's own password: to the TV of this link, never through it to another; that TV tells the others
+const PASS_WHY = {short: 'قصيرة: ٦ حروف أو أرقام على الأقل', long: 'طويلة: ٦٤ حرفاً على الأكثر', weak: 'سهلة التخمين، اختر غيرها', now: 'الحالية غير صحيحة'};
+async function savePass(){
+  const now = $('pass-now').value, next = $('pass-new').value.trim();
+  if(!now || !next) return toast('اكتب الحالية والجديدة', true);
+  if(next !== $('pass-again').value.trim()) return toast('الجديدة مختلفة في الخانتين', true);
+  try{
+    const r = await fetch('/api/password', {method: 'POST', headers: {'X-Device': 'local', 'X-Key': KEY, 'Content-Type': 'application/json'}, body: JSON.stringify({now, next})});
+    if(r.status === 401) return expired();
+    const j = await r.json();
+    if(!r.ok) return toast(j.error === 'locked' ? `محاولات كثيرة، حاول بعد ${j.minutes} دقيقة` : PASS_WHY[j.error] || 'تعذر الحفظ', true);
+    KEY = j.key; localStorage.setItem('tvkey', KEY);
+    ['pass-now', 'pass-new', 'pass-again'].forEach(id => { $(id).value = ''; $(id).type = 'password'; }); $('pass-see').checked = false;
+    STATE.ownPassword = true; render(); toast('صارت كلمة المرور من اختيارك');
+  }catch(e){ toast('تعذر الوصول للتلفزيون', true); }
 }
 $('pin').addEventListener('keydown', e => { if(e.key === 'Enter') login(); });
 function logout(){ if(KEY) fetch('/api/logout', {method: 'POST', headers: {'X-Key': KEY}}).catch(() => {}); expired(); }
@@ -726,6 +755,7 @@ function render(){
   if(JSON.stringify(STATE.menu || []) !== renderTabs.last) renderTabs();   // another phone changed the order
   { const gp = document.getElementById('g-perm'); if(gp) gp.style.display = STATE.overlay === false ? 'block' : 'none'; }
   $('quran-state').innerHTML = STATE.quran ? (STATE.quranUp === false ? '<span class="on-air">● البث مفتوح، ويظهر مع شاشة التوقف</span>' : `<span class="on-air">● البث شغّال${STATE.quranBy === 'youtube' ? ' من يوتيوب احتياطيًا' : ''}</span>`) : '<span class="off-air">○ البث متوقف</span>';
+  $('pass-now-l').textContent = STATE.ownPassword ? 'كلمة المرور الحالية' : 'الرمز السري الحالي (٦ أرقام في إعدادات التلفزيون)';
   const m = STATE.message, live = m && m.text && (!m.until || m.until > Date.now());
   $('home-msg').innerHTML = '<h2>💬 الرسالة</h2>' + (live
     ? `<p>«${esc(m.text)}»<br><span class="muted">${m.until ? 'تختفي ' + new Date(m.until).toLocaleTimeString('ar-SA-u-nu-latn', {hour:'numeric', minute:'2-digit'}) : 'لين تمسحها'}</span></p><button class="ghost small" onclick="clearMessage()">مسح</button>`

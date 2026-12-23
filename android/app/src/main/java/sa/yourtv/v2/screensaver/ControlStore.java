@@ -20,7 +20,8 @@ import java.util.Iterator;
  *
  * Access: a 6-digit PIN made on this TV and shown in its settings. Entering it gives the phone a random
  * session key (32 bytes, valid 30 days); the PIN itself is never stored on the phone. Changing the PIN
- * from the TV's settings makes a new one and cancels every session key.
+ * from the TV's settings makes a new one and cancels every session key. The household can choose a password of its
+ * own on the phone page (Password): it takes the PIN's place on all its TVs, until it is dropped from a TV's settings.
  */
 final class ControlStore {
     static final int PORT = 8766;
@@ -39,21 +40,42 @@ final class ControlStore {
     static synchronized String pin(Context c) {
         SharedPreferences p = prefs(c);
         String pin = p.getString("pin", null);
-        if (pin == null || pin.length() != 6) pin = resetPin(c);   // older builds had 4 digits
+        if (pin == null || pin.length() != 6) prefs(c).edit().putString("pin", pin = randomPin()).putString("sessions", "{}").apply();   // older builds had 4 digits
         return pin;
     }
 
-    /** a new PIN; every phone has to enter it again */
-    static synchronized String resetPin(Context c) {
-        String pin = String.format(java.util.Locale.US, "%06d", RANDOM.nextInt(1_000_000));
-        prefs(c).edit().putString("pin", pin).putString("sessions", "{}").apply();
-        return pin;
+    private static String randomPin() { return String.format(java.util.Locale.US, "%06d", RANDOM.nextInt(1_000_000)); }
+
+    /** a new PIN, in place of the household's own password too; every phone has to enter it again */
+    static synchronized void resetPin(Context c) {
+        if (ownPassword(c)) passwordFrom(c, "", later(c));
+        else prefs(c).edit().putString("pin", randomPin()).putString("sessions", "{}").apply();
     }
 
-    /** constant-time comparison, so the time taken says nothing about how many digits were right */
+    static boolean ownPassword(Context c) { return !prefs(c).getString("password", "").isEmpty(); }
+
+    /** the household's own password, already cleaned and found fine (Password.problem): only its hash is kept */
+    static void setPassword(Context c, String password) throws Exception {
+        passwordFrom(c, Password.make(password), later(c));
+    }
+
+    /** now, and always after the last change, whatever this TV's clock said then */
+    private static long later(Context c) { return Math.max(System.currentTimeMillis(), prefs(c).getLong("at:password", 0) + 1); }
+
+    /** the kept form of the password (ControlSync), or "" when it was dropped and the PIN is back: whichever was changed last */
+    static synchronized void passwordFrom(Context c, String kept, long at) {
+        SharedPreferences p = prefs(c);
+        if (at <= p.getLong("at:password", 0) || !(kept.isEmpty() || Password.wellFormed(kept))) return;
+        SharedPreferences.Editor e = p.edit().putLong("at:password", at);
+        if (!kept.equals(p.getString("password", ""))) e.putString("password", kept).putString("sessions", "{}").putString("pin", randomPin());
+        e.apply();
+    }
+
+    /** the password when the household chose one, else the PIN; compared in constant time, so the time says nothing */
     static boolean pinMatches(Context c, String given) {
-        byte[] a = pin(c).getBytes(), b = (given == null ? "" : given).getBytes();
-        return MessageDigest.isEqual(a, b);
+        given = Password.clean(given);
+        if (ownPassword(c)) return Password.matches(prefs(c).getString("password", ""), given);
+        return MessageDigest.isEqual(pin(c).getBytes(), given.getBytes());
     }
 
     static synchronized String newSession(Context c) {
@@ -142,6 +164,7 @@ final class ControlStore {
             try { o.put("selftest", new JSONObject(p.getString("selftest", "{}"))); } catch (Exception ignored) { }   // today's minutes on the PlayStation: "date:seconds"
             o.put("files", Uploads.list(c));   // the household's own files: the adhan, birthday photos
             o.put("adhanDefault", Uploads.given(c) != null);   // none of its own: the project's adhan plays
+            o.put("ownPassword", ownPassword(c));   // chosen by the household, or the TV's own PIN
             o.put("me", me(c));                // which TV this is: items and settings can be for one TV only
             o.put("tvs", tvs(c));
             // can this TV draw over other apps (game time, notices over the PlayStation or YouTube)?

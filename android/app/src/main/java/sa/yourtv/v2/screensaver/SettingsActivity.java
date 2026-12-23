@@ -97,10 +97,19 @@ public class SettingsActivity extends Activity {
 
         header("التحكم من الجوال");
         String url = ControlStore.phoneUrl(this);
-        row("الرمز السري: " + ControlStore.pin(this), url == null ? "غير متصل بالشبكة" : "الرابط نفسه في البيت وخارجه: " + url.replace("http://", ""),
+        final boolean own = ControlStore.ownPassword(this);   // chosen on the phone page: it cannot be shown, only dropped
+        row(own ? "كلمة المرور: من اختياركم" : "الرمز السري: " + ControlStore.pin(this), url == null ? "غير متصل بالشبكة" : "الرابط نفسه في البيت وخارجه: " + url.replace("http://", ""),
             R.drawable.ic_eye, new Runnable() { public void run() { } });
-        row("تغيير الرمز السري", "يلغي دخول كل الجوالات، وتدخلون بالرمز الجديد", R.drawable.ic_sync, new Runnable() { public void run() {
-            ControlStore.resetPin(SettingsActivity.this); render(); } });
+        final Runnable reset = new Runnable() { public void run() {
+            ControlStore.resetPin(SettingsActivity.this); if (own) ControlSync.tell(SettingsActivity.this, "pull=1"); render(); } };
+        row(own ? "نسيتم كلمة المرور؟" : "تغيير الرمز السري", own ? "تُلغى ويظهر هنا رمز من 6 أرقام تدخلون به"
+                : "يلغي دخول كل الجوالات، وتدخلون بالرمز الجديد. ولاختيار كلمة مرور: صفحة الجوال ← الشاشة", R.drawable.ic_sync, new Runnable() { public void run() {
+            if (!own) { reset.run(); return; }
+            new AlertDialog.Builder(SettingsActivity.this, DIALOG_THEME).setTitle("إلغاء كلمة المرور؟")
+                .setMessage("تخرج كل الجوالات من كل التلفزيونات، ويصير لكل تلفزيون رمز يظهر في إعداداته.")
+                .setPositiveButton("إلغاء كلمة المرور", new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int w) { reset.run(); } })
+                .setNegativeButton("تبقى", null).show(); } });
         // the phone page's remote in any app: Android asks for it once, in its accessibility settings
         row("الريموت من الجوال", RemoteService.on() ? "يعمل · الأسهم والكتابة في أي تطبيق"
                 : "متوقف · اضغط وشغّل «YorTvNew: التحكم من الجوال»", R.drawable.ic_sync,

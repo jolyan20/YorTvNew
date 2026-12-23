@@ -8,18 +8,22 @@ const html = readFileSync(path.join(ROOT, 'assets/shared/control.html'));
 let failed = 0;
 const check = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
 const sent = [], json = o => ({ body: JSON.stringify(o) });
+let password = '123456', keyNow = 'k1', own = false; const asked = [];
 let serviceOn = false, picks = [], screens = { list: [{ id: 'k1a2', name: 'سلمان', kid: true, stars: 3, cards: {} }] };
 const faces = readFileSync(path.join(ROOT, 'assets/shared/faces.json')), files = {}, photos = [];
 const tv = (url, q) => {
   const u = new URL(url);
   if (u.host !== 'tv.test') return null;
   if (u.pathname === '/') return { body: html, type: 'text/html; charset=utf-8' };
-  if (u.pathname === '/api/login') return JSON.parse(q.postData).pin === '123456' ? json({ key: 'k1' }) : { ...json({ error: 'pin' }), status: 401 };
+  if (u.pathname === '/api/login') return JSON.parse(q.postData).pin === password ? json({ key: keyNow }) : { ...json({ error: 'pin' }), status: 401 };
+  if (u.pathname === '/api/password') { const o = JSON.parse(q.postData); asked.push([q.headers['X-Device'] || q.headers['x-device'], o.next]);
+    if (o.next === '112233') return { ...json({ error: 'weak' }), status: 400 }; if (o.now !== password) return { ...json({ error: 'now' }), status: 403 };
+    password = o.next; keyNow = 'k2'; own = true; return json({ key: keyNow }); }
   if (u.pathname === '/api/devices') return json([{ id: 'local', name: 'المجلس' }, { id: 'hall', name: 'الصالة' }]);
   if (u.pathname === '/faces.json') return { body: faces, type: 'application/json' };
   if (u.pathname === '/api/save') { const o = JSON.parse(q.postData); if (o.section === 'screens') screens = o.value; if (o.section === 'picks') picks = o.value; return json({ ok: true }); }
   if (u.pathname === '/api/upload') { const n = u.searchParams.get('name'); photos.push(n); files[n] = { size: 9, at: 1 }; return json({ ok: true }); }
-  if (u.pathname === '/api/state') return json({ tasks: [], reminders: [], family: [], picks, screens, files, display: {} });
+  if (u.pathname === '/api/state') return (q.headers['X-Key'] || q.headers['x-key']) !== keyNow ? { ...json({}), status: 401 } : json({ tasks: [], reminders: [], family: [], picks, screens, files, display: {}, ownPassword: own });
   if (u.pathname === '/api/prefs') return json({ regions: [{ name: 'الرياض', cities: ['الرياض'] }], city: ['الرياض'], teams: [] });
   if (u.pathname === '/api/remote') {
     if (!q.postData) return json({ on: serviceOn, apps: [{ pkg: 'com.google.android.youtube.tv', name: 'YouTube' }, { pkg: 'net.shahid', name: 'شاهد' }] });
@@ -110,6 +114,16 @@ await p.evaluate(() => { document.activeElement.blur(); document.dispatchEvent(n
 await wait(300);
 check('a keyboard\'s arrow works as the remote\'s', sent.at(-1).do === 'key' && sent.at(-1).key === 'down', JSON.stringify(sent.at(-1)));
 check('that card goes once the service is on', await p.until(() => !document.querySelector('#rm-off').getClientRects().length, 9000));
+// the household's own password: refused when the two differ, when it is easy or the present one is wrong; then this phone stays in
+await click('.tabs button[data-k="screen"]');
+const setPass = (now, next, again = next) => p.evaluate(async v => { ['pass-now', 'pass-new', 'pass-again'].forEach((id, i) => document.getElementById(id).value = v[i]); await savePass(); return document.getElementById('toast').textContent; }, [now, next, again]);
+check('the password is asked twice, hidden', /مختلفة/.test(await setPass('123456', 'نخلة 1448', 'نخلة 1449')) && !asked.length && await p.evaluate(() => document.getElementById('pass-new').type === 'password'));
+check('an easy one, or a wrong present one, changes nothing', /سهلة/.test(await setPass('123456', '112233')) && /الحالية غير صحيحة/.test(await setPass('000000', 'نخلة 1448')) && password === '123456');
+const set = await setPass('123456', 'نخلة 1448'); await p.evaluate(async () => { STATE = await api('/api/state'); render(); });
+check('the household\'s own password: set on the link\'s TV, and this phone stays in', /من اختيارك/.test(set) && password === 'نخلة 1448' && asked.every(a => a[0] === 'local') && await shown('#app')
+  && await p.evaluate(() => localStorage.getItem('tvkey') === 'k2' && !document.getElementById('pass-new').value && document.getElementById('pass-now-l').textContent === 'كلمة المرور الحالية'), set + ' ' + JSON.stringify(asked));
+await p.evaluate(() => logout()); await signIn('123456'); await wait(400);
+check('the old PIN opens nothing any more, the password does', !await shown('#app') && (await signIn('نخلة 1448'), await p.until(() => !document.getElementById('app').hidden)));
 const outside = p.requests.map(r => r.split(' ')[1]).filter(u => new URL(u).host !== 'tv.test');
 check('the phone speaks to the TV alone', !outside.length, outside.slice(0, 3).join(' '));
 check('no script errors', !p.errors.length, p.errors.join('; '));

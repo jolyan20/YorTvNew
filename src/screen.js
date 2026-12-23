@@ -85,8 +85,38 @@ function cdText(ms){
   return d ? (d === 1 ? 'يوم' : d === 2 ? 'يومين' : d + (d <= 10 ? ' أيام' : ' يومًا')) + ' و' + hms : hms;
 }
 const cdn = (t, done) => `<span class="cdn" data-to="${t}" data-done="${done || 'الآن'}">${cdText(t - Date.now())}</span>`;
+// An hourglass beside a countdown, from `a` to `z`: the sand above is the part of that time still left and the sand below the
+// part gone, by volume as in a real one, so it narrows and falls faster towards the end. Drawn again only when the sand has
+// moved (200 steps in all); the falling grains move by themselves, once a second on a TV with little memory.
+const HG = (() => {
+  const N = 24, H = 25, wide = t => 1.3 + 14.7 * Math.pow(Math.sin(Math.PI / 2 * Math.min(1, t * 1.12)), 1.25), sum = [0];
+  for(let i = 1; i <= N; i++) sum[i] = sum[i-1] + wide((i - .5) / N) ** 2;   // the volume from the neck up
+  const high = v => { v *= sum[N]; let i = 1; while(i < N && sum[i] < v) i++; return (i - 1 + (v - sum[i-1]) / (sum[i] - sum[i-1])) / N; };
+  const side = (t0, t1, s, dir) => { const p = []; for(let i = 0; i <= 12; i++){ const t = t0 + (t1 - t0) * i / 12; p.push((20 + s * wide(t)).toFixed(1) + ' ' + (31 + dir * t * H).toFixed(1)); } return p; };
+  const shape = (t0, t1, dir, tip) => 'M' + [...side(t0, t1, 1, dir), ...(tip ? [tip] : []), ...side(t1, t0, -1, dir)].join('L') + 'z';
+  return {
+    glass: shape(0, 1, -1) + shape(0, 1, 1),
+    above: f => { const t = high(f); return f <= 0 ? '' : shape(0, t, -1, '20 ' + (31 - t * H + Math.min(3, t * H * .4)).toFixed(1)); },   // hollowed where it runs out
+    below: g => { const t = high(1 - g); return g <= 0 ? '' : 'M' + [...side(1, t, 1, 1), '20 ' + HG.top(g).toFixed(1), ...side(t, 1, -1, 1)].join('L') + 'z'; },   // heaped where it lands
+    top: g => 31 + high(1 - g) * H - Math.min(4, g * 12) * Math.min(1, high(1 - g) * 3)
+  };
+})();
+const glass = (a, z) => `<svg class="hg" viewBox="0 0 40 62" data-a="${a}" data-z="${z}" aria-hidden="true"><path class="g" d="${HG.glass}"/><path class="s"/><path class="s"/><path class="f"/><rect class="k" x="1" y="1" width="38" height="5" rx="2.5"/><rect class="k" x="1" y="56" width="38" height="5" rx="2.5"/></svg>`;
+function tickGlass(){
+  const now = Date.now(), slow = document.documentElement.classList.contains('lowram');
+  document.querySelectorAll('.hg').forEach(el => {
+    const a = +el.dataset.a, z = +el.dataset.z, k = Math.ceil(Math.max(0, Math.min(1, (z - now) / (z - a || 1))) * 200), [, up, down, fall] = el.children;
+    if(el.__k !== k){
+      el.__k = k;
+      up.setAttribute('d', HG.above(k / 200)); down.setAttribute('d', HG.below(1 - k / 200));
+      fall.setAttribute('d', k ? 'M20 30V' + HG.top(1 - k / 200).toFixed(1) : '');
+    }
+    if(slow && k) fall.setAttribute('stroke-dashoffset', -(Math.floor(now / 1000) % 5));
+  });
+}
 function tickCountdowns(){
   const now = Date.now();
+  tickGlass();
   document.querySelectorAll('[data-to]').forEach(el => {
     const left = +el.dataset.to - now, txt = left > 0 ? cdText(left) : el.dataset.done;
     if(el.textContent !== txt) el.textContent = txt;
@@ -438,6 +468,10 @@ function tickPrayer(){
   const p = riyadhParts(), mins = p.h*60 + p.mi + p.s/60, {items, cur, lit, left} = prayerNow(mins);
   setHTML(document.getElementById('prayer-name'), prayerName(lit));
   setHTML(document.getElementById('prayer-count'), (cur ? 'الإقامة بعد ' : 'بعد ') + humanRemaining(Math.max(60, Math.ceil(left) * 60)));
+  // its hourglass: from the time before this one (the adhan itself, for the iqama)
+  const gone = Math.min(...items.map(x => ((mins - atMin(x)) % 1440 + 1440) % 1440)), at = m => Math.round(Date.now() / 60000 + m) * 60000;
+  setHTML(document.getElementById('prayer-glass'), glass(at(-gone), at(left)));
+  tickGlass();
   setHTML(document.getElementById('pt-strip'), items.map(x => `<div class="${x === lit ? 'on' : atMin(x) <= mins ? 'p' : ''}">${prayerName(x)}`
     + `<b>${x.h % 12 || 12}:${pad(x.mi)}<small>${x.h < 12 ? 'ص' : 'م'}</small></b></div>`).join(''));
   renderAlerts();
@@ -618,9 +652,9 @@ function closeDua(){ if(Date.now() >= DUA_UNTIL) return false; DUA_UNTIL = 0; re
 function adhanWords(cur, pic){
   const gap = (cur.key === 'Dhuhr' && isFriday()) ? 0 : (CONFIG.iqama[cur.key] || 0);
   const when = cur.h == null ? '' : `${fmt12(cur.h, cur.mi)}، ${esc(cityName())}`, name = cur.key === 'Test' ? cur.name : 'صلاة ' + prayerName(cur);
-  const iqama = gap && cur.h != null ? cdn(prayerStart(cur) + gap * 60000, 'أقيمت') : '';
-  return pic ? `<div class="bt"><div><div class="l">حان الآن وقت</div><div class="big">${name}</div><div class="l">${when}</div></div><div>${iqama ? `<div class="l">الإقامة بعد</div><div class="n48">${iqama}</div>` : ''}</div></div>`
-    : `<div class="l">حان الآن وقت</div><div class="big0">${name}</div><div class="l">${when}</div>${iqama ? `<div class="iq"><span class="l">الإقامة بعد</span><span class="n48">${iqama}</span></div>` : ''}`;
+  const from = cur.h == null ? 0 : prayerStart(cur), iqama = gap && from ? cdn(from + gap * 60000, 'أقيمت') : '', sand = iqama && glass(from, from + gap * 60000);
+  return pic ? `<div class="bt"><div><div class="l">حان الآن وقت</div><div class="big">${name}</div><div class="l">${when}</div></div><div class="iqb">${iqama ? `${sand}<div><div class="l">الإقامة بعد</div><div class="n48">${iqama}</div></div>` : ''}</div></div>`
+    : `<div class="l">حان الآن وقت</div><div class="big0">${name}</div><div class="l">${when}</div>${iqama ? `<div class="iq">${sand}<span class="l">الإقامة بعد</span><span class="n48">${iqama}</span></div>` : ''}`;
 }
 function renderAdhan(mins){
   const el = document.getElementById('adhan');
@@ -946,15 +980,18 @@ function daysLeft(n){
   const r = n % 100;
   return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n + (r >= 3 && r <= 10 ? ' أيام' : r > 10 ? ' يومًا' : ' يوم');
 }
-// one occasion in its panel: its picture; its name; what is left; then a line each: the day, the Hijri date, and the
-// Gregorian date with the age after it for a birthday or an anniversary. From the day before, a live countdown; on the day, the greeting.
+// One occasion in its panel, on one line: its name, what is left, the day, the Hijri date and the Gregorian date; in the panel's
+// title its picture, with the age for a birthday or an anniversary. From the day before, a live countdown; on the day, its greeting.
 function renderOccasion(x, panel){
-  const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.l:last-child'];
+  const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.occ .l'];
+  panel.querySelector('.occ').classList.remove('two');
   put('.oc-ic', occIcon(x.ic));
   put(name, esc(x.school ? x.o.name : x.label));
+  fitName(panel.querySelector(name), 16);
   const target = x.school && x.days <= 0 ? x.school.to + 86400000 : x.t, at = target - 3*3600000, ms = at - Date.now();
-  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م${x.ord ? ` (${esc(x.ord)})` : ''}</span>`);
-  put(left, ms <= 0 ? esc(x.o.greet || 'اليوم') : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
+  put(dates, `<span>${esc(gregDay(target))}</span><span>${esc(hijriDate(target))}</span><span>${esc(gregDate(target))} م</span>`);
+  put('.e', (ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : x.ord ? esc(x.ord) : '') + occIcon(x.ic).replace(/^<(svg|img)/, '<$1 class="oi"'));
+  put(left, ms <= 0 ? 'اليوم' : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
 }
 
 let FAM_CACHE = {key:'', list:[]}, FAM_K = -1;
@@ -991,10 +1028,11 @@ function ramadanDay(panel){
   const rp = riyadhParts(), mins = rp.h*60 + rp.mi + rp.s/60, of = k => atMin(PRAYERS.find(p => p.key === k));
   const fajr = of('Fajr'), maghrib = of('Maghrib'), day = mins >= fajr && mins < maghrib;
   const at = day ? maghrib : mins < fajr ? fajr : fajr + 1440, put = (k, html) => setHTML(panel.querySelector(k), html);
-  put('.oc-ic', occIcon('ramadan'));
+  panel.querySelector('.occ').classList.add('two');
+  put('.oc-ic', occIcon('ramadan')); put('.e', occIcon('ramadan').replace('<svg', '<svg class="oi"'));
   put('.m', day ? 'الإفطار' : 'الإمساك');
   put('.n48', fmt12(Math.floor(at % 1440 / 60), at % 60));
-  put('.l:last-child', `<span>بعد ${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</span>`
+  put('.occ .l', `<span>بعد ${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</span>`
     + (day ? `<span>مضى ${Math.floor((mins - fajr) / (maghrib - fajr) * 100)}% من الصيام</span>` : ''));
 }
 
@@ -1605,10 +1643,18 @@ function whenLeft(it, now){
   const n = day(e.t) - day(now);
   return n < 1 ? 'اليوم' : daysLeft(n);
 }
+const leftColor = (it, now) => { const e = seriesNext(it, now); return !e || !e.t ? '' : e.t > now ? 'lf' : 'out'; };   // still to come, or out
 function whenDates(it, now){
   const e = seriesNext(it, now);
   if(!e || !e.t) return '';
   return esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(e.t)).replace(/،/g,''));
+}
+// a name too long for its line: smaller letters down to `min`, then two lines (`two`) or cut short. Measured only when it changes
+function fitName(el, min, two){
+  if(!el || el.__fit === el.textContent) return;
+  el.__fit = el.textContent; el.style.fontSize = ''; el.classList.remove('two');
+  for(let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth + 1 && s > min; ) el.style.fontSize = --s + 'px';
+  if(two && el.scrollWidth > el.clientWidth + 1){ el.style.fontSize = ''; el.classList.add('two'); }
 }
 // a film's or a series' poster, nothing written on it but «جديد»; its first letter when it has none
 const poster = it => `<div class="pst">${esc(String(it.name || '').trim().charAt(0))}`
@@ -1624,7 +1670,7 @@ function epWords(code){
 }
 function seriesSlide(){
   const now = Date.now(), all = seriesItems(), pages = Math.max(1, Math.ceil(all.length / 3)), k = ROUND % pages;
-  const cards = all.slice(k * 3, k * 3 + 3).map(it => `<div>${poster(it)}<b class="one">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="n36">${whenLeft(it, now)}</div><div class="l">${whenDates(it, now)}</div></div>`);
+  const cards = all.slice(k * 3, k * 3 + 3).map(it => `<div>${poster(it)}<b class="one">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div><div class="l">${whenDates(it, now)}</div></div>`);
   return {ic: 'tv', title: 'مسلسلاتي' + (pages > 1 ? ` · ${k + 1}/${pages}` : ''), rows: [`<li class="posters">${cards.join('')}</li>`]};
 }
 function seriesAlerts(now){
@@ -2007,7 +2053,9 @@ function renderMatches(turn){
   }
   if(turn) MATCH_PAGE++;
   const x = TODAY_GAMES[MATCH_PAGE %= n];
-  setHTML(when, gameState(x, now) === 'next' ? 'بعد ' + cdn(x.t, 'بدأت') : gameWhen(x, now));
+  const p = riyadhParts(new Date(x.t));   // its hourglass runs from the start of the day to the kick-off
+  const said = gameState(x, now) === 'next' ? `<span>بعد ${cdn(x.t, 'بدأت')}</span>` + glass(x.t - (p.h * 60 + p.mi || 1440) * 60000, x.t) : gameWhen(x, now);
+  if(softKey(said) !== when.__s){ when.__s = softKey(said); setHTML(when, said); tickGlass(); }
   softHTML(row, todaySlot(x, now));
 }
 
@@ -2626,8 +2674,9 @@ function renderV2(){
     + `<div class="kids">${page(kids, 3).map(k => [k, kidFace(k)]).map(([k, face]) => `<span${face ? ' class="fc"' : ''}>${face}<span class="one">${esc(k.name)}</span><span>${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span></span>`).join('')}</div>` : '');
   const off = GUEST() || !cardOn('series'), now = Date.now();
   document.querySelector('.v2-series').style.visibility = off ? 'hidden' : '';
-  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36">${whenLeft(it, now)}</div></div></div>`).join('')
+  softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div><div class="nm">${esc(it.name)}</div><div class="l">${seriesEp(it)}</div><div class="l wd one">${whenDates(it, now)}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div></div>`).join('')
     || '<div class="none">لا جديد الآن</div>');
+  document.querySelectorAll('#v2-series .nm').forEach(el => fitName(el, 19, true));
 }
 function boot(){
   document.querySelectorAll('[data-ic]').forEach(el => { el.outerHTML = tl(el.dataset.ic); });

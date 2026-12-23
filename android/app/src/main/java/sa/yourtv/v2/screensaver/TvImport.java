@@ -58,7 +58,7 @@ final class TvImport {
     static JSONObject from(Context c, String host, String pin, String myName, String otherName) throws Exception {
         if (!host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) throw new Exception("العنوان غير صحيح");
         String[] login = http(host, "POST", "/api/login", null, new JSONObject().put("pin", pin).toString(), 4000, 10000);
-        if ("401".equals(login[0])) throw new Exception("الرمز السري غير صحيح");
+        if ("401".equals(login[0])) throw new Exception("الرمز أو كلمة المرور غير صحيحة");
         if ("429".equals(login[0])) throw new Exception("محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة");
         if (!"200".equals(login[0])) throw new Exception("التلفزيون لم يرد");
         String key = new JSONObject(login[1]).getString("key");

@@ -25,6 +25,7 @@ import java.util.concurrent.Semaphore;
  *   GET  /api/state      everything                         } with the session key
  *   POST /api/save       {"section": "...", "value": ...}   } in the X-Key header
  *   POST /api/quran      {"on": true|false}                 }
+ *   POST /api/password   {"now": the present PIN or password, "next": the household's own} -> {"key": a new session key}
  *   POST /api/test       {"what": "adhan"|"kickoff"|...|"stop"} } on every TV (passed on: GET /api/peer, sync key)
  * Wrong PINs: 5 from one address locks that address for 15 minutes; 20 in an hour from anywhere locks
  * logins for an hour. No cross-site access (CORS only for /api/public on this TV), strict security headers.
@@ -312,6 +313,22 @@ final class ControlServer implements Runnable {
             if ("POST".equals(method) && "/api/prefs".equals(path)) {
                 String err = ControlPrefs.apply(app, new JSONObject(new String(body, StandardCharsets.UTF_8)));
                 reply(s, err == null ? 200 : 400, "application/json", err == null ? "{\"ok\":true}" : "{\"error\":\"" + err + "\"}", false); return;
+            }
+            if ("/api/password".equals(path) && "POST".equals(method)) {   // the household's own password, on every TV: a signed-in phone that knows the present one
+                if (!ControlStore.sessionValid(app, key)) { reply(s, 403, "application/json", "{}", false); return; }
+                long wait = lockWait(who);
+                if (wait > 0) { reply(s, 429, "application/json", "{\"error\":\"locked\",\"minutes\":" + (wait / 60_000 + 1) + "}", false); return; }
+                JSONObject o = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                String next = Password.clean(o.optString("next")), why = Password.problem(next);
+                if (!why.isEmpty()) { reply(s, 400, "application/json", "{\"error\":\"" + why + "\"}", false); return; }
+                if (!ControlStore.pinMatches(app, o.optString("now"))) {
+                    failed(who);
+                    Thread.sleep(1000);
+                    reply(s, 403, "application/json", "{\"error\":\"now\"}", false); return;
+                }
+                ControlStore.setPassword(app, next);   // every phone is out, this one comes back with a new key
+                ControlSync.tell(app, "pull=1");
+                reply(s, 200, "application/json", new JSONObject().put("key", ControlStore.newSession(app)).toString(), false); return;
             }
             if ("/api/logout".equals(path)) { ControlStore.endSession(app, key); reply(s, 200, "application/json", "{\"ok\":true}", false); return; }
             if ("/api/import".equals(path)) {   // «استيراد من تلفزيون ثاني»: GET finds them, POST takes one's data

@@ -19,7 +19,8 @@ import java.security.MessageDigest;
  * what they hold, and keeps whichever copy of each part was changed last; a save on one TV also tells the others to
  * ask now, and a test or the Quran stream from the phone is passed on at once (tell). Game time and the city stay
  * with each TV. An item or the screen options can still be for one TV only: it carries that TV's id (ControlStore.me).
- * The TVs prove themselves to each other with a shared random key; the phone's PIN is not involved.
+ * The TVs prove themselves to each other with a shared random key; the phone's PIN is not involved, and of the household's
+ * own password they pass on the kept form alone (Password).
  */
 final class ControlSync {
     static final String[] SECTIONS = {"tasks", "reminders", "family", "sleep", "display", "series", "bedtime", "wird", "picks", "screens", "tmdb", "message", "guest", "menu"};
@@ -41,6 +42,8 @@ final class ControlSync {
         }
         out.put("sections", secs);
         out.put("me", ControlStore.me(c));
+        long pw = ControlStore.prefs(c).getLong("at:password", 0);
+        if (pw > 0) out.put("password", new JSONObject().put("v", ControlStore.prefs(c).getString("password", "")).put("at", pw));
         out.put("files", Uploads.list(c));
         JSONObject pr = ControlPrefs.read(c);
         out.put("prefs", new JSONObject().put("at", ControlStore.prefs(c).getLong("at:prefs", 0))
@@ -65,6 +68,8 @@ final class ControlSync {
                     long at = x.optLong("at");
                     if (at > ControlStore.prefs(c).getLong("at:" + s, 0)) ControlStore.saveFrom(c, s, x.get("v").toString(), at);
                 }
+                JSONObject pw = o.optJSONObject("password");
+                if (pw != null) ControlStore.passwordFrom(c, pw.optString("v"), pw.optLong("at"));
                 JSONObject files = o.optJSONObject("files"), mine = Uploads.list(c);
                 if (files != null) for (java.util.Iterator<String> it = files.keys(); it.hasNext(); ) {
                     String name = it.next();
