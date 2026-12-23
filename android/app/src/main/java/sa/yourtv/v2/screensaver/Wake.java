@@ -8,13 +8,13 @@ import android.content.Intent;
 import android.os.Build;
 
 /**
- * A TCL refuses this app's foreground service and freezes the app three and a half minutes after its last start()
- * while another app is open: no phone page, no adhan over apps, and a sound lowered for the adhan that stays low.
- * On such a TV an alarm calls start() every two minutes, which puts the freezing off; an alarm, because its broadcast
- * also wakes an app already frozen. ControlService asks for the next one only while the TV refuses.
+ * A TCL refuses this app's foreground service and freezes the app while another one is open, 220 seconds after its last
+ * start() or 80 after a broadcast (measured 2026-12-23): no phone page, no adhan over apps, and a sound lowered for the
+ * adhan that stays low. On such a TV an alarm calls start() every minute, which puts the freezing off; an alarm, because
+ * its broadcast also wakes an app already frozen. ControlService asks for the next one only while the TV refuses.
  */
 public class Wake extends BroadcastReceiver {
-    private static final long EVERY_MS = 2 * 60_000;
+    private static final long EVERY_MS = 60_000;
 
     static void soon(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
