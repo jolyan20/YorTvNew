@@ -877,7 +877,7 @@ function adhanMode(fajr){
   return ok(d.adhanMode) || 'full';
 }
 function playAdhan(cur){
-  if(KAHF_AUDIO){ KAHF_AUDIO.pause(); KAHF_AUDIO = null; }   // the adhan stops the recitation
+  kahfStop();   // the adhan stops the recitation
   const key=todayKey()+cur.key;
   if(ADHAN_DONE===key)return;
   const mode=adhanMode(cur.key==='Fajr');ADHAN_DONE=key;
@@ -888,7 +888,7 @@ function playAdhan(cur){
   const host=document.getElementById('adhan'), week=document.querySelector('.week');
   let media=null, timer=null, finished=false;
   const stopMedia=()=>{clearTimeout(timer);if(media){media.onended=media.onerror=media.onplaying=media.ontimeupdate=null;media.pause();media.removeAttribute('src');media.load();media=null;}};
-  const finish=()=>{if(finished)return;finished=true;stopMedia();adhanVolume(false);ADHAN_ACTIVE=false;ADHAN_FINISHED=key;if(typeof showDua==='function')showDua(key);week.classList.remove('adhan-playing');host.classList.remove('on','pic');host.replaceChildren();host.__h=null;renderPanel();};
+  const finish=()=>{if(finished)return;finished=true;stopMedia();adhanVolume(false);ADHAN_ACTIVE=false;ADHAN_FINISHED=key;if(typeof showDua==='function')showDua(key);week.classList.remove('adhan-playing');host.classList.remove('on','pic');host.replaceChildren();host.__h=null;quiet({hold:0});renderPanel();};
   ADHAN_STOP=finish;   // «إيقاف الاختبار» on the phone
   // Whole, and together with the other TVs: every TV fetches the file first and starts it 2.5 s after the prayer's
   // moment, a slow one earlier by what starting cost it last time. Only a screen opened in the middle of the adhan is
@@ -927,7 +927,7 @@ function playAdhan(cur){
   };
   if(video || audio){
     if(CTRL.quran && CTRL.quranCard){HARAM_HELD=true;haramLive(false);}   // the broadcast gives its place to the adhan
-    adhanVolume(true);
+    adhanVolume(true); quiet({hold: 660});   // a recitation is not left to run under the adhan
   }
   start(video || audio,!!video,0,3);
 }
@@ -935,9 +935,14 @@ function playAdhan(cur){
 function adhanVolume(on){
   try{ fetch('http://127.0.0.1:8766/api/adhanvolume', {method:'POST', body: JSON.stringify({on})}).catch(()=>{}); }catch(e){}
 }
+// the Quran channel's window is the app's own player, which no sound here stops: it is asked to wait (hold: seconds at
+// most, 0 when over) for the adhan and Surat al-Kahf, and to be lower (duck: ms) for a chime. It comes back by itself.
+function quiet(o){
+  try{ fetch('http://127.0.0.1:8766/api/quiet', {method:'POST', body: JSON.stringify(o)}).catch(()=>{}); }catch(e){}
+}
 // short sounds made here (no files): a soft chime, and a referee's whistle for kick-off
 let ACTX = null;
-function actx(){ try{ ACTX = ACTX || new (window.AudioContext || window.webkitAudioContext)(); if(ACTX.state === 'suspended') ACTX.resume(); }catch(e){} return ACTX; }
+function actx(){ try{ ACTX = ACTX || new (window.AudioContext || window.webkitAudioContext)(); if(ACTX.state === 'suspended') ACTX.resume(); }catch(e){} quiet({duck: 3500}); return ACTX; }
 function chime(){
   const A = actx(); if(!A) return;
   [[880, 0], [1318.5, .38], [1760, .76]].forEach(([f, at]) => {
@@ -1011,11 +1016,11 @@ function whistle1(){
 // and place chosen on the phone page.
 let HARAM_HELD = false;   // off for the adhan, back after its dua
 let HARAM_NOW = null;   // the prayer it is on for, and until when
-function haramLive(on){
-  if(on && KAHF_AUDIO){ KAHF_AUDIO.pause(); KAHF_AUDIO = null; }
+function haramLive(on, mins){   // mins: it ends by then, even if no page is open to end it
+  if(on) kahfStop();
   const c = document.querySelector('.week').getBoundingClientRect();   // the picture, 712×400, at the card's top; its words under it
   const box = [c.left / innerWidth, c.top / innerHeight, c.width / innerWidth, c.width * 400 / 712 / innerHeight].map(x => +x.toFixed(4));
-  return fetch('http://127.0.0.1:8766/api/autoquran', {method: 'POST', body: JSON.stringify({on, box})}).then(loadControl).catch(() => {});
+  return fetch('http://127.0.0.1:8766/api/autoquran', {method: 'POST', body: JSON.stringify({on, box, until: Date.now() + (mins || 180) * 60000})}).then(loadControl).catch(() => {});
 }
 function autoQuran(){
   // the launcher's own page has no player to show it in: the screensaver starts it when it is up
@@ -1032,8 +1037,8 @@ function autoQuran(){
   try{ st = JSON.parse(localStorage.getItem('autoQ') || '{}'); }catch(e){}
   if(w && st.k !== w.k){
     st = {k: w.k, mine: !CTRL.quran};
-    if(!CTRL.quran) haramLive(true);
-  }else if(w && HARAM_HELD) haramLive(true);
+    if(!CTRL.quran) haramLive(true, w.to - (riyadhParts().h*60 + riyadhParts().mi));
+  }else if(w && HARAM_HELD) haramLive(true, w.to - (riyadhParts().h*60 + riyadhParts().mi));
   else if(!w && st.mine){ haramLive(false); st.mine = false; }
   HARAM_HELD = false;
   try{ localStorage.setItem('autoQ', JSON.stringify(st)); }catch(e){}
@@ -1542,7 +1547,7 @@ function runSelfTest(what){
   }
   else if(what === 'weather'){ const was = NCM; NCM = [{lvl: 3, text: 'غبار (اختبار)', from: 0, to: Date.now() + 6e4, test: true}]; renderAlerts(); setTimeout(() => { NCM = was; renderAlerts(); }, 6e4); }
   else if(what === 'friday'){
-    haramLive(true); setTimeout(() => haramLive(false), 45000);
+    haramLive(true, 1); setTimeout(() => haramLive(false), 45000);
   }
   else if(what === 'series'){
     TEST_SERIES = [{src: 'test', id: '1'}];
@@ -2426,12 +2431,13 @@ function kahfTime(){
 }
 const KAHF_URL = 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/018.mp3';
 let KAHF_AUDIO = null;
+function kahfStop(){ if(KAHF_AUDIO){ KAHF_AUDIO.pause(); KAHF_AUDIO = null; quiet({hold: 0}); } }
 function kahfToggle(){
-  if(KAHF_AUDIO){ KAHF_AUDIO.pause(); KAHF_AUDIO = null; }
+  if(KAHF_AUDIO) kahfStop();
   else{
-    const a = new Audio(KAHF_URL);
-    a.onended = a.onerror = () => { if(KAHF_AUDIO === a){ KAHF_AUDIO = null; renderPanel(); } };
-    KAHF_AUDIO = a; a.play().catch(() => { KAHF_AUDIO = null; renderPanel(); });
+    const a = new Audio(KAHF_URL), over = () => { if(KAHF_AUDIO === a){ kahfStop(); renderPanel(); } };
+    a.onended = a.onerror = over;
+    KAHF_AUDIO = a; quiet({hold: 5400}); a.play().catch(over);
   }
   renderPanel();
 }

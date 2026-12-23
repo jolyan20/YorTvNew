@@ -156,7 +156,7 @@ final class ControlServer implements Runnable {
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 JSONArray b = a.optJSONArray("box");   // where the cards are on the page, as shares of the screen
                 ControlStore.setQuranCard(app, a.optBoolean("on"), b == null || b.length() != 4 ? null
-                    : b.optDouble(0) + "," + b.optDouble(1) + "," + b.optDouble(2) + "," + b.optDouble(3));
+                    : b.optDouble(0) + "," + b.optDouble(1) + "," + b.optDouble(2) + "," + b.optDouble(3), a.optLong("until"));
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
             }
             if ("/api/adhanvolume".equals(path)) {   // the screensaver page: the adhan at its own level, then back
@@ -165,6 +165,22 @@ final class ControlServer implements Runnable {
                 JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
                 adhanVolume(a.optBoolean("on"), a.has("level") ? a.optInt("level") : -1);   // a message's own level, else the adhan's
                 reply(s, 200, "application/json", "{\"ok\":true}", true); return;
+            }
+            if ("/api/quiet".equals(path)) {   // the screen page sounds something: the broadcast waits («hold» seconds, 0: over) or is lower («duck» ms)
+                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                if ("OPTIONS".equals(method)) { reply(s, 204, "text/plain", "", true); return; }
+                JSONObject a = new JSONObject(new String(body, StandardCharsets.UTF_8));
+                if (a.has("hold")) QuranWindow.hold(Math.min(7200, a.optInt("hold")));
+                if (a.has("duck")) QuranWindow.duck(Math.max(500, Math.min(20_000, a.optInt("duck"))));
+                reply(s, 200, "application/json", "{\"ok\":true}", true); return;
+            }
+            if ("GET".equals(method) && "/live.m3u8".equals(path)) {   // LivePlayer: the broadcast's latest pieces
+                if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }
+                String list = null;
+                try { list = LiveSource.list(); } catch (Exception ignored) { }
+                if (list == null) reply(s, 503, "text/plain", "no broadcast", false);
+                else reply(s, 200, "application/vnd.apple.mpegurl", list, false);
+                return;
             }
             if ("/api/rev".equals(path)) {   // the screen page, every second: has anything changed, and the household's clock
                 if (!from.isLoopbackAddress()) { reply(s, 403, "text/plain", "local only", false); return; }

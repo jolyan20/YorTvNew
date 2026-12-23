@@ -17,9 +17,10 @@ public class ScreenDream extends DreamService {
 
     // the phone page switched the Quran window: follow it
     private final SharedPreferences.OnSharedPreferenceChangeListener follow = (p, key) -> {
-        if (ControlStore.KEY_QURAN.equals(key) && quran != null) quran.setAt(ControlStore.quran(this), p.getLong("quranAt", 0));   // with the other TVs
-        if ("display".equals(key) && quran != null && quran.isOn()) { quran.toggle(); quran.toggle(); }
-        if ("adhanPlay".equals(key) && quran != null) quran.adhan(p.getString(key, "{}"));   // new size or place
+        if (quran == null) return;
+        if (ControlStore.KEY_QURAN.equals(key) || "quranAt".equals(key) || "quranBox".equals(key)) quran.changed();   // on or off, with the other TVs
+        else if ("display".equals(key)) quran.place();   // maybe a new size or place
+        else if ("adhanPlay".equals(key)) quran.clip(p.getString(key, "{}"));
     };
     // city, teams or cards changed from the phone: load the page again with them
     private final Runnable reloadNow = () -> { if (web != null) web.loadUrl(new Prefs(this).dashboardUrl(this)); };
@@ -45,21 +46,6 @@ public class ScreenDream extends DreamService {
         setContentView(root);
         ControlStore.prefs(this).registerOnSharedPreferenceChangeListener(follow);
         getSharedPreferences("settings", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(reload);
-        // turned on from the phone while the TV was elsewhere: open it once the screen has its size
-        if (QuranWindow.resume(this)) root.postDelayed(() -> { if (quran != null && !quran.isOn()) quran.toggle(); }, 2500);
-    }
-
-    // OK starts the Quran stream only when pressed twice (one press, to wake the screen or by mistake, played it on
-    // every TV); one press stops it. This TV only.
-    private long okAt;
-    private void okQuran() {
-        if (quran == null) return;
-        if (quran.isOn()) { QuranWindow.here(this, false); return; }
-        long now = android.os.SystemClock.uptimeMillis();
-        if (now - okAt < 4000) { okAt = 0; QuranWindow.here(this, true); return; }
-        okAt = now;
-        try { android.widget.Toast.makeText(getApplicationContext(), "اضغط «موافق» مرة ثانية لتشغيل قناة القرآن", android.widget.Toast.LENGTH_SHORT).show(); }
-        catch (Exception ignored) { }
     }
 
     @Override
@@ -71,9 +57,9 @@ public class ScreenDream extends DreamService {
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
                 if (e.getAction() == KeyEvent.ACTION_UP) {
                     if (web != null) web.evaluateJavascript("window.cardAction ? cardAction() : false", v -> {
-                        if (!"true".equals(v)) okQuran();   // no card action: the stream
+                        if (!"true".equals(v) && quran != null) quran.ok();   // no card action: the stream
                     });
-                    else okQuran();
+                    else if (quran != null) quran.ok();
                 }
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:     // the screens (family, each person): next and back
@@ -102,8 +88,7 @@ public class ScreenDream extends DreamService {
         ControlStore.prefs(this).unregisterOnSharedPreferenceChangeListener(follow);
         getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(reload);
         if (root != null) root.removeCallbacks(reloadNow);
-        QuranWindow.closing(this, quran);   // after the listener is gone: nothing here reacts to it
-        if (quran != null) { quran.hide(); quran = null; }
+        if (quran != null) { quran.end(); quran = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDetachedFromWindow();
     }

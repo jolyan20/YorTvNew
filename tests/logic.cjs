@@ -18,20 +18,20 @@ const pass = s => console.log('PASS ' + s);
   const code = cut('function playAdhan(cur){', '// the adhan at the household');
   const f = { size: 2000, at: 1 };
   const tv = (files, mode = 'full') => {
-    const tags = [], none = { add() {}, remove() {}, toggle() {} };
+    const tags = [], asked = [], none = { add() {}, remove() {}, toggle() {} };
     let back = 0;
     const host = { classList: none, replaceChildren() {}, prepend() {} }, week = { classList: none };
-    const c = vm.createContext({ KAHF_AUDIO: null, HARAM_HELD: false, haramLive() {}, ADHAN_DONE: '', ADHAN_FINISHED: '', ADHAN_ACTIVE: false, ADHAN_STOP: null, Date, Math,
+    const c = vm.createContext({ kahfStop() {}, quiet: o => asked.push(o.hold), HARAM_HELD: false, haramLive() {}, ADHAN_DONE: '', ADHAN_FINISHED: '', ADHAN_ACTIVE: false, ADHAN_STOP: null, Date, Math,
       todayKey: () => 'day', adhanMode: () => mode, adhanWords: () => '', adhanVolume() {}, CTRL: { files }, renderPanel: () => back++, setTimeout: () => 1, clearTimeout() {},
       localStorage: { getItem: () => null, setItem() {} },
       document: { getElementById: () => host, querySelector: () => week, createElement: tag => { const m = { tag, currentTime: 0, setAttribute() {}, removeAttribute() {}, load() {}, pause() {}, play: () => Promise.resolve() }; tags.push(m); return m; } } });
     vm.runInContext(code, c);
-    return { c, tags, back: () => back, play: () => c.playAdhan({ key: 'Dhuhr' }) };
+    return { c, tags, asked, back: () => back, play: () => c.playAdhan({ key: 'Dhuhr' }) };
   };
   let t = tv({ 'adhan-video-main': f, 'adhan-main': f });
   t.play(); assert.equal(t.tags[0].tag, 'video'); assert(t.c.ADHAN_ACTIVE);
   t.tags[0].onended(); assert(!t.c.ADHAN_ACTIVE); assert.equal(t.back(), 1);
-  t.play(); assert.equal(t.tags.length, 1);
+  t.play(); assert.equal(t.tags.length, 1); assert.deepEqual(t.asked, [660, 0]);   // the broadcast waits for it, and is told when it is over
   pass('adhan: the video first, the card back after it, once for each prayer');
   t = tv({ 'adhan-video-main': f, 'adhan-main': f });
   t.play(); t.tags[0].onerror(); assert.equal(t.tags[1].tag, 'audio'); t.tags[1].onended(); assert.equal(t.back(), 1);
@@ -52,7 +52,7 @@ const pass = s => console.log('PASS ' + s);
   const tv = (o = {}) => {
     const posts = [], store = {};
     const c = vm.createContext({ fetch: (u, q) => { const b = JSON.parse(q.body); posts.push(b); c.CTRL.quran = b.on; return Promise.resolve(); }, loadControl() {}, Date, Math, JSON,
-      KAHF_AUDIO: null, ADHAN_ACTIVE: false, DUA_UNTIL: 0, _Q: new URLSearchParams(o.home ? 'home=1' : ''), CTRL: { quran: false }, DISP: () => ({ autoQuran: !o.off }),
+      kahfStop() {}, ADHAN_ACTIVE: false, DUA_UNTIL: 0, _Q: new URLSearchParams(o.home ? 'home=1' : ''), CTRL: { quran: false }, DISP: () => ({ autoQuran: !o.off }),
       document: { querySelector: () => ({ getBoundingClientRect: () => ({ left: 25, top: 11, width: 356, height: 305 }) }) }, innerWidth: 960, innerHeight: 540,
       computePrayers: () => ({ Dhuhr: '12:20', Isha: '19:00' }), hm2m: s => { const [a, b] = s.split(':'); return a * 60 + +b; }, now: [12, 0], weekdayOf: () => c.day || 'Fri',
       riyadhParts: () => ({ h: c.now[0], mi: c.now[1] }), todayKey: () => 'd1', hijriMonthNow: () => c.month || 7,
@@ -77,6 +77,7 @@ const pass = s => console.log('PASS ' + s);
   t = tv(); t.c.day = 'Sat'; t.at(12, 10); assert.equal(t.posts.length, 0); t.c.month = 9; t.at(19, 0); assert(t.c.CTRL.quran); t.at(21, 31); assert(!t.c.CTRL.quran);
   pass('nothing when it is off, on the home page, or on Saturday; Taraweeh in Ramadan on and off');
   let stopped = 0;
-  t = tv(); t.c.KAHF_AUDIO = { pause() { stopped++; } }; t.at(12, 5); assert.equal(stopped, 1); assert.equal(t.c.KAHF_AUDIO, null);
+  t = tv(); t.c.kahfStop = () => stopped++; t.at(12, 5); assert.equal(stopped, 1);
+  assert(Math.abs(t.posts[0].until - Date.now() - 65 * 60000) < 5000);   // it ends by itself at 13:10, page or no page
   pass('the recitation stops when the broadcast begins');
 }

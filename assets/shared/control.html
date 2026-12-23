@@ -699,7 +699,7 @@ async function remoteStatus(apps){
 function render(){
   if(JSON.stringify(STATE.menu || []) !== renderTabs.last) renderTabs();   // another phone changed the order
   { const gp = document.getElementById('g-perm'); if(gp) gp.style.display = STATE.overlay === false ? 'block' : 'none'; }
-  $('quran-state').innerHTML = STATE.quran ? '<span class="on-air">● البث شغّال</span>' : '<span class="off-air">○ البث متوقف</span>';
+  $('quran-state').innerHTML = STATE.quran ? (STATE.quranUp === false ? '<span class="on-air">● البث مفتوح، ويظهر مع شاشة التوقف</span>' : '<span class="on-air">● البث شغّال</span>') : '<span class="off-air">○ البث متوقف</span>';
   const m = STATE.message, live = m && m.text && (!m.until || m.until > Date.now());
   $('home-msg').innerHTML = '<h2>💬 الرسالة</h2>' + (live
     ? `<p>«${esc(m.text)}»<br><span class="muted">${m.until ? 'تختفي ' + new Date(m.until).toLocaleTimeString('ar-SA-u-nu-latn', {hour:'numeric', minute:'2-digit'}) : 'لين تمسحها'}</span></p><button class="ghost small" onclick="clearMessage()">مسح</button>`

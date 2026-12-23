@@ -2,12 +2,15 @@ package sa.yourtv.v2.screensaver;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.media.AudioManager;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -17,10 +20,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The Quran channel's live stream from YouTube in a small window at the top centre of the screensaver.
- * Off until the remote's OK turns it on; OK again turns it off. YouTube's player stays visible, as its
- * terms require. It runs in its own WebView with an https address, because YouTube will not play an
- * embed whose page has no web origin (the screensaver page itself is a file).
+ * The Quran channel's live broadcast from the Haram in a small window over the screen page (or in the cards' place).
+ * It is the broadcaster's own (LiveSource, LivePlayer): no advertisements, and no other sound stops it. YouTube's
+ * channel stands in only while that one cannot be had. Turned on, it stays on until it is turned off from the
+ * broadcast itself (OK, the phone page, the settings, the home screen's «القرآن»): sync() runs every 2 s and brings it
+ * back after anything else: a lost network, a stopped player, the adhan, a clip, the screen closed and opened again.
+ * A YouTube clip (a message's, the morning adhkar) uses the same window.
  */
 final class QuranWindow {
     /** «القرآن الكريم» (youtube.com/@AlQuran-Official), Makkah live, picked by the household: its current
@@ -28,46 +33,78 @@ final class QuranWindow {
     private static final String CHANNEL = "UCqDUJp6Z4wyFkDJGqd0EP4Q";
     private static final String FALLBACK_VIDEO = "m68ZBweM1gg";
     private static final String ORIGIN = "https://jolyan20.github.io/YorTvNew/";
+    private static final int BEAT_MS = 2000, GIVE_UP = 4;
 
     private final FrameLayout root;
-    private WebView player;
-    private boolean live;
-    private Runnable pending;
-    private static volatile QuranWindow shown;   // the window up on this TV, for the leading TV's place in the stream
+    private final Context app;
+    private FrameLayout box;          // the window; one of the next two is in it
+    private LivePlayer live;
+    private WebView web;              // YouTube: a clip, or the channel standing in
+    private boolean clip, away, ended;
+    private long tubeSince, tubeSeen, tubeTry;   // the stand-in: up since, last seen playing, the broadcaster last asked again
+    private long okAt;
+    private final Runnable clipOver = this::endClip;
+    private final AudioManager.OnAudioFocusChangeListener deaf = change -> { };   // whoever takes the sound, the broadcast goes on
+    private static volatile QuranWindow shown;   // the window of the screen that is open on this TV
+    private static volatile long heldUntil;      // the adhan or a recitation has the sound until then (elapsed ms)
 
-    QuranWindow(FrameLayout root) { this.root = root; }
+    private final Runnable beat = new Runnable() {
+        @Override public void run() {
+            if (ended) return;
+            sync();
+            root.postDelayed(this, BEAT_MS);
+        }
+    };
 
-    boolean isOn() { return player != null; }
-
-    void toggle() {
-        if (player == null) show(null, 0, 0, 0); else hide();
+    QuranWindow(FrameLayout root) {
+        this.root = root;
+        app = root.getContext().getApplicationContext();
+        shown = this;
+        root.postDelayed(beat, 2500);   // once the screen has its size
     }
 
-    /** on or off at a household moment (ClockSync), the same on every TV */
-    void setAt(final boolean on, long at) {
-        if (pending != null) root.removeCallbacks(pending);
-        pending = () -> { pending = null; if (on != isOn()) toggle(); };
-        root.postDelayed(pending, Math.max(0, Math.min(10_000, at - ClockSync.now())));
+    private static long now() { return SystemClock.elapsedRealtime(); }
+
+    /** turned on, and its moment (the same on every TV) has come */
+    private boolean wanted() {
+        long wait = ControlStore.prefs(app).getLong("quranAt", 0) - ClockSync.now();
+        boolean on = ControlStore.quran(app);
+        return wait > 0 && wait < 10_000 ? box != null && !clip : on;   // until then, as it is
+    }
+
+    /** the window as it should be now */
+    private void sync() {
+        boolean want = wanted() && !away && !clip && now() >= heldUntil && root.getWidth() > 0;
+        if (!want) { if (box != null && !clip) close(); return; }
+        if (box == null) { openLive(); return; }
+        if (live != null) {
+            live.beat();
+            if (live.fails() >= GIVE_UP && live.fails() % GIVE_UP == 0 && !live.playing()) tryYouTube();
+        } else standIn();
+    }
+
+    /** turned on or off, or moved: on every TV at the same household moment (ClockSync) */
+    void changed() {
+        place();
+        root.postDelayed(this::sync, Math.max(0, Math.min(10_000, ControlStore.prefs(app).getLong("quranAt", 0) - ClockSync.now())) + 20);
+    }
+
+    /** the remote's OK: a clip or the broadcast off with one press, the broadcast on with two (one press, to wake the
+     *  screen or by mistake, played it on every TV). This TV only. */
+    void ok() {
+        if (clip) { endClip(); return; }
+        if (ControlStore.quran(app)) { here(app, false); return; }
+        long t = now();
+        if (t - okAt < 4000) { okAt = 0; here(app, true); return; }
+        okAt = t;
+        try { android.widget.Toast.makeText(app, "اضغط «موافق» مرة ثانية لتشغيل قناة القرآن", android.widget.Toast.LENGTH_SHORT).show(); }
+        catch (Exception ignored) { }
     }
 
     /** the remote's OK and the home screen's «القرآن»: on or off on this TV only (another TV is never started from
      *  here: it played «by itself» in the other room); with the household's clock, so it plays in step if both do */
     static void here(Context c, boolean on) {
         ControlStore.setQuran(c, on, ClockSync.now() + 300);
-    }
-
-    /** a stream turned on a moment ago (from the phone while the TV was elsewhere) opens with the screen; one left on
-     *  from before (the screen closed under it, hours ago) does not come back by itself: it is marked off on this TV */
-    static boolean resume(Context c) {
-        if (!ControlStore.quran(c)) return false;
-        if (Math.abs(ClockSync.now() - ControlStore.prefs(c).getLong("quranAt", 0)) < 3 * 60_000) return true;
-        ControlStore.setQuran(c, false, ClockSync.now());
-        return false;
-    }
-
-    /** the screen showing the stream is closing: the stream is over on this TV, and the phone page says so */
-    static void closing(Context c, QuranWindow q) {
-        if (q != null && q.isOn() && ControlStore.quran(c)) ControlStore.setQuran(c, false, ClockSync.now());
     }
 
     /** the phone page and the settings' row: the stream on or off on this TV and the others, 1.5 s from now on all of them */
@@ -77,40 +114,191 @@ final class QuranWindow {
         ControlSync.tell(c, "quran=" + (on ? 1 : 0) + "a" + at);
     }
 
-    /** the leading TV's place in the live stream: this TV's window seeks to stay with it */
+    /** the screen page is about to sound the adhan or a recitation: the broadcast leaves it the TV's sound for that long
+     *  at most, and is back by itself when the page says it is over (0) */
+    static void hold(int seconds) {
+        heldUntil = seconds <= 0 ? 0 : now() + seconds * 1000L;
+        final QuranWindow q = shown;
+        if (q != null) q.root.post(() -> { if (!q.ended) q.sync(); });
+    }
+
+    /** a chime, a whistle or a message's tone: the broadcast goes on, lower for that moment */
+    static void duck(final int ms) {
+        final QuranWindow q = shown;
+        if (q != null) q.root.post(() -> { q.volume(0.2f); q.root.removeCallbacks(q.loud); q.root.postDelayed(q.loud, ms); });
+    }
+    private final Runnable loud = () -> volume(1f);
+
+    private void volume(float v) {
+        if (live != null) live.volume(v);
+        else if (web != null && !clip) web.evaluateJavascript("P&&P.setVolume&&P.setVolume(" + Math.round(v * 100) + ")", null);
+    }
+
+    /** is the broadcast on the screen now (the phone page tells «on» from «comes back with the screen») */
+    static boolean playing() {
+        QuranWindow q = shown;
+        return q != null && !q.away && !q.clip && (q.live != null && q.live.playing() || q.web != null && now() - q.tubeSeen < 10_000);
+    }
+
+    /** the leading TV's place in YouTube's stream: this TV's window seeks to stay with it */
     static void follow(final long pos, final long at) {
         final QuranWindow q = shown;
         if (q == null || ClockSync.leader) return;
-        q.root.post(() -> { if (q.player != null && q.live) q.player.evaluateJavascript("OFF=" + ClockSync.offset + ";follow(" + pos + "," + at + ")", null); });
+        q.root.post(() -> { if (q.web != null && !q.clip) q.web.evaluateJavascript("OFF=" + ClockSync.offset + ";follow(" + pos + "," + at + ")", null); });
     }
 
-    /** one video for a while (the adhan from the Haram's own channel), then the window closes and `done` runs */
-    void playVideo(String id, int start, int end, final Runnable done) {
-        playVideo(id, start, end, done, ClockSync.now());
+    /** the screen went behind another app, or is in front again */
+    void away(boolean on) {
+        away = on;
+        if (!on) shown = this;
+        if (on) endClip();
+        sync();
     }
 
-    /** …in step on every TV: at household moment `at` + 2 s it is at `start`, and every TV keeps to that */
-    void playVideo(String id, int start, int end, final Runnable done, long at) {
-        hide();
-        show(id, start, end, at + 2000);
-        final WebView mine = player;
-        root.postDelayed(() -> { if (player == mine) hide(); if (done != null) done.run(); }, (end - start + 5) * 1000L);
+    /** the screen is closing. The broadcast stays turned on: it opens again with the screen */
+    void end() {
+        ended = true;
+        root.removeCallbacks(beat);
+        root.removeCallbacks(clipOver);
+        root.removeCallbacks(loud);
+        close();
+        if (shown == this) shown = null;
     }
 
-    /** the page asked for the adhan (ControlServer /api/adhan): play it, then bring the stream back if it was on */
-    void adhan(String json) {
+    // ---- a YouTube clip for a while
+
+    /** the page asked for a clip (ControlServer /api/clip) */
+    void clip(String json) {
         try {
             org.json.JSONObject a = new org.json.JSONObject(json);
             if (ClockSync.now() - a.optLong("at") > 60_000) return;
-            final boolean wasOn = isOn();
-            playVideo(a.getString("id"), a.optInt("start"), a.optInt("end", 240), () -> { if (wasOn && !isOn()) toggle(); }, a.optLong("at"));
+            playVideo(a.getString("id"), a.optInt("start"), a.optInt("end", 240), a.optLong("at"));
         } catch (Exception ignored) { }
     }
 
+    /** one video, in step on every TV: at household moment `at` + 2 s it is at `start`; the broadcast is back after it */
+    void playVideo(String id, int start, int end, long at) {
+        close();
+        clip = true;
+        openWeb(id, start, end, at + 2000);
+        root.removeCallbacks(clipOver);
+        root.postDelayed(clipOver, (end - start + 5) * 1000L);
+    }
+
+    private void endClip() {
+        root.removeCallbacks(clipOver);
+        if (!clip) return;
+        close();
+        clip = false;
+        sync();
+    }
+
+    // ---- the window
+
+    private FrameLayout.LayoutParams where(boolean inCard) {
+        float[] card = inCard ? cardBox(app) : null;
+        if (card != null) {   // the Haram's broadcast by itself: over the turning card's picture
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.round(card[2] * root.getWidth()), Math.round(card[3] * root.getHeight()), Gravity.TOP | Gravity.LEFT);
+            lp.setMargins(Math.round(card[0] * root.getWidth()), Math.round(card[1] * root.getHeight()), 0, 0);
+            return lp;
+        }
+        // size and place from the phone page (display.quranSize s|m|l, display.quranPos tc|tr|tl|bc|br|bl)
+        org.json.JSONObject d = ControlStore.state(app).optJSONObject("display");
+        String size = d == null ? "s" : d.optString("quranSize", "s"), pos = d == null ? "tc" : d.optString("quranPos", "tc");
+        float share = "l".equals(size) ? 0.42f : "m".equals(size) ? 0.33f : 0.25f;
+        int width = (int) (root.getWidth() * share);
+        int g = (pos.startsWith("b") ? Gravity.BOTTOM : Gravity.TOP)
+              | (pos.endsWith("r") ? Gravity.RIGHT : pos.endsWith("l") ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, width * 9 / 16, g);
+        int mx = (int) (root.getWidth() * 0.03f), my = (int) (root.getHeight() * 0.035f);
+        lp.setMargins(mx, my, mx, my);
+        return lp;
+    }
+
+    /** a new size or place while it plays: moved, not started again */
+    void place() {
+        if (box == null || clip) return;
+        FrameLayout.LayoutParams lp = where(true), was = (FrameLayout.LayoutParams) box.getLayoutParams();
+        if (lp.width == was.width && lp.height == was.height && lp.gravity == was.gravity && lp.leftMargin == was.leftMargin && lp.topMargin == was.topMargin) return;
+        box.setLayoutParams(lp);
+        box.invalidateOutline();
+    }
+
+    private void openBox(View inside, String note) {
+        final int round = NoticeBox.px(app, 18);   // the panels' corners; in the card's place only the top ones
+        box = new FrameLayout(root.getContext());
+        box.setBackgroundColor(0xFF000000);
+        box.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight() + (!clip && cardBox(app) != null ? round : 0), round);
+            }
+        });
+        box.setClipToOutline(true);
+        FrameLayout.LayoutParams all = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+        box.addView(inside, all);
+        if (note != null) {
+            TextView t = new TextView(root.getContext());
+            t.setText(note);
+            t.setTextColor(0xB3FFFFFF);
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+            t.setGravity(Gravity.CENTER);
+            t.setTypeface(NoticeBox.font(app, "Thmanyah-Regular"));
+            box.addView(t, all);
+        }
+        root.addView(box, where(!clip));
+    }
+
+    private void close() {
+        if (live != null) { live.close(); live = null; }
+        if (web != null) { box.removeView(web); web.destroy(); web = null; }
+        if (box != null) { root.removeView(box); box = null; }
+        AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) am.abandonAudioFocus(deaf);
+    }
+
+    /** the broadcaster's own stream */
+    private void openLive() {
+        AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) am.requestAudioFocus(deaf, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);   // another app's music stops for it
+        live = new LivePlayer(root.getContext(), () -> { if (box != null && box.getChildCount() > 1) box.removeViewAt(1); });   // the words go with the first picture
+        openBox(live.view, "يفتح البث…");
+    }
+
+    /** the broadcaster cannot be had: YouTube's channel, if there is a network at all */
+    private void tryYouTube() {
+        final LivePlayer tired = live;
+        if (now() - tubeTry < 20_000) return;
+        tubeTry = now();
+        new Thread(() -> {
+            final String id = liveVideoId();
+            root.post(() -> {
+                if (id == null || ended || live != tired || live == null || live.playing()) return;
+                close();
+                tubeSince = tubeSeen = tubeTry = now();
+                openWeb(null, 0, 0, 0);
+            });
+        }, "live-stand-in").start();
+    }
+
+    /** while YouTube stands in: the broadcaster is asked again every 5 minutes, every minute if YouTube is silent too */
+    private void standIn() {
+        boolean silent = now() - tubeSeen > 30_000;
+        if (now() - tubeTry < (silent ? 60_000 : 300_000)) return;
+        tubeTry = now();
+        final WebView mine = web;
+        new Thread(() -> {
+            boolean ok = true;
+            try { LiveSource.open(); } catch (Exception e) { ok = false; }
+            LiveSource.opened();
+            final boolean back = ok || silent;   // silent: start over from the beginning
+            root.post(() -> { if (back && !ended && web == mine && !clip) { close(); sync(); } });
+        }, "live-back").start();
+    }
+
+    /** YouTube's own player: `fixed` for a clip, null for the channel's stream */
     @SuppressLint("SetJavaScriptEnabled")
-    private void show(final String fixed, final int start, final int end, final long t0) {
-        Context c = root.getContext();
-        final WebView w = new WebView(c);
+    private void openWeb(final String fixed, final int start, final int end, final long t0) {
+        final WebView w = new WebView(root.getContext());
         w.setBackgroundColor(0xFF000000);
         w.setFocusable(false);
         w.setVerticalScrollBarEnabled(false);
@@ -131,54 +319,34 @@ final class QuranWindow {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);   // OK on the remote is the gesture
-        // size and place from the phone page (display.quranSize s|m|l, display.quranPos tc|tr|tl|bc|br|bl)
-        org.json.JSONObject d = ControlStore.state(c).optJSONObject("display");
-        String size = d == null ? "s" : d.optString("quranSize", "s"), pos = d == null ? "tc" : d.optString("quranPos", "tc");
-        float share = "l".equals(size) ? 0.42f : "m".equals(size) ? 0.33f : 0.25f;
-        int width = (int) (root.getWidth() * share);
-        int g = (pos.startsWith("b") ? Gravity.BOTTOM : Gravity.TOP)
-              | (pos.endsWith("r") ? Gravity.RIGHT : pos.endsWith("l") ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(width, width * 9 / 16, g);
-        int mx = (int) (root.getWidth() * 0.03f), my = (int) (root.getHeight() * 0.035f);
-        lp.setMargins(mx, my, mx, my);
-        float[] box = fixed == null ? cardBox(c) : null;
-        final int round = NoticeBox.px(c, 18), below = box != null ? round : 0;   // the panels' corners; in the card's place only the top ones
-        w.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight() + below, round); }
-        });
-        w.setClipToOutline(true);
-        if (box != null) {   // the Haram's broadcast by itself: over the turning card's picture
-            lp = new FrameLayout.LayoutParams(Math.round(box[2] * root.getWidth()), Math.round(box[3] * root.getHeight()), Gravity.TOP | Gravity.LEFT);
-            lp.setMargins(Math.round(box[0] * root.getWidth()), Math.round(box[1] * root.getHeight()), 0, 0);
-        }
-        root.addView(w, lp);
-        // YouTube's own player (IFrame API), kept in step with the other TVs: a set video sits at the place the
-        // household clock gives it; the live stream follows the leading TV, which tells its place every 2 s
+        // the IFrame API, kept in step with the other TVs: a set video sits at the place the household clock gives it;
+        // the live stream follows the leading TV, which tells its place every 2 s. Paused by another sound, it plays on.
         final String html = "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>"
             + "<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{border:0;width:100%;height:100%}</style>"
-            + "</head><body><div id='p'></div><script>var P,OFF=__OFF__,FIXED=__FIXED__,START=__START__,END=__END__,T0=__T0__,LEAD=__LEAD__;"
+            + "</head><body><div id='p'></div><script>var P,OFF=__OFF__,FIXED=__FIXED__,START=__START__,END=__END__,T0=__T0__;"
             + "function hnow(){return Date.now()+OFF}"
             + "function onYouTubeIframeAPIReady(){var v={autoplay:1,controls:0,modestbranding:1,rel:0,playsinline:1};if(FIXED){v.start=START;v.end=END}"
             + "P=new YT.Player('p',{host:'https://www.youtube-nocookie.com',width:'100%',height:'100%',videoId:'__ID__',playerVars:v,events:{onReady:function(e){e.target.playVideo();setInterval(step,2000)}}})}"
-            + "function step(){if(!P||!P.getCurrentTime)return;var c=P.getCurrentTime();"
-            + "if(FIXED){var w=START+(hnow()-T0)/1000;if(w>START+.5&&Math.abs(c-w)>.4)P.seekTo(w,true)}"
-            + "else if(LEAD&&window.Bridge&&P.getPlayerState()==1)Bridge.at(Math.round(c*1000),hnow())}"
+            + "function step(){if(!P||!P.getCurrentTime)return;var c=P.getCurrentTime(),s=P.getPlayerState();if(s==2||(!FIXED&&s!=1&&s!=3))P.playVideo();"
+            + "if(FIXED){var w=START+(hnow()-T0)/1000;if(w>START+.5&&w<END&&Math.abs(c-w)>.4)P.seekTo(w,true)}"
+            + "else if(window.Bridge&&s==1)Bridge.at(Math.round(c*1000),hnow())}"
             + "function follow(pos,at){if(!P||!P.getCurrentTime||P.getPlayerState()!=1)return;var w=pos/1000+(hnow()-at)/1000,c=P.getCurrentTime();if(Math.abs(c-w)>.35)P.seekTo(w,true)}"
             + "</script><script src='https://www.youtube.com/iframe_api'></script></body></html>";
-        player = w;
-        live = fixed == null;
-        shown = this;
-        final Context ctx = c.getApplicationContext();
+        web = w;
+        openBox(w, null);
         w.addJavascriptInterface(new Object() {   // the leading TV tells the others where the live stream is
-            @android.webkit.JavascriptInterface public void at(long pos, long household) { ControlSync.tell(ctx, "qt=" + pos + "a" + household); }
+            @android.webkit.JavascriptInterface public void at(long pos, long household) {
+                tubeSeen = SystemClock.elapsedRealtime();
+                if (ClockSync.leader) ControlSync.tell(app, "qt=" + pos + "a" + household);
+            }
         }, "Bridge");
         // YouTube no longer plays the channel's generic live link in an embed: find today's live video first
         new Thread(() -> {
             String id = fixed != null ? fixed : liveVideoId();
             final String page = html.replace("__ID__", id != null ? id : FALLBACK_VIDEO).replace("__OFF__", String.valueOf(ClockSync.offset))
                 .replace("__FIXED__", fixed != null ? "true" : "false").replace("__START__", String.valueOf(start)).replace("__END__", String.valueOf(end))
-                .replace("__T0__", String.valueOf(t0)).replace("__LEAD__", ClockSync.leader ? "true" : "false");
-            w.post(() -> { if (player == w) w.loadDataWithBaseURL(ORIGIN, page, "text/html", "utf-8", null); });
+                .replace("__T0__", String.valueOf(t0));
+            w.post(() -> { if (web == w) w.loadDataWithBaseURL(ORIGIN, page, "text/html", "utf-8", null); });
         }).start();
     }
 
@@ -230,13 +398,4 @@ final class QuranWindow {
             for (String p : AD_PATHS) if (path.startsWith(p) || path.contains(p)) return true;
         return host.endsWith("googlevideo.com") && path.contains("ctier=L") && path.contains("&oad=");   // an ad's own video stream
     }
-
-    void hide() {
-        if (shown == this) shown = null;
-        if (player == null) return;
-        root.removeView(player);
-        player.destroy();
-        player = null;
-    }
-
 }

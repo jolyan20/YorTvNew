@@ -20,4 +20,8 @@ jobs:
         with:
           node-version: 22
       - run: pip install fonttools brotli pillow
+      - name: The broadcast's lists, in the app's own Java
+        run: |
+          javac -d /tmp/live android/app/src/main/java/sa/yourtv/v2/screensaver/LiveList.java tests/LiveListTest.java
+          java -cp /tmp/live sa.yourtv.v2.screensaver.LiveListTest
       - run: bash tests/run.sh
