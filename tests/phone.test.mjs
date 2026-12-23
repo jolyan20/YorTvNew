@@ -63,15 +63,22 @@ await p.evaluate(async () => {
 await kid(1); await wait(900);
 check('a photo goes to that child\'s place on the TV', photos.join() === 'kid-k1a2' && screens.list[0].face === 'photo', photos.join() + ' ' + JSON.stringify(screens.list));
 
-// a star for each day, not all on one
-await p.evaluate(() => document.querySelectorAll('.days button')[4].click()); await wait(300);
+// stars by the day: a day is chosen, given as many as it earned, and any of them taken back
 const starred = () => Object.values(screens.list[0].daily || {}).filter(v => v > 0).join();
-check('a day before gets its star', screens.list[0].stars === 4 && starred() === '1' && await p.evaluate(() => document.querySelectorAll('.days button')[4].className === 'on'), JSON.stringify(screens.list));
-await p.evaluate(() => document.querySelectorAll('.days button')[4].click()); await wait(300);
-check('a second tap takes it back', screens.list[0].stars === 3 && !starred(), JSON.stringify(screens.list));
-await p.evaluate(() => setStars('k1a2', 7, true)); await wait(300);
-const heap = starred(); await p.evaluate(() => spreadStars('k1a2')); await wait(300);
-check('stars heaped on one day spread over the empty days, the total as it was', heap === '4' && starred() === '1,1,1,1' && screens.list[0].stars === 7, heap + ' ' + JSON.stringify(screens.list));
+const day = i => p.evaluate(i => document.querySelectorAll('.days button')[i].click(), i);
+const star = async (sign, times = 1) => { for (; times--;) { await p.evaluate(s => [...document.querySelectorAll('.scr .st button')].find(b => b.textContent === s).click(), sign); await wait(250); } };
+await day(4); await star('+', 3);
+check('a day before gets several stars', screens.list[0].stars === 6 && starred() === '3' && await p.evaluate(() => { const b = document.querySelectorAll('.days button')[4]; return b.className === 'on sel' && b.textContent.includes('★3'); }), JSON.stringify(screens.list));
+await star('−');
+check('one of them is taken back, the rest stay', screens.list[0].stars === 5 && starred() === '2', JSON.stringify(screens.list));
+await day(5);
+check('a day without stars: none to take', await p.evaluate(() => [...document.querySelectorAll('.scr .st button')].find(b => b.textContent === '−').disabled) && screens.list[0].stars === 5);
+await star('+'); await day(6); await star('+', 4);
+check('each day keeps its own', starred() === '2,1,4' && screens.list[0].stars === 10, JSON.stringify(screens.list));
+await p.evaluate(() => { window.prompt = () => '٨'; starSum('k1a2'); }); await wait(250);
+check('the total is changed alone', screens.list[0].stars === 8 && starred() === '2,1,4', JSON.stringify(screens.list));
+await p.evaluate(() => spreadStars('k1a2')); await wait(300);
+check('stars heaped on one day spread over the empty days, the total as it was', starred() === '1,1,1,1,1,1,1' && screens.list[0].stars === 8, JSON.stringify(screens.list));
 
 // a poet of today, chosen by the household: with the poet's name and the source, or not at all
 await click('.tabs button[data-k="screen"]');
@@ -80,6 +87,8 @@ await pick('شطر أول\nشطر ثان', 'شاعر', ''); await wait(200);
 const unnamed = picks.length;
 await pick('شطر أول\nشطر ثان', 'شاعر', 'ديوانه');
 check('a verse of the household\'s own: kept with its poet and source, refused without', await p.until(() => document.querySelectorAll('#pick-list li').length === 1) && !unnamed && picks[0].who === 'شاعر' && picks[0].src === 'ديوانه', JSON.stringify(picks));
+await pick('ا1\nا2\nا3\nا4\nا5\nا6\n\nب1\nب2', 'شاعر', 'ديوانه'); await wait(200);
+check('a whole poem pasted once: two verses a card, and a blank line parts them', picks.map(x => x.text.replace(/\n/g, ' ')).slice(1).join('|') === 'ا1 ا2 ا3 ا4|ا5 ا6|ب1 ب2' && new Set(picks.map(x => x.id)).size === 4, JSON.stringify(picks));
 
 await click('.tabs button[data-k="remote"]');
 check('the remote: the TV\'s apps', await p.until(() => document.querySelectorAll('#rm-apps button').length === 2));

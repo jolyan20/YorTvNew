@@ -107,6 +107,7 @@ public class ControlService extends Service {
         server.start();
         handler.postDelayed(tailscale, 20_000);
         handler.postDelayed(sync, 15_000);
+        handler.postDelayed(() -> new Thread(() -> Uploads.fetchGiven(this)).start(), 90_000);
         game = new GameOverlay(this);
         ControlStore.prefs(this).registerOnSharedPreferenceChangeListener(gameChanged);
         game.update();

@@ -5,6 +5,7 @@
 
 Prints one line per check and exits non-zero if any failed. No network.
 """
+import hashlib
 import datetime
 import json
 import py_compile
@@ -159,8 +160,12 @@ idle = [str(f.relative_to(ROOT)) for f in tracked("assets/*") if f.name not in c
 idle += [str(f.relative_to(ROOT)) for f in tracked("android/*/src/main/res/*") if "values" not in f.parent.name
          and not re.search(rf"(?:R\.\w+\.|@\w+/){f.stem}\b", code)]
 check("no file in assets/ or the apps' drawings that nothing uses", not idle, idle)
-big = [str(f.relative_to(ROOT)) for f in tracked() if f.stat().st_size > 1_000_000]
-check("no file over 1 MB", not big, big)
+ADHAN = ROOT / "assets/adhan/haram.webm"   # the one large file: outside the apps, downloaded once by a TV without an adhan of its own
+big = [str(f.relative_to(ROOT)) for f in tracked() if f.stat().st_size > 1_000_000 and f != ADHAN]
+check("no file over 1 MB but the adhan's video", not big and ADHAN.stat().st_size < 20_000_000, big)
+uploads = (ROOT / "android/app/src/main/java/sa/yourtv/v2/screensaver/Uploads.java").read_text(encoding="utf-8")
+check("the adhan's video is the one the app expects", hashlib.sha256(ADHAN.read_bytes()).hexdigest() in uploads)
+check("the adhan's video stays outside the apps", "adhan" not in (ROOT / "android/app/build.gradle").read_text(encoding="utf-8"))
 
 # ---- scripts
 for f in tracked("*.py"):

@@ -237,7 +237,7 @@ final class ControlServer implements Runnable {
 
             if ("GET".equals(method) && path.startsWith("/file/")) {   // the screensaver page on this TV: the adhan, a photo
                 String name = path.substring(6);
-                java.io.File f = screen && Uploads.okName(name) ? Uploads.file(app, name) : null;
+                java.io.File f = !screen ? null : Uploads.GIVEN.equals(name) ? Uploads.given(app) : Uploads.okName(name) ? Uploads.file(app, name) : null;
                 if (f == null || !f.isFile()) { reply(s, 404, "text/plain", "none", false); return; }
                 replyFile(s, Uploads.type(app, name), f, get(h, "range", "")); return;
             }

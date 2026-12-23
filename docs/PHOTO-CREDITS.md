@@ -14,6 +14,13 @@ the same all round the dial's fitted centre), the thin gold circle, and the palm
 in the photographs' places; the rim and the frame are the photographs'. Since 4.18 the inner circle is left plain, without the emblem. Both images are shared under the same
 licence, CC BY-SA 4.0.
 
+## The adhan (`assets/adhan/haram.webm`)
+
+[Maghrib Adhan at the Masjid al Haram, Mecca - 25 Feb, 2012](https://commons.wikimedia.org/wiki/File:Maghrib_Adhan_at_the_Masjid_al_Haram,_Mecca_-_25_Feb,_2012.webm)
+by **3omar Faruq** on Wikimedia Commons, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+Changed: cut to the adhan itself (3:03), nothing encoded again. A TV downloads it once, and only when its household has
+sent no adhan of its own from the phone page. It is not played at Fajr, whose adhan has a line more.
+
 ## The backgrounds (`photos/`, and two of them inside the app)
 
 From the [Saudi Photos Hub](https://cc.spa.gov.sa) of the Saudi Press Agency (واس), under

@@ -77,7 +77,11 @@
   .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:8px 0 2px}
   .days button{min-width:0;min-height:58px;padding:6px 0;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--dim);font-size:12px}
   .days b{display:block;font-size:19px;line-height:26px;font-weight:700}
-  .days .on{border-color:var(--gold);color:var(--gold)}
+  .days .on{color:var(--gold)}
+  .days .sel{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+  .scr .st span,.scr .st .sum{white-space:nowrap}
+  .scr .st .sum{width:auto;padding:0 12px;margin-inline-start:auto;font-size:15px}
+  .scr .st button:disabled{opacity:.35}
   .faces{display:flex;gap:8px;overflow-x:auto;padding:8px 2px}
   .faces button{flex:0 0 58px;padding:0;border:0;background:none;color:var(--dim);font-size:13px;text-align:center}
   .faces .f{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 3px;border-radius:50%;overflow:hidden;background:var(--card) center/cover;border:2px solid var(--line);font-size:20px}
@@ -288,6 +292,7 @@
   </section>
 
 <section id="s-video"><div class="card"><h2>🎞️ فيديو الأذان</h2>      <p class="muted">فيديو الأذان يظهر مكان البطاقات مع الصوت، ثم تعود البطاقات عند انتهائه. MP4 حتى 64 ميجابايت، ويفضّل H.264 بصوت AAC. الفيديو محفوظ على هذا التلفزيون.</p>
+      <p class="muted">ومع المشروع أذان المغرب من المسجد الحرام: يعمل في الصلوات كلها إلا الفجر، ما لم ترفعوا أذانكم. وأذان الفجر فيه «الصلاة خير من النوم»، فارفعوا له ملفه.</p>
       <div class="up"><span id="ad-video-main-l">فيديو الأذان الأساسي</span><label class="ghost small">رفع فيديو<input type="file" accept="video/mp4,.mp4" onchange="upload('adhan-video-main',this.files[0])"></label><button class="x" id="ad-video-main-x" onclick="unload('adhan-video-main')">×</button></div>
       <div class="up"><span id="ad-video-fajr-l">فيديو أذان الفجر (اختياري)</span><label class="ghost small">رفع فيديو<input type="file" accept="video/mp4,.mp4" onchange="upload('adhan-video-fajr',this.files[0])"></label><button class="x" id="ad-video-fajr-x" onclick="unload('adhan-video-fajr')">×</button></div>
       <p class="muted">يُشغّل الملف الصوتي أدناه إذا لم يوجد فيديو أو تعذّر تشغيله. لا يُستخدم يوتيوب للأذان.</p>
@@ -327,11 +332,12 @@
     <div class="card">
       <h2>🖋️ شعر ومقولات من اختياركم</h2>
       <p class="muted">أبيات شاعر معاصر أو مقولة تحبونها، تظهر في بطاقة «من اختياركم» كل يوم واحدة، مع اسم صاحبها والمصدر. محفوظة على تلفزيوناتكم فقط.</p>
+      <p class="muted">الصق القصيدة كاملة: كل شطر في سطر، وتُقسَم وحدها بيتين بيتين. ولفصلها بنفسك اترك سطرًا فارغًا.</p>
       <div class="row">
         <div><label>النوع</label><select id="pick-k"><option value="nabati">شعر عامي</option><option value="verse">شعر فصيح</option><option value="saying">مقولة</option><option value="folk">مثل</option></select></div>
-        <div><label>الشاعر أو القائل</label><input id="pick-who" maxlength="60"></div>
+        <div><label>الشاعر أو القائل</label><input id="pick-who" maxlength="60" list="poets"><datalist id="poets"><option>خالد الفيصل</option><option>بدر بن عبدالمحسن</option><option>إبراهيم خفاجي</option><option>غازي القصيبي</option><option>نزار قباني</option></datalist></div>
       </div>
-      <label>النص (في الشعر: كل شطر في سطر)</label><textarea id="pick-text" rows="4" maxlength="320"></textarea>
+      <label>النص</label><textarea id="pick-text" rows="6" maxlength="12000"></textarea>
       <label>المصدر (الديوان أو القصيدة أو الرابط)</label><input id="pick-src" maxlength="90">
       <button class="main" onclick="addPick()">إضافة</button>
       <ul id="pick-list"></ul>
@@ -764,7 +770,7 @@ function render(){
   renderScreens(); renderReport(); renderAlarm(); renderRules();
   $('start-power').checked = d.startOnPower !== false;
   $('adhan-apps').checked = d.adhanOverApps !== false; $('low-ram').value = ['on', 'off'].includes(d.lowRam) ? d.lowRam : 'auto';
-  ['main','fajr'].forEach(k=>{$('ad-video-'+k+'-l').textContent=(hasFile('adhan-video-'+k)?'✔ ':'')+(k==='main'?'فيديو الأذان الأساسي':'فيديو أذان الفجر');$('ad-video-'+k+'-x').hidden=!hasFile('adhan-video-'+k);});
+  ['main','fajr'].forEach(k=>{$('ad-video-'+k+'-l').textContent=(hasFile('adhan-video-'+k)?'✔ ':'')+(k==='main'?(STATE.adhanDefault?'أذان الحرم (المرفق مع المشروع)':'فيديو الأذان الأساسي'):'فيديو أذان الفجر');$('ad-video-'+k+'-x').hidden=!hasFile('adhan-video-'+k);});
   $('ad-main-l').textContent = hasFile('adhan-main') ? '✔ ملف الأذان مرفوع' : 'الملف الصوتي الاحتياطي للأذان'; $('ad-main-x').hidden = !hasFile('adhan-main');
   $('ad-fajr-l').textContent = hasFile('adhan-fajr') ? '✔ ملف أذان الفجر مرفوع' : 'ملف أذان الفجر (اختياري)'; $('ad-fajr-x').hidden = !hasFile('adhan-fajr');
   const tk = (STATE.tmdb || {}).token || '';
@@ -838,7 +844,7 @@ function renderScreens(){
     + l.map((x, i) => `<div class="scr"><div class="top"><span class="ic">${esc(x.icon || '👤')}</span><b>${esc(x.name)}</b>
         <button class="ghost small" onclick="showNow('${esc(x.id)}')">اعرض الحين</button><button class="x" onclick="delScreen(${i})" aria-label="حذف">×</button></div>
       ${x.kid ? facesRow(x) : ''}
-      ${x.kid ? `<div class="st"><button onclick="setStars('${esc(x.id)}', ${(+x.stars || 0) - 1})">−</button><span>⭐ ${+x.stars || 0}</span><button onclick="setStars('${esc(x.id)}', ${(+x.stars || 0) + 1})">+</button></div>${daysRow(x)}` : ''}
+      ${x.kid ? daysRow(x) : ''}
       <details><summary>البطاقات في شاشته</summary>${SCARDS.filter(([k]) => k !== 'stars' || x.kid).map(([k, t]) => `<div class="switch"><span>${t}</span><input type="checkbox" ${(x.cards || {})[k] === false ? '' : 'checked'} onchange="setCard(${i}, '${k}', this.checked)"></div>`).join('')}</details></div>`).join('');
 }
 function addScreen(){
@@ -868,19 +874,32 @@ function delScreen(i){ if(!confirm('حذف شاشة ' + screensList()[i].name + 
   if(hasFile('kid-' + x.id)) fetch('/api/upload?name=kid-' + x.id + '&del=1', {method: 'POST', headers: {'X-Device': DEVICE, 'X-Key': KEY}}).catch(() => {});   // their photo goes with them
   saveScreens(l); }
 function setCard(i, k, on){ const l = screensList().map(x => Object.assign({}, x)); l[i].cards = Object.assign({}, l[i].cards || {}, {[k]: on}); saveScreens(l, null, true); }
-// the last seven days, the oldest first: a tap gives that day its star, another takes it back
-const WEEK = [6, 5, 4, 3, 2, 1, 0], DAY_AR = ['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'];
+// the last seven days, the oldest first: a day is chosen (today until then) and given as many stars as it earned
+const WEEK = [6, 5, 4, 3, 2, 1, 0], DAY_AR = ['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'], STAR_DAY = {};
 const starsOn = (x, d) => Math.max(0, +(x.daily || {})[d] || 0);
+const starDay = id => WEEK.some(b => today(b) === STAR_DAY[id]) ? STAR_DAY[id] : today();
+const dayName = d => d === today() ? 'اليوم' : DAY_AR[new Date(d + 'T12:00:00').getDay()];
 function daysRow(x){
-  const heaped = WEEK.some(b => starsOn(x, today(b)) > 1) && WEEK.some(b => !starsOn(x, today(b)));
-  return '<div class="days">' + WEEK.map(b => { const d = today(b), v = starsOn(x, d), name = b ? DAY_AR[new Date(d + 'T12:00:00').getDay()] : 'اليوم';
-    return `<button class="${v ? 'on' : ''}" onclick="dayStar('${esc(x.id)}','${d}')" aria-label="${name}: ${v ? 'له نجمة، اضغط لسحبها' : 'بلا نجمة، اضغط لمنحها'}"><b>${v > 1 ? '★' + v : v ? '★' : '☆'}</b>${name}</button>`; }).join('') + '</div>'
-    + (heaped ? `<button class="ghost small" onclick="spreadStars('${esc(x.id)}')">وزّع النجوم المتكدسة على الأيام الفارغة</button>` : '');
+  const id = esc(x.id), at = starDay(x.id), n = starsOn(x, at), heaped = WEEK.some(b => starsOn(x, today(b)) > 2) && WEEK.some(b => !starsOn(x, today(b)));
+  return '<div class="days">' + WEEK.map(b => { const d = today(b), v = starsOn(x, d);
+    return `<button class="${v ? 'on' : ''}${d === at ? ' sel' : ''}" onclick="STAR_DAY['${id}']='${d}';renderScreens()" aria-pressed="${d === at}" aria-label="${dayName(d)}، النجوم ${v}"><b>${v > 1 ? '★' + v : v ? '★' : '☆'}</b>${dayName(d)}</button>`; }).join('') + '</div>'
+    + `<div class="st"><button onclick="giveStar('${id}', -1)" ${n ? '' : 'disabled'} aria-label="سحب نجمة">−</button><span>${dayName(at)}: ${n}</span><button onclick="giveStar('${id}', 1)" aria-label="منح نجمة">+</button>
+      <button class="sum" onclick="starSum('${id}')">المجموع ${+x.stars || 0}</button></div>`
+    + (heaped ? `<button class="ghost small" onclick="spreadStars('${id}')">وزّع النجوم المتكدسة على الأيام الفارغة</button>` : '');
 }
 const saveChild = (id, change) => saveScreens(screensList().map(x => x.id === id ? Object.assign({}, x, change(x)) : x), null, true);
-function dayStar(id, d){
-  return saveChild(id, x => { const by = starsOn(x, d) ? -1 : 1;
-    return {stars: Math.max(0, (+x.stars || 0) + by), daily: Object.assign({}, x.daily, {[d]: starsOn(x, d) + by})}; });
+// one star more or less, on the chosen day (or the one named), and in the total with it
+function giveStar(id, by, day){
+  const d = day || starDay(id);
+  return saveChild(id, x => { const n = Math.max(0, starsOn(x, d) + by), daily = Object.assign({}, x.daily, {[d]: n});
+    for(const k of Object.keys(daily)) if(new Date(k + 'T12:00:00').getTime() < Date.now() - 40*86400000) delete daily[k];
+    return {stars: Math.max(0, (+x.stars || 0) + (day ? by : n - starsOn(x, d))), daily}; });
+}
+// the total alone, for stars spent on a present or counted before this page
+function starSum(id){
+  const x = screensList().find(k => k.id === id), t = prompt('مجموع النجوم (تبقى نجوم الأيام كما هي)', +x.stars || 0), n = Math.round(+String(t).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+  if(t === null || String(t).trim() === '' || !(n >= 0 && n < 100000)) return;
+  return saveChild(id, () => ({stars: n}));
 }
 // a day's second star and beyond, each to the nearest day that has none: the total stays as it is
 function spreadStars(id){
@@ -891,17 +910,6 @@ function spreadStars(id){
       daily[from] = many(from) - 1; daily[to] = 1;
     }
     return {daily}; });
-}
-// the total, and each day's stars (the TV shows the last seven days)
-function setStars(id, n, quiet){
-  const l = screensList().map(x => {
-    if(x.id !== id) return x;
-    const delta = Math.max(0, n) - (+x.stars || 0), daily = Object.assign({}, x.daily || {});
-    daily[today()] = Math.max(0, (+daily[today()] || 0) + delta);
-    for(const d of Object.keys(daily)) if(new Date(d + 'T12:00:00').getTime() < Date.now() - 40*86400000) delete daily[d];
-    return Object.assign({}, x, {stars: Math.max(0, n), daily});
-  });
-  return saveScreens(l, null, quiet);
 }
 function showNow(id){ saveScreens(screensList(), {now: {id, at: Date.now()}}, true).then(() => toast('تظهر الحين على التلفزيون')); }
 function setGuest(on){ save('guest', {on, text: $('guest-text').value.trim()}); }
@@ -1078,7 +1086,7 @@ function toggleTask(i){
   t[i] = Object.assign({}, t[i], {done, doneAt: done ? Date.now() : 0});
   save('tasks', t, true);
   const sc = screensList().find(x => x.id === t[i].who);
-  if(sc && sc.kid) setStars(sc.id, (+sc.stars || 0) + (done ? 1 : -1), true);
+  if(sc && sc.kid) giveStar(sc.id, done ? 1 : -1, today());
 }
 function clearDone(){ save('tasks', (STATE.tasks || []).filter(t => !t.done)); }
 function delItem(section, i){ if(!confirm('حذف؟')) return; const a = (STATE[section] || []).slice(); a.splice(i, 1); save(section, a); }
@@ -1105,7 +1113,17 @@ function addFamily(){
 function addPick(){
   const text = $('pick-text').value.trim(), who = $('pick-who').value.trim(), src = $('pick-src').value.trim();
   if(!text || !who || !src) return toast('اكتب النص واسم صاحبه والمصدر', true);
-  save('picks', [...(STATE.picks || []), {id: uid(), k: $('pick-k').value, text, who, src}].slice(-200));
+  // a whole poem at once: a blank line parts one card from the next, and a longer piece is cut every four lines (two verses)
+  const k = $('pick-k').value, poem = k === 'verse' || k === 'nabati', parts = [];
+  for(const piece of text.split(/\n\s*\n/)){
+    const lines = piece.split('\n').map(s => s.trim()).filter(Boolean);
+    if(!poem || lines.length <= 4) parts.push(lines.join('\n')); else for(let i = 0; i < lines.length; i += 4) parts.push(lines.slice(i, i + 4).join('\n'));
+  }
+  const cards = parts.filter(Boolean);
+  if(cards.some(c => c.length > 320)) return toast('في النص قطعة أطول من ٣٢٠ حرفًا، افصلها بسطر فارغ', true);
+  const all = [...(STATE.picks || []), ...cards.map((c, i) => ({id: uid() + i, k, text: c, who, src}))];
+  if(all.length > 200) return toast('الحد ٢٠٠ قطعة، احذف بعضها أولًا', true);
+  save('picks', all).then(() => cards.length > 1 && toast('أضيفت ' + cards.length + ' قطعة، كل يوم واحدة'));
   ['pick-text', 'pick-src'].forEach(k => $(k).value = '');
 }
 function saveSleep(){ save('sleep', {from: $('sleep-from').value || '00:00', to: $('sleep-to').value || '', off: $('sleep-off').checked}); }

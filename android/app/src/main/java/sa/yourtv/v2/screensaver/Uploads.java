@@ -6,6 +6,10 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.security.MessageDigest;
 
 /**
  * The household's own files, sent from the phone page and kept on this TV only (and its sister TV, ControlSync):
@@ -15,6 +19,10 @@ import java.io.FileOutputStream;
 final class Uploads {
     static final int MAX = 12_000_000;
     static final int VIDEO_MAX = 64_000_000;
+    /** the project's adhan (docs/PHOTO-CREDITS.md), for a house that has sent none of its own */
+    static final String GIVEN = "adhan-default";
+    private static final String GIVEN_SHA = "459d803d24c04468c67b7f6ea612e0c39902f2267703c84f511aafbbd8881311";
+    private static final Object GIVEN_LOCK = new Object();
 
     private Uploads() {}
 
@@ -30,6 +38,47 @@ final class Uploads {
 
     static File file(Context c, String name) {
         return okName(name) ? new File(dir(c), name) : null;
+    }
+
+    /** the project's adhan where it is wanted and here, or null */
+    static File given(Context c) {
+        File f = new File(dir(c), GIVEN);
+        return f.isFile() && !ownAdhan(c) ? f : null;
+    }
+
+    private static boolean ownAdhan(Context c) {
+        for (String n : new String[]{"adhan-video-main", "adhan-main"}) if (new File(dir(c), n).length() > 0) return true;
+        return false;
+    }
+
+    /** Downloads the project's adhan once (18 MB), and removes it where the house has its own or wants no adhan. Blocking. */
+    static void fetchGiven(Context c) {
+        synchronized (GIVEN_LOCK) {
+            JSONObject d = ControlStore.display(c);
+            File f = new File(dir(c), GIVEN), tmp = new File(dir(c), GIVEN + ".tmp");
+            if (ownAdhan(c) || "off".equals(d.optString("adhanMode")) || !d.optBoolean("adhanSound", true)) { f.delete(); return; }
+            if (f.isFile() || f.getParentFile().getUsableSpace() < 150_000_000L) return;
+            HttpURLConnection con = null;
+            try {
+                con = (HttpURLConnection) new URL(PhotoCache.REPO + "assets/adhan/haram.webm").openConnection();
+                con.setConnectTimeout(15000);
+                con.setReadTimeout(30000);
+                if (con.getResponseCode() != HttpURLConnection.HTTP_OK) return;
+                MessageDigest sha = MessageDigest.getInstance("SHA-256");
+                try (InputStream in = con.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[65536];
+                    long all = 0;
+                    for (int n; (n = in.read(buf)) > 0 && (all += n) <= VIDEO_MAX; ) { out.write(buf, 0, n); sha.update(buf, 0, n); }
+                }
+                StringBuilder hex = new StringBuilder();
+                for (byte x : sha.digest()) hex.append(String.format("%02x", x));
+                if (GIVEN_SHA.contentEquals(hex) && tmp.renameTo(f)) ControlServer.rev++;   // the screen page sees it within a second
+            } catch (Exception ignored) {   // offline: the next update tries again
+            } finally {
+                if (con != null) con.disconnect();
+                tmp.delete();
+            }
+        }
     }
 
     static synchronized void save(Context c, String name, byte[] data, long at, String type) throws Exception {
@@ -77,6 +126,7 @@ final class Uploads {
     }
 
     static String type(Context c, String name) {
+        if (GIVEN.equals(name)) return "video/webm";
         JSONObject f = list(c).optJSONObject(name);
         String t = f == null ? "" : f.optString("type");
         return t.matches("(audio|image|video)/[a-z0-9.+-]{2,30}") ? t : name.startsWith("fam-") ? "image/jpeg" : name.startsWith("adhan-video-") ? "video/mp4" : "audio/mpeg";

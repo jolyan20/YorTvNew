@@ -17,16 +17,16 @@ const pass = s => console.log('PASS ' + s);
 { // ---- the adhan
   const code = cut('function playAdhan(cur){', '// the adhan at the household');
   const f = { size: 2000, at: 1 };
-  const tv = (files, mode = 'full') => {
+  const tv = (files, mode = 'full', given = false) => {
     const tags = [], asked = [], none = { add() {}, remove() {}, toggle() {} };
     let back = 0;
     const host = { classList: none, replaceChildren() {}, prepend() {} }, week = { classList: none };
     const c = vm.createContext({ TV: p => p, kahfStop() {}, quiet: o => asked.push(o.hold), HARAM_HELD: false, haramLive() {}, ADHAN_DONE: '', ADHAN_FINISHED: '', ADHAN_ACTIVE: false, ADHAN_STOP: null, Date, Math,
-      todayKey: () => 'day', adhanMode: () => mode, adhanWords: () => '', adhanVolume() {}, CTRL: { files }, renderPanel: () => back++, setTimeout: () => 1, clearTimeout() {},
+      todayKey: () => 'day', adhanMode: () => mode, adhanWords: () => '', adhanVolume() {}, CTRL: { files, adhanDefault: given }, renderPanel: () => back++, setTimeout: () => 1, clearTimeout() {},
       localStorage: { getItem: () => null, setItem() {} },
       document: { getElementById: () => host, querySelector: () => week, createElement: tag => { const m = { tag, currentTime: 0, setAttribute() {}, removeAttribute() {}, load() {}, pause() {}, play: () => Promise.resolve() }; tags.push(m); return m; } } });
     vm.runInContext(code, c);
-    return { c, tags, asked, back: () => back, play: () => c.playAdhan({ key: 'Dhuhr' }) };
+    return { c, tags, asked, back: () => back, play: (key = 'Dhuhr') => c.playAdhan({ key }) };
   };
   let t = tv({ 'adhan-video-main': f, 'adhan-main': f });
   t.play(); assert.equal(t.tags[0].tag, 'video'); assert(t.c.ADHAN_ACTIVE);
@@ -45,6 +45,12 @@ const pass = s => console.log('PASS ' + s);
   t = tv({ 'adhan-video-main': f }, 'off'); t.play(); assert.equal(t.tags.length, 0);
   t = tv({}); t.play(); assert(!t.c.ADHAN_ACTIVE);
   pass('adhan: the takbir alone, off, and no file');
+  t = tv({}, 'full', true); t.play(); assert.equal(t.tags[0].tag, 'video'); assert(/\/file\/adhan-default/.test(t.tags[0].src)); t.tags[0].onended(); assert.equal(t.back(), 1);
+  t = tv({}, 'full', true); t.play('Fajr'); assert.equal(t.tags.length, 0);
+  t = tv({ 'adhan-main': f }, 'full', true); t.play(); assert.equal(t.tags[0].tag, 'audio'); assert(/adhan-main/.test(t.tags[0].src));
+  t = tv({ 'adhan-video-main': f }, 'full', true); t.play(); assert(/adhan-video-main/.test(t.tags[0].src));
+  t = tv({}, 'off', true); t.play(); assert.equal(t.tags.length, 0);
+  pass("adhan: the project's own where the house has none, never at Fajr, and off stays off");
 }
 
 { // ---- the Haram's broadcast by itself

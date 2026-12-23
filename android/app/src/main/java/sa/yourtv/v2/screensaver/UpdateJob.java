@@ -30,6 +30,7 @@ public class UpdateJob extends JobService {
         new Thread(new Runnable() {
             @Override public void run() {
                 Updater.check(getApplicationContext(), false);
+                Uploads.fetchGiven(getApplicationContext());
                 jobFinished(p, false);
             }
         }).start();

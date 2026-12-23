@@ -632,7 +632,8 @@ function renderAdhan(mins){
   el.classList.add('on');
   if(mins < cur.h*60 + cur.mi + 1) playAdhan(cur);
 }
-// The adhan, once per prayer in its first minute: the household's own file (video or sound), in the cards' place,
+// The adhan, once per prayer in its first minute: the household's own file (video or sound), or the project's where it
+// has sent none (not at Fajr, whose adhan has a line more), in the cards' place,
 // in full or the opening takbirs only (its first 30 s). Chosen on the phone page, Fajr apart: full | takbir | off.
 let ADHAN_DONE = '', ADHAN_FINISHED = '', ADHAN_ACTIVE = false, ADHAN_STOP = null;
 function adhanMode(fajr){
@@ -650,6 +651,7 @@ function playAdhan(cur){
   const files=CTRL.files || {}, own=n=>files[n] && files[n].size>0;
   const video=cur.key==='Fajr' && own('adhan-video-fajr') ? 'adhan-video-fajr' : own('adhan-video-main') ? 'adhan-video-main' : null;
   const audio=cur.key==='Fajr' && own('adhan-fajr') ? 'adhan-fajr' : own('adhan-main') ? 'adhan-main' : null;
+  const given=!video && !audio && cur.key!=='Fajr' && CTRL.adhanDefault ? 'adhan-default' : null;
   const host=document.getElementById('adhan'), week=document.querySelector('.week');
   let media=null, timer=null, finished=false;
   const stopMedia=()=>{clearTimeout(timer);if(media){media.onended=media.onerror=media.onplaying=media.ontimeupdate=null;media.pause();media.removeAttribute('src');media.load();media=null;}};
@@ -666,7 +668,7 @@ function playAdhan(cur){
     if(!name){finish();return;}
     ADHAN_ACTIVE=true;week.classList.add('adhan-playing');host.classList.add('on');host.replaceChildren();host.__h=null;
     media=document.createElement(isVideo?'video':'audio');media.preload='auto';media.muted=false;media.setAttribute('playsinline','');
-    media.src=TV(`/file/${name}?v=${files[name].at}`);
+    media.src=TV(`/file/${name}?v=${(files[name] || {}).at || 0}`);
     host.classList.toggle('pic',isVideo);
     host.innerHTML=adhanWords(cur,isVideo);host.prepend(media);
     const current=media, late=()=>(Date.now()-t0)/1000;
@@ -685,16 +687,16 @@ function playAdhan(cur){
       if(current.duration && to>current.duration-1){jumps=2;return;}
       seen=current.currentTime=to;
     };
-    media.ontimeupdate=()=>{if(mode==='takbir' && current.currentTime>=30){finish();return;}if(current.currentTime>seen+.2){seen=current.currentTime;watch(15000);}};
+    media.ontimeupdate=()=>{if(mode==='takbir' && current.currentTime>=(given?35:30)){finish();return;}if(current.currentTime>seen+.2){seen=current.currentTime;watch(15000);}};
     const go=()=>{if(media!==current)return;try{if(from)current.currentTime=from;const play=current.play();if(play)play.catch(e=>{if(e.name!=='AbortError')fail();});}catch(e){fail();}};
     watch(wait+20000);
     if(wait)setTimeout(go,wait);else go();
   };
-  if(video || audio){
+  if(video || audio || given){
     if(CTRL.quran && CTRL.quranCard){HARAM_HELD=true;haramLive(false);}   // the broadcast gives its place to the adhan
     adhanVolume(true); quiet({hold: 660});   // a recitation is not left to run under the adhan
   }
-  start(video || audio,!!video,0,3);
+  start(video || audio || given,!!(video || given),0,3);
 }
 // the adhan at the household's level (20 of 100 unless the phone page says otherwise), the TV's own volume after
 function adhanVolume(on){
@@ -1379,8 +1381,8 @@ function starsSlide(kid){
   const days = Array.from({length: 7}, (_, i) => { const d = new Date(Date.now() - (6 - i) * 86400000);
     return {k: IDF('en-CA', {timeZone: CONFIG.timezone}).format(d), wd: new Date(d.toLocaleString('en-US', {timeZone: CONFIG.timezone})).getDay()}; });
   const max = Math.max(1, ...days.map(d => +daily[d.k] || 0));
-  const week = days.map((d, i) => { const v = +daily[d.k] || 0;   // a star a day: the stars themselves; more on some day: columns
-    return `<span>${max > 1 ? `${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>` : `<em class="${v ? 'on' : ''}">${ic('star')}</em>`}${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
+  const week = days.map((d, i) => { const v = +daily[d.k] || 0;   // up to four in a day: the stars themselves, one over another; more: columns
+    return `<span>${max > 4 ? `${v ? `<b>${v}</b>` : ''}<i style="height:${Math.round(v / max * 60)}%"></i>` : `<em class="${v ? 'on' : ''}${max > 1 ? ' many' : ''}">${ic('star').repeat(v || 1)}</em>`}${i === 6 ? 'اليوم' : DAYN[d.wd]}</span>`; }).join('');
   const today = +daily[days[6].k] || 0;
   return {ic: 'star', title: `نجوم ${kid.name}`, rows: [`<li class="mid">${kidFace(kid)}<b class="big gold">${n}</b><span class="l">${today ? `نجوم اليوم ${today}` : 'ابدأ جمع نجوم اليوم'}</span></li>`, `<li class="wk">${week}</li>`]};
 }

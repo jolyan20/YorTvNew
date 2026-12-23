@@ -141,6 +141,7 @@ final class ControlStore {
             o.put("gameUsed", p.getString("gameUsed", ""));
             try { o.put("selftest", new JSONObject(p.getString("selftest", "{}"))); } catch (Exception ignored) { }   // today's minutes on the PlayStation: "date:seconds"
             o.put("files", Uploads.list(c));   // the household's own files: the adhan, birthday photos
+            o.put("adhanDefault", Uploads.given(c) != null);   // none of its own: the project's adhan plays
             o.put("me", me(c));                // which TV this is: items and settings can be for one TV only
             o.put("tvs", tvs(c));
             // can this TV draw over other apps (game time, notices over the PlayStation or YouTube)?
