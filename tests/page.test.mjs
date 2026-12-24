@@ -284,7 +284,7 @@ const TESTS = {
     const cards = await both(() => { turnCard(); return [CARD_TURN, rotatingCard().title]; });
     check('the same card on both', JSON.stringify(cards[0]) === JSON.stringify(cards[1]), JSON.stringify(cards));
     const at = await a.evaluate(() => Date.now()) + 1500;
-    await both(at => { loadControl = () => { }; CTRL.message = { text: 'العشاء جاهز', style: 'info', at: at - 1500, showAt: at, until: at + 6e4, sound: 'off' }; renderMessage(); }, at);
+    await both(at => { const message = { text: 'العشاء جاهز', style: 'info', at: at - 1500, showAt: at, until: at + 6e4, sound: 'off' }; const read = forThisTv; forThisTv = o => ({ ...read(o), message }); CTRL.message = message; renderMessage(); loadControl(); }, at);   // and the settings, read again meanwhile, still hold it
     const on = () => document.getElementById('msgbox').classList.contains('on'), early = await both(on);
     await wait(1600);
     const later = await Promise.all([a, b].map(x => x.until(() => document.getElementById('msgbox').classList.contains('on'), 4000)));   // a busy computer draws it a little late
