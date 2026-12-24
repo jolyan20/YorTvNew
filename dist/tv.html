@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xyjaCbC01nlr+QigxU3jHXexrffsDemsDlOfLaqI0kI=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5cqxhDvnJIFUmVmJu/2xKe64LfAfyeMkGeFeIoh8A4c=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -2569,7 +2569,7 @@ function summaryTime(){
 function summarySlide(){
   const row = (icon, label, v) => `<li class="sm">${tl(icon)}<span class="k">${label}</span><span class="one">${v}</span></li>`;
   const rows = [], t = FORECAST[0];
-  if(t) rows.push(row(wxIcon(t.code, false), 'الطقس', `${WX_CODES[t.code] || ''}، من ${Math.round(t.lo)}° إلى ${Math.round(t.hi)}°`));
+  if(t) rows.push(row(wxIcon(t.code, false), 'الطقس', `${sky(t)}، من ${deg(t.lo)}° إلى ${deg(t.hi)}°`));
   const now = Date.now(), today = todayKey();
   const open = myTasks().filter(x => !x.done), dueToday = open.filter(x => x.due && x.due.slice(0, 10) === today);
   const rems = todaysReminders().filter(x => !x.past);
@@ -2815,20 +2815,23 @@ function prayerRows(){
   });
 }
 
-// the weather now, as last heard: the temperature, the code (or 'dust'), how it feels
-let WX = null;
+// the weather hour by hour, as last heard: the temperature, how it feels, the code (or 'dust') and the source's own word
+let HOURS = [];
+const wxNow = () => HOURS.filter(h => h.t <= Date.now()).pop() || HOURS[0];
+const sky = w => w.word || WX_CODES[w.code] || '';
+const deg = v => { const r = Math.round(v); return r - v === .5 && r % 2 ? r - 1 : r; };   // 10.5 is 10 and 11.5 is 12, as the Center's app showed them
 const dayName = (d, i) => i === 0 ? 'غدًا' : esc(IDF(GREG,{timeZone:'UTC',weekday:'long'}).format(new Date(d.date + 'T12:00:00Z')));
-const wxWord = () => WX ? WX.word || WX_CODES[WX.code] || '' : '';
 function forecastRows(){
-  return FORECAST.map((d, i) => `<li class="tk">${ic(wxIcon(d.code, false))}<span>${i ? dayName(d, i - 1) : 'اليوم'} <small class="l">${WX_CODES[d.code] || ''}</small></span><span class="n36">${Math.round(d.hi)}° <small class="l">${Math.round(d.lo)}°</small></span></li>`);
+  return FORECAST.map((d, i) => `<li class="tk">${ic(wxIcon(d.code, false))}<span>${i ? dayName(d, i - 1) : 'اليوم'} <small class="l">${sky(d)}</small></span><span class="n36">${deg(d.hi)}° <small class="l">${deg(d.lo)}°</small></span></li>`);
 }
 // the weather's panel: now, how it feels, today's range, and the next four days; what to wear when it is cold
 function weatherPanel(){
-  if(!FORECAST.length || !WX) return hd('sun', 'الطقس') + '<div class="l">يُحمَّل الطقس…</div>';
-  const t = FORECAST[0], tip = coatTip(), night = isNight(), icon = wxIcon(WX.code, night);
-  return hd(icon, 'الطقس', wxWord() + (tip ? `<span class="coat">${ic('coat')}${tip}</span>` : ''))
-    + `<div class="wx"><div><div class="w0">${ic(icon)}<span class="n48">${WX.temp}°</span></div>${WX.feels == null ? '' : `<div class="l">المحسوسة ${WX.feels}°</div>`}<div class="l">من ${Math.round(t.lo)}° إلى ${Math.round(t.hi)}°</div></div>`
-    + `<div class="days">${FORECAST.slice(1, 5).map((d, i) => `<div>${dayName(d, i)}${ic(wxIcon(d.code, false))}<b>${Math.round(d.hi)}°</b> ${Math.round(d.lo)}°</div>`).join('')}</div></div>`;
+  const w = wxNow();
+  if(!FORECAST.length || !w) return hd('sun', 'الطقس') + '<div class="l">يُحمَّل الطقس…</div>';
+  const t = FORECAST[0], tip = coatTip(), night = isNight(), icon = wxIcon(w.code, night);
+  return hd(icon, 'الطقس', sky(w) + (tip ? `<span class="coat">${ic('coat')}${tip}</span>` : ''))
+    + `<div class="wx"><div><div class="w0">${ic(icon)}<span class="n48">${deg(w.temp)}°</span></div><div class="l">المحسوسة ${deg(w.feels)}°</div><div class="l">من ${deg(t.lo)}° إلى ${deg(t.hi)}°</div></div>`
+    + `<div class="days">${FORECAST.slice(1, 5).map((d, i) => `<div>${dayName(d, i)}${ic(wxIcon(d.code, false))}<b>${deg(d.hi)}°</b> ${deg(d.lo)}°</div>`).join('')}</div></div>`;
 }
 
 // matches card: results first (the winner bright, the loser faded), then what is still to be played
@@ -2873,46 +2876,59 @@ function hadithOfDay(k){
 }
 
 const WX_CODES = {
-  0:'صافي',1:'صافي غالباً',2:'غائم جزئياً',3:'غائم',45:'ضباب',48:'ضباب متجمد',
+  0:'صحو',1:'صحو غالباً',2:'غائم جزئياً',3:'غائم',45:'ضباب',48:'ضباب متجمد',
   51:'رذاذ',53:'رذاذ',55:'رذاذ كثيف',56:'رذاذ متجمد',57:'رذاذ متجمد',
   61:'مطر خفيف',63:'مطر',65:'مطر غزير',66:'مطر متجمد',67:'مطر متجمد',
   71:'ثلج خفيف',73:'ثلج',75:'ثلج كثيف',77:'حبيبات ثلج',
   80:'زخات خفيفة',81:'زخات مطر',82:'زخات غزيرة',85:'زخات ثلج',86:'زخات ثلج',
   95:'عواصف رعدية',96:'عواصف مصحوبة ببرد',99:'عواصف قوية'
 };
-// how cold it feels (Open-Meteo's apparent temperature), and when to put on something heavy: at or under 15°
-let FEELS = null;
+// when to put on something heavy: while it feels like 15° or less
 function coatTip(){
-  if(!FEELS || FEELS.now == null) return '';
-  if(FEELS.now <= 15) return 'البس شيئًا ثقيلًا';
-  const x = FEELS.h.find(h => h.t > Date.now() && h.v != null && h.v <= 15);
+  const w = wxNow();
+  if(!w) return '';
+  if(w.feels <= 15) return 'البس شيئًا ثقيلًا';
+  const x = HOURS.find(h => h.t > Date.now() && h.feels <= 15);
   return x ? `البس شيئًا ثقيلًا من ${fmtTime(x.t)}` : '';
 }
+// The weather is the National Center for Meteorology's own: the figures and the words of its app and its site, for the
+// next 24 hours and five days. Only while it does not answer is it Open-Meteo's. Dust is said when the source says so,
+// never worked out from the particles in the air.
+const NCM_SKY = {1:[0,'صحو'],2:[2,'غائم جزئي'],3:[2,'غائم جزئي'],4:[3,'غائم'],5:[63,'أمطار'],6:[63,'أمطار وبرد'],7:[73,'ثلوج'],8:[63,'أمطار'],
+  9:[71,'ثلوج خفيفة'],10:[63,'أمطار وبرد'],11:[45,'ضباب خفيف'],12:[45,'ضباب كثيف'],13:[73,'أمطار ثلجية'],14:[95,'سحب رعدية'],
+  15:[61,'أمطار خفيفة'],16:['dust','عاصفة رملية']};   // by night its numbers are 100 higher
+async function askNcm(hour, from, steps, names){
+  const q = new URLSearchParams({hour, parameters: names.join(','), model: 'mix', resolution: `PT${hour}H`, coordinate: `${PLACE.lat},${PLACE.lon}`,
+    startdate: new Date(from).toISOString(), enddate: new Date(from + steps * hour * 3600000).toISOString()});
+  const r = await fetchT('https://www.ncm.gov.sa/api/meteo/point-query?' + q, 12000);
+  if(!r.ok) throw 0;
+  const all = (await r.json()).data.data, v = names.map(n => all.find(x => x.parameter === n).coordinates[0].dates);
+  return v[0].map((d, i) => ({t: Date.parse(d.date), v: v.map(x => x[i] && x[i].value)}))
+    .filter(x => x.v.every(n => typeof n === 'number' && n > -60) && NCM_SKY[x.v[0] % 100])   // it marks what it lacks with -999
+    .map(x => { const [code, word] = NCM_SKY[x.v[0] % 100]; return {...x, code, word}; });
+}
+async function ncmWeather(){
+  const now = Date.now(), [hours, days] = await Promise.all([
+    askNcm(1, now - now % 3600000, 24, ['weather_symbol_1h:idx', 't_2m:C', 'relative_humidity_2m:p', 'wind_speed_10m:kmh']),
+    askNcm(24, Date.parse(todayKey() + 'T00:00:00+03:00'), 4, ['weather_symbol_24h:idx', 't_max_2m_24h:C', 't_min_2m_24h:C'])]);
+  if(!hours.length || hours[0].t > now || days.length < 5) throw 0;
+  // how it feels: Steadman's formula, from the temperature, the humidity and the wind
+  return [hours.map(({t, code, word, v: [, c, rh, kmh]}) => ({t, code, word, temp: c,
+      feels: c + .33 * rh / 100 * 6.105 * Math.exp(17.27 * c / (237.7 + c)) - .7 * kmh / 3.6 - 4})),
+    days.map(({t, code, word, v: [, hi, lo]}) => ({date: new Date(t + 3*3600000).toISOString().slice(0, 10), code, word, hi, lo}))];
+}
+async function openMeteo(){
+  const r = await fetchT(`https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}&timezone=${encodeURIComponent(CONFIG.timezone)}`
+    + '&hourly=temperature_2m,apparent_temperature,weather_code&forecast_hours=24&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=5', 12000);
+  if(!r.ok) throw 0;
+  const {hourly: h, daily: d} = await r.json();
+  return [h.time.map((t, i) => ({t: Date.parse(t + ':00+03:00'), code: h.weather_code[i], temp: h.temperature_2m[i], feels: h.apparent_temperature[i]})).filter(x => x.temp != null && x.feels != null),
+    d.time.map((t, i) => ({date: t, code: d.weather_code[i], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i]})).filter(x => x.hi != null && x.lo != null)];
+}
 async function loadWeather(){
-  const q = `latitude=${PLACE.lat}&longitude=${PLACE.lon}&timezone=${encodeURIComponent(CONFIG.timezone)}`;
-  try{
-    const r = await fetchT(`https://api.open-meteo.com/v1/forecast?${q}&current=temperature_2m,apparent_temperature,weather_code&hourly=apparent_temperature&forecast_hours=24`
-                         + `&daily=temperature_2m_max,temperature_2m_min,weather_code&forecast_days=5`, 12000);
-    if(!r.ok) throw 0;
-    const j = await r.json();
-    const c = j.current;
-    WX = {temp: Math.round(c.temperature_2m), code: c.weather_code, feels: c.apparent_temperature == null ? null : Math.round(c.apparent_temperature)};
-    FEELS = {now: c.apparent_temperature, h: ((j.hourly || {}).time || []).map((t, i) => ({t: Date.parse(t + ':00+03:00'), v: j.hourly.apparent_temperature[i]}))};
-    const dl = j.daily || {};
-    FORECAST = (dl.time || []).map((t, i) => ({date:t, code:dl.weather_code?.[i],
-      hi:dl.temperature_2m_max?.[i], lo:dl.temperature_2m_min?.[i]})).filter(x => x.hi != null && x.lo != null);
-    renderV2();
-    if(CONFIG.panel === 'forecast') renderPanel();
-  }catch(e){ return; }   // keep the last reading; with none only the city shows
-
-  // dust overrides the condition word: PM10 in µg/m³
-  try{
-    const r = await fetchT(`https://air-quality-api.open-meteo.com/v1/air-quality?${q}&current=pm10,dust`, 12000);
-    if(!r.ok) throw 0;
-    const c = (await r.json()).current || {};
-    const pm = Math.max(c.pm10 || 0, c.dust || 0);
-    if(pm >= 150 && WX){ WX.code = 'dust'; WX.word = pm >= 400 ? 'غبار كثيف' : 'غبار'; renderV2(); }
-  }catch(e){}
+  try{ [HOURS, FORECAST] = await ncmWeather().catch(openMeteo); }catch(e){ return; }   // neither answers: keep what is there
+  renderV2();
+  if(CONFIG.panel === 'forecast') renderPanel();
 }
 
 // sleep mode: the hours come from the phone page (default: midnight until Fajr); it may span midnight
@@ -3060,7 +3076,7 @@ function showRows(it, now){
 }
 function renderV2(){
   const w = document.getElementById('v2-forecast');
-  if((FORECAST.length && WX) || !w.querySelector('.wx')) softHTML(w, weatherPanel());   // else the saved one, until it answers
+  if((FORECAST.length && HOURS.length) || !w.querySelector('.wx')) softHTML(w, weatherPanel());   // else the saved one, until it answers
   const sc = SCREEN(), kids = GUEST() || !cardOn('stars') ? [] : KIDS().filter(k => sc.id === 'family' || k.id === sc.id);
   const turn = Math.floor(Date.now() / 15000), page = (l, n) => l.length > n ? l.slice(turn % Math.ceil(l.length / n) * n).concat(l).slice(0, n) : l;   // a new page every 15 s, never half empty
   document.querySelector('.stage').classList.toggle('nokids', !kids.length);

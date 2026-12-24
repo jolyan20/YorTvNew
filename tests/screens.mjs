@@ -10,7 +10,7 @@ const browser = await launch();
 async function screen(name, time, more, js) {
   const at = Date.parse(`2027-01-14T${time}:00+03:00`);
   const p = await browser.open(PAGE + '#teams=136013&panel=verse&city=' + encodeURIComponent('الرياض'), { width: 1600, height: 900, route: demo(at, more), init: clockAt(at) });
-  await p.until(() => WX && PRAYERS.length && TODAY_GAMES.length && Object.keys(SERIES).length > 3, 9000);
+  await p.until(() => HOURS.length && PRAYERS.length && TODAY_GAMES.length && Object.keys(SERIES).length > 3, 9000);
   await p.evaluate(() => { turnCard = () => { }; loadControl = () => { }; });
   if (js) await p.evaluate(js);
   await wait(1500);

@@ -50,10 +50,14 @@ export function demo(at, more = {}) {
       solarHijriDate: { year: 1405, month: 10, day: 24, nameAr: 'الجدي' }, prayerTimes: Object.fromEntries(Object.entries(PRAYERS).map(([k, v]) => [k.toLowerCase(), v])),
       seasons: { starSeasonName: 'نوء الشولة', starSeasonDay: 13, farmerSeasonName: 'المربعانية', farmerSeasonDay: 39 } });
     if (/aladhan/.test(url)) return json({ code: 200, data: { timings: PRAYERS } });
-    if (/air-quality/.test(url)) return json({ current: { pm10: 40, dust: 20 } });
-    if (/open-meteo/.test(url)) return json({ current: { temperature_2m: more.night ? 13.4 : 19.2, apparent_temperature: more.night ? 11.2 : 17.6, weather_code: more.night ? 1 : 2 },
-      hourly: { time: Array.from({ length: 24 }, (_, i) => new Date(at + (3 + i) * H).toISOString().slice(0, 13) + ':00'), apparent_temperature: Array(24).fill(16) },
-      daily: { time: days, weather_code: [2, 0, 1, 61, 3], temperature_2m_max: [20, 21, 22, 18, 17], temperature_2m_min: [9, 10, 11, 10, 8] } });
+    if (/point-query/.test(url)) {   // the Center's weather, as its site gives it: hour by hour, or day by day
+      const q = new URL(url).searchParams, hour = +q.get('hour'), from = Date.parse(q.get('startdate')), sky = { now: more.night ? [101, 13.4, 60, 6] : [2, 19.2, 50, 8], days: [[2, 20, 9], [1, 21, 10], [2, 22, 11], [15, 18, 10], [4, 17, 8]], ...more.sky };
+      if (sky.down) return sky.down;
+      const rows = hour === 24 ? sky.days : Array.from({ length: 25 }, (_, i) => (sky.hours || [])[i] || sky.now);
+      return json({ success: true, data: { data: q.get('parameters').split(',').map((parameter, k) => ({ parameter, coordinates: [{ dates: rows.map((r, i) => ({ date: new Date(from + i * hour * H).toISOString(), value: r[k] })) }] })) } });
+    }
+    if (/open-meteo/.test(url)) return json({ hourly: { time: Array.from({ length: 24 }, (_, i) => new Date(at + (3 + i) * H).toISOString().slice(0, 13) + ':00'), temperature_2m: Array(24).fill(16.6), apparent_temperature: Array(24).fill(13.2), weather_code: Array(24).fill(0) },
+      daily: { time: days, weather_code: [1, 1, 3, 61, 3], temperature_2m_max: [19.9, 20.9, 22.6, 18, 17], temperature_2m_min: [8, 7.8, 9.8, 10, 8] } });
     if (/ncm\.gov\.sa/.test(url)) return json({ success: true, data: more.warning || [] });
     const show1 = url.match(/api\.tvmaze\.com\/shows\/(\d)/), poster = url.match(/tvmaze\.com\/demo\/(\d)/);
     if (show1) return json(SHOWS[show1[1]]);

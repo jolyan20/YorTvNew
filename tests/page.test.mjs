@@ -31,7 +31,7 @@ const spills = () => {
   });
   return out;
 };
-const loaded = () => WX && PRAYERS.length && TODAY_GAMES.length && Object.keys(SERIES).length > 3;
+const loaded = () => HOURS.length && PRAYERS.length && TODAY_GAMES.length && Object.keys(SERIES).length > 3;
 
 const TESTS = {
   // ---- three screens, with the household's data and with none at all
@@ -367,7 +367,7 @@ const TESTS = {
     const plain = out.map(u => { try { return decodeURIComponent(u); } catch (e) { return u; } });
     const leaks = plain.filter(u => secret.some(s => u.includes(s)));
     check(`private: none of ${out.length} outside requests carries a name, a task, a message or the exact place`, out.length > 8 && !leaks.length, leaks.slice(0, 3).join(' | '));
-    const known = ['umqserv.kacst.gov.sa', 'api.aladhan.com', 'www.ncm.gov.sa', 'api.open-meteo.com', 'air-quality-api.open-meteo.com', 'site.api.espn.com', 'www.thesportsdb.com', 'r2.thesportsdb.com', 'www.wikidata.org',
+    const known = ['umqserv.kacst.gov.sa', 'api.aladhan.com', 'www.ncm.gov.sa', 'api.open-meteo.com', 'site.api.espn.com', 'www.thesportsdb.com', 'r2.thesportsdb.com', 'www.wikidata.org',
       'api.tvmaze.com', 'static.tvmaze.com', 'api.themoviedb.org', 'image.tmdb.org', 'raw.githubusercontent.com', 'api.alquran.cloud', 'cdn.mp3quran.net', 'a.espncdn.com'];
     const hosts = [...new Set(out.map(u => new URL(u.split(' ')[0]).host))], odd = hosts.filter(h => !known.includes(h));
     check('private: only the public sources in the README are asked', !odd.length, odd.join(' '));
@@ -452,6 +452,30 @@ const TESTS = {
     const home = await open('home=1&lat=21.5&lon=39.2', { route: demo(AT, { now: { quran: true } }) }); await home.until(loaded, 8000);
     check("the launcher's page, which has no player, keeps its cards", await home.evaluate(() => { renderLive(); return CTRL.quran && getComputedStyle(document.getElementById('live-tv')).display === 'none'; }));
     await home.close();
+  },
+
+  // ---- the weather: the Center's own figures and words, another source only while it is silent, and no dust of our own
+  async sky() {
+    const seen = p => p.evaluate(() => { renderV2(); return document.getElementById('v2-forecast').innerText.replace(/\s+/g, ' '); });
+    const show = async (sky, at = AT, fn) => {
+      const p = await open('lat=26.42&lon=50.09', { at, route: demo(at, { sky }) }); await p.until(() => HOURS.length && FORECAST.length, 6000);
+      const r = { text: await seen(p), asked: p.requests.filter(u => /open-meteo|point-query/.test(u)), errors: p.errors.join('; '), more: fn && await fn(p) }; await p.close(); return r;
+    };
+    // the Center's answers for Dammam on 24 December 2026, when the particles in the air alone had made it «dust» here
+    const real = { hours: [[1, 17.1, 32.4, 13.9], [1, 18.9, 31, 13.9], [1, 20.1, 39, 13.1]], now: [101, 15, 45, 10], days: [[1, 21.7, 10.5], [1, 22, 11.5], [2, 21.9, 13.9], [3, 23, 14.2], [2, 23.1, 13.8]] };
+    const HOUR = await show(real, AT, p => p.evaluate(() => { const now = Date.now; Date.now = () => now() + 36e5; renderV2(); Date.now = now; return document.querySelector('#v2-forecast .w0').innerText.trim(); }));
+    check("sky: the Center's word, temperature, high and low, as in its app", /صحو/.test(HOUR.text) && /17°/.test(HOUR.text) && /من 10° إلى 22°/.test(HOUR.text) && /المحسوسة 12°/.test(HOUR.text) && !/غبار/.test(HOUR.text) && !HOUR.errors, HOUR.text + HOUR.errors);
+    check('sky: only the Center is asked, twice', HOUR.asked.length === 2 && HOUR.asked.every(u => u.includes('www.ncm.gov.sa')), HOUR.asked.join(' '));
+    check('sky: the next hour brings its own temperature without asking again', HOUR.more === '19°', HOUR.more);
+    const hole = structuredClone(real); hole.days[2][1] = -999;
+    for (const [name, sky] of [['an error', { down: { status: 503, body: 'no' } }], ['a page in its place', { down: { body: '<html>' } }], ['a refusal', { down: json({ success: false }) }], ['a day missing', hole]]) {
+      const r = await show(sky);
+      check(`sky: with ${name} from the Center, the other source, and still no dust`, /صحو/.test(r.text) && /17°/.test(r.text) && /من 8° إلى 20°/.test(r.text) && !/غبار/.test(r.text) && r.asked.some(u => u.includes('api.open-meteo.com')) && !r.asked.some(u => /air-quality/.test(u)) && !r.errors, r.text + r.errors);
+    }
+    const words = await show({ now: [16, 30, 20, 50] }, AT, p => p.evaluate(() => Array.from({ length: 16 }, (_, i) => NCM_SKY[i + 1]).filter(([c, w]) => !w || !I[wxIcon(c, false)]).length));
+    check('sky: a sandstorm is said when the Center says it', /عاصفة رملية/.test(words.text) && words.more === 0 && !words.errors, words.text + words.more + words.errors);
+    const night = await show({ now: [103, 12, 60, 5] }, AT + 6 * H);
+    check('sky: its night figures too', /غائم جزئي/.test(night.text) && /12°/.test(night.text), night.text);
   },
 
   // ---- quick: shown at once, from nothing, on a processor six times slower
