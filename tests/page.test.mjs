@@ -177,16 +177,18 @@ const TESTS = {
     check('boxes: no script errors', !p.errors.length, p.errors.join('; '));
     await p.close();
     // one card gives way to the next: it fades out, changes unseen, and fades in, on a TV with little memory too
-    for (const low of [false, true]) {
+    for (const [low, stall] of [[false, 0], [true, 0], [true, 350]]) {
       const f = await open('panel=verse', { fades: true }); await f.until(loaded, 8000); await wait(900);
-      const s = await f.evaluate(async low => {
-        turnCard = () => { }; loadControl = () => { }; document.documentElement.classList.toggle('lowram', low); const ul = document.getElementById('week-list'), hd = document.getElementById('week-hd'), seen = [], t0 = performance.now(), before = ul.textContent; let k = CARD_TURN;
+      const s = await f.evaluate(async (low, stall) => {
+        turnCard = () => { }; loadControl = () => { }; document.documentElement.classList.toggle('lowram', low); const ul = document.getElementById('week-list'), hd = document.getElementById('week-hd'), k = CARD_TURN, draw = renderPanel, seen = [], drawn = [];
+        const op = e => +getComputedStyle(e).opacity, frame = () => new Promise(requestAnimationFrame); renderPanel = () => { drawn.push(Math.max(op(ul), op(hd))); draw(); };
         navigateCard(1); navigateCard(1); navigateCard(1);
-        while (performance.now() - t0 < 1100) { await new Promise(requestAnimationFrame); seen.push([+getComputedStyle(ul).opacity, +getComputedStyle(hd).opacity, ul.textContent === before]); }
-        const i = seen.findIndex(x => !x[2]), n = cardSlides().length;
-        return { turned: CARD_TURN === (k + 3) % n, at: seen[i] && seen[i][0], prev: seen[i - 1] && seen[i - 1][0], end: seen[seen.length - 1][0], mid: seen.filter(x => x[0] > .1 && x[0] < .9).length, together: seen.every(x => Math.abs(x[0] - x[1]) < .1), left: ul.getAnimations().length, moved: getComputedStyle(ul).transform };
-      }, low);
-      check(`a card changes unseen, then fades in${low ? ', on a TV with little memory too' : ''}`, s.turned && s.at < .1 && s.prev < .3 && s.end === 1 && s.mid > 5 && s.together && !s.left && s.moved === 'none' && !f.errors.length, JSON.stringify(s) + f.errors.join('; '));
+        if (stall) { const t = performance.now(); while (performance.now() - t < stall); }   // the TV is busy as the fade begins
+        for (const t = performance.now(); performance.now() - t < 5000 && !(drawn.length && op(ul) === 1);) { await frame(); seen.push([op(ul), op(hd)]); }
+        await frame(); await frame();
+        return { turned: CARD_TURN === (k + 3) % cardSlides().length, drawn, end: [op(ul), op(hd)].join(), mid: seen.filter(x => x[0] > .05 && x[0] < .95).length, together: seen.every(x => Math.abs(x[0] - x[1]) < .1), left: ul.getAnimations().length + hd.getAnimations().length, moved: getComputedStyle(ul).transform };
+      }, low, stall);
+      check(`a card fades out whole, changes once, unseen, and fades in${low ? ', on a TV with little memory too' : ''}${stall ? ' that is busy at that moment' : ''}`, s.turned && s.drawn.length === 1 && s.drawn[0] < .01 && s.end === '1,1' && s.mid > 2 && s.together && !s.left && s.moved === 'none' && !f.errors.length, JSON.stringify(s) + f.errors.join('; '));
       await f.close();
     }
   },

@@ -79,15 +79,17 @@ function crossfade(el, update, ...more){
   if(document.hidden || !el.animate) return update();
   const all = [el, ...more], fade = (from, to, duration, easing) => all.map(x => x.animate([{opacity: from}, {opacity: to}], {duration, easing, fill: 'both'}));
   const out = fade(getComputedStyle(el).opacity, 0, 200, 'ease-in');
-  el.__out = setTimeout(() => {
-    el.__out = 0; el.__u();
+  const turn = () => {
+    if(el.__out !== late) return;
+    clearTimeout(late); el.__out = 0; el.__u();
     const pics = [...el.querySelectorAll('img')].map(i => i.decode().catch(() => {}));
     Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 400))]).then(() => {
       if(el.__out) return;   // turned again meanwhile
       fade(0, 1, 420, 'ease-out').forEach(a => { a.onfinish = () => a.cancel(); });
       out.forEach(a => a.cancel());
     });
-  }, 210);
+  }, late = el.__out = setTimeout(turn, 1500);   // should the fade never end
+  out[0].finished.then(turn, () => {});          // its own end, not a clock's: a busy TV begins it late
 }
 // the small box round a number
 const bx = (s, c) => `<u class="bx ${c || ''}">${s}</u>`;
