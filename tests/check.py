@@ -136,6 +136,11 @@ check("picks: every character in Thmanyah", not missing, missing)
 seasons = json.loads((ROOT / "assets/shared/seasons.json").read_text(encoding="utf-8"))
 check("seasons: a weather for each of the farmers' seasons", {f[1] for f in seasons["farmers"]} == set(seasons["weather"])
       and set(seasons["weather"].values()) == {"cold", "spring", "hot", "rain"})
+points = json.loads((ROOT / "assets/shared/ncm-points.json").read_text(encoding="utf-8"))
+ours = {n: (float(a), float(b)) for n, a, b in re.findall(r'\{"([^"]+)",\s*"([\d.]+)",\s*"([\d.]+)"\}',
+        (ROOT / "android/app/src/main/java/sa/yourtv/v2/screensaver/Cities.java").read_text(encoding="utf-8"))}
+far = [n for n, (a, b) in points.items() if n not in ours or max(abs(a - ours[n][0]), abs(b - ours[n][1])) > .15]
+check("the Center's points: each beside our own for the same city", len(points) > 90 and not far, far)
 from fetch_fixtures import wiki_games   # noqa: E402
 box = "{{صندوق كرة قدم\n|تاريخ = %s\n|وقت = %s\n|فريق1 = [[نادي أ|أ]]\n|نتيجة = %s\n|فريق2 = [[ب]]\n}}\n"
 cup = "== نصف النهائي ==\n" + box % ("19 ديسمبر 2026", "19:00", "0–2") + "== النهائي ==\n" + box % ("23 ديسمبر 2026", "19:00", "") + box % ("", "", "")

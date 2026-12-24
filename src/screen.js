@@ -2564,8 +2564,14 @@ function coatTip(){
 const NCM_SKY = {1:[0,'صحو'],2:[2,'غائم جزئي'],3:[2,'غائم جزئي'],4:[3,'غائم'],5:[63,'أمطار'],6:[63,'أمطار وبرد'],7:[73,'ثلوج'],8:[63,'أمطار'],
   9:[71,'ثلوج خفيفة'],10:[63,'أمطار وبرد'],11:[45,'ضباب خفيف'],12:[45,'ضباب كثيف'],13:[73,'أمطار ثلجية'],14:[95,'سحب رعدية'],
   15:[61,'أمطار خفيفة'],16:['dust','عاصفة رملية']};   // by night its numbers are 100 higher
+// where the Center measures each city, when it is not our own point for it: a kilometre or two changes a degree
+const NCM_POINTS = __NCM_POINTS__;   // assets/shared/ncm-points.json
+function ncmPoint(){
+  const p = NCM_POINTS[cityName()];   // a village elsewhere may have a city's name
+  return p && Math.hypot(p[0] - PLACE.lat, p[1] - PLACE.lon) < .15 ? p : [PLACE.lat, PLACE.lon];
+}
 async function askNcm(hour, from, steps, names){
-  const q = new URLSearchParams({hour, parameters: names.join(','), model: 'mix', resolution: `PT${hour}H`, coordinate: `${PLACE.lat},${PLACE.lon}`,
+  const q = new URLSearchParams({hour, parameters: names.join(','), model: 'mix', resolution: `PT${hour}H`, coordinate: ncmPoint().join(),
     startdate: new Date(from).toISOString(), enddate: new Date(from + steps * hour * 3600000).toISOString()});
   const r = await fetchT('https://www.ncm.gov.sa/api/meteo/point-query?' + q, 12000);
   if(!r.ok) throw 0;

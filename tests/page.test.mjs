@@ -474,6 +474,11 @@ const TESTS = {
     }
     const words = await show({ now: [16, 30, 20, 50] }, AT, p => p.evaluate(() => Array.from({ length: 16 }, (_, i) => NCM_SKY[i + 1]).filter(([c, w]) => !w || !I[wxIcon(c, false)]).length));
     check('sky: a sandstorm is said when the Center says it', /عاصفة رملية/.test(words.text) && words.more === 0 && !words.errors, words.text + words.more + words.errors);
+    for (const [name, at, want] of [['الدمام', '26.4344,50.1033', '26.42,50.09'], ['الدمام', '24.1,47.2', '24.10,47.20'], ['قرية', '26.4344,50.1033', '26.43,50.10']]) {
+      const p = await open(`city=${encodeURIComponent(name)}&lat=${at.split(',')[0]}&lon=${at.split(',')[1]}`, { route: demo(AT, { sky: real }) }); await p.until(() => HOURS.length, 6000);
+      const got = p.requests.filter(u => u.includes('point-query')).map(u => new URL(u.split(' ')[1]).searchParams.get('coordinate')); await p.close();
+      check(`sky: ${name} at ${at} is asked for at ${want}`, got.length === 2 && got.every(x => x === want), got.join(' '));
+    }
     const night = await show({ now: [103, 12, 60, 5] }, AT + 6 * H);
     check('sky: its night figures too', /غائم جزئي/.test(night.text) && /12°/.test(night.text), night.text);
   },
