@@ -9,11 +9,16 @@ const check = (name, ok, detail = '') => { ran++; console.log((ok ? 'PASS ' : 'F
 const browser = await launch(), json = x => ({ body: JSON.stringify(x) });
 const AT = Date.parse('2027-01-14T16:10:00+03:00'), H = 36e5, DAY = 24 * H, SIZES = [[1920, 1080], [1280, 720], [960, 540]];
 
-async function open(hash = '', { at = AT, route = demo(at), size = [1920, 1080], seed = '' } = {}) {
+async function open(hash = '', { at = AT, route = demo(at), size = [1920, 1080], seed = '', fades = false } = {}) {
   const p = await browser.open(PAGE + '#' + hash, { width: size[0], height: size[1], route, init: clockAt(at) + seed });
-  if (!await p.until(() => document.documentElement.classList.contains('ready'), 5000)) p.errors.push('never shown');
+  if (!await p.until(() => document.documentElement.classList.contains('ready'), 20000)) p.errors.push('never shown');   // long, for a busy computer: the speed is quick's to measure
+  if (!fades) await p.evaluate(still);
   return p;
 }
+// the new content at once, to be measured, and whatever was half faded
+const still = () => { crossfade = (el, update) => { el.__u = update; update(); };
+  Element.prototype.animate = () => ({ cancel() { } }); document.getAnimations().forEach(a => { if (a.constructor === Animation) a.cancel(); });
+  document.querySelectorAll('*').forEach(e => { if (e.__out) { clearTimeout(e.__out); e.__out = 0; e.__u(); } }); };
 // what is drawn outside its own panel, or off the screen
 const spills = () => {
   document.getAnimations().forEach(a => { try { if (a.effect.getTiming().iterations !== Infinity) a.finish(); } catch (e) { } });
@@ -94,6 +99,95 @@ const TESTS = {
       check(`${size.join('x')}: ${Object.keys(r.seen).length} different cards, none missing`, !missing.length, missing.join('، ') + ' in ' + Object.keys(r.seen).join('، '));
       check(`${size.join('x')}: every card inside its panel`, !r.bad.length && !p.errors.length, r.bad.slice(0, 5).join(' | ') + p.errors.join('; '));
       await p.close();
+    }
+  },
+
+  // ---- the small boxes round the numbers, the lines in balance, one count of the minutes, and a screen with some cards off
+  async boxes() {
+    const p = await open('panel=verse&teams=136013', { size: [1920, 1080] });
+    await p.until(loaded, 8000);
+    const r = await p.evaluate(spillsText => {
+      const spills = eval(spillsText), $ = q => [...document.querySelectorAll(q)], box = e => e.getBoundingClientRect(), out = { bad: [] }, words = q => $(q).map(e => e.textContent.trim()).join(' | '), stage = document.querySelector('.stage').style;
+      pixelShift = () => { }; stage.transition = 'none'; stage.transform = 'none';
+      loadControl = () => { }; turnCard = () => { }; watchRev = () => { };
+      out.clock = [words('#prayer-count .bx'), words('.dn .bx'), words('#hijri>*'), words('.sn .bx')].join(' || ');
+      // the three calendars, every month of each: four columns equally apart, from edge to edge
+      const ds = document.querySelector('.ds'), names = [['محرم', 'ربيع الأول', 'جمادى الآخرة', 'ذو القعدة'], ['يناير', 'سبتمبر', 'نوفمبر', 'ديسمبر'], ['الحمل', 'السرطان', 'العقرب', 'الميزان']];
+      names[0].forEach((_, i) => {
+        ['hijri', 'greg', 'shamsi'].forEach((id, k) => { document.getElementById(id).innerHTML = dateCells(29, names[k][i], 12, ['1448 هـ', '2027 م', '1405 هـ.ش'][k]); });
+        const col = c => { const b = ['hijri', 'greg', 'shamsi'].map(id => box(document.getElementById(id).children[c])); return [Math.min(...b.map(q => q.left)), Math.max(...b.map(q => q.right)), b.map(q => Math.round(q.left + q.right))]; }, C = [0, 1, 2, 3].map(col), D = box(ds);
+        const gaps = [0, 1, 2].map(k => C[k][0] - C[k + 1][1]);
+        if (Math.max(...gaps) - Math.min(...gaps) > 1.5 || gaps[0] < 14 || D.right - C[0][1] > 1 || C[3][0] - D.left > 1 || C.some(c => Math.max(...c[2]) - Math.min(...c[2]) > 3)) out.bad.push('dates ' + names.map(n => n[i]) + ' ' + gaps.map(Math.round));
+      });
+      // every star and season of the year beside the longest day's name, and what is left to the next
+      const dn = document.querySelector('.dn'), sn = document.getElementById('next-star'), days = document.getElementById('day-name'), now = Date.now; days.textContent = 'الأربعاء';
+      SEASONS.stars.forEach(([at, star]) => { const farm = (SEASONS.farmers.filter(x => x[0] <= at).pop() || SEASONS.farmers[SEASONS.farmers.length - 1])[1];
+        document.getElementById('seasons').innerHTML = seasonsNow({ starSeasonName: star, starSeasonDay: 13, farmerSeasonName: farm, farmerSeasonDay: 39 }); sn.innerHTML = seasonsLeft({ starSeasonName: star, starSeasonDay: 1, farmerSeasonName: farm, farmerSeasonDay: 1 });
+        const gap = box(days).left - box(document.getElementById('seasons')).right; if (gap < 8 || dn.scrollWidth > dn.clientWidth) out.bad.push(star + ' ' + farm + ' ' + Math.round(gap)); spills().filter(x => /clockwrap/.test(x)).forEach(x => out.bad.push(farm + ' ' + x)); });
+      tickDates();
+      // the clock's card and the alert say one count, the clock's own, at every moment of a prayer's last ten minutes
+      const pr = PRAYERS.find(x => x.key === 'Maghrib'), p0 = riyadhParts(), away = (atMin(pr) - p0.h * 60 - p0.mi) * 60 - p0.s; out.seen = new Set();
+      for (let s = 1; s <= 595; s += 9) {
+        window.setClockOffset((away - s) * 1000); const q = riyadhParts(); tickPrayer();
+        const a = document.querySelector('#prayer-count .bx').textContent, b = (ALERTS.find(x => /al-prayer/.test(x)) || '').replace(/<[^>]+>/g, '').replace(/^.*بعد /, ''), face = humanRemaining((atMin(pr) - q.h * 60 - q.mi) * 60);
+        out.seen.add(a); if (a !== b || a !== face) out.bad.push(`${q.h}:${q.mi}:${q.s} ${a} / ${b} / ${face}`);
+      }
+      window.setClockOffset(0); tickPrayer(); out.seen = out.seen.size;
+      // an occasion: its name over its year, the number over its word
+      out.occ = []; const occ = document.getElementById('p-occ');
+      occasionDates().forEach(x => { renderOccasion(x, occ); const m = occ.querySelector('.m'), d = occ.querySelector('.n48'); out.occ.push(m.textContent.trim() + ' / ' + d.textContent.trim());
+        [m, d].forEach(e => { const s = e.querySelector('small'); if (!s && !/نزول|اليوم|يومان|:/.test(e.textContent)) out.bad.push('one line: ' + e.textContent); if (s && box(s).top < box(e).top + 20) out.bad.push('not under it: ' + e.textContent); if (getComputedStyle(e).textAlign !== 'center') out.bad.push('not in the middle'); }); });
+      spills().filter(x => /bottom|\bc\b/.test(x)).forEach(x => out.bad.push('occasions ' + x));
+      renderOccasion({ label: 'ميلاد', ic: 'birthday', t: Date.UTC(2027, 0, 20), ord: 'العمر 8', o: {} }, document.getElementById('p-fam'));
+      out.age = words('#p-fam .e .bx'); out.films = $('#v2-series .show').map(s => [...s.querySelectorAll('.rw>div:first-child .bx')].map(e => e.textContent).join('/')).join(' | ');
+      setHTML(document.getElementById('week-list'), seriesSlide().rows.join('')); out.posters = $('.posters>div').map(s => s.querySelectorAll('.ep .bx').length).join();
+      const gm = document.querySelector('.p-match .gm'), at = box(gm.querySelector('.at')), lg = box(gm.querySelector('.cp .l')); out.game = gm.querySelector('.at').textContent; if (at.top < lg.bottom) out.bad.push('the date over the competition');
+      // verses and hadiths from edge to edge, the last line from the right, not a letter changed; a single line in the middle
+      const ul = document.getElementById('week-list'), lay = s => { ul.className = 'txt'; ul.innerHTML = s.rows.join(''); fitCard(ul); return ul.querySelector('.quote'); }; out.lines = [0, 0];
+      VERSES.forEach((v, k) => { const q = lay(verseOfDay(k)), t = q.childNodes[1], g = document.createRange(), L = {}; if (t.data !== v.text) out.bad.push('changed: ' + v.text);
+        for (let i = 0; i < t.length; i++) { if (t.data[i] === ' ') continue; g.setStart(t, i); g.setEnd(t, i + 1); const b = g.getBoundingClientRect(); if (!b.width) continue; const y = Math.round((b.top + b.bottom) / 40); (L[y] = L[y] || []).push(b.left, b.right); }
+        const Q = box(q), solo = q.classList.contains('solo'), rows = Object.keys(L).map(Number).sort((a, b) => a - b).filter((y, i, a) => !i || y - a[i - 1] > 1); out.lines[solo ? 0 : 1]++;
+        if (solo !== (Math.round(q.offsetHeight / parseFloat(getComputedStyle(q).lineHeight)) === 1)) out.bad.push('lines: ' + v.text.slice(0, 30));
+        if (!solo && getComputedStyle(q).textAlign !== 'justify') out.bad.push('not justified'); });
+      if (getComputedStyle(lay(hadithOfDay(0))).textAlign !== 'justify' || getComputedStyle(lay(wisdomOfDay(0))).textAlign !== 'center') out.bad.push('hadith or poem');
+      renderPanel();
+      // any of the fixed cards off, in every combination: gone, and the rest fill their row and their column
+      const keys = [...Object.keys(PANELS), 'alerts'], sel = { ...PANELS, alerts: '#alerts' }, was = CTRL.display; out.sets = 0;
+      for (let n = 0; n < 1 << keys.length; n++) {
+        CTRL.display = { ...was, cards: Object.fromEntries(keys.map((k, i) => [k, !(n >> i & 1)])) }; renderAlerts(); renderV2(); out.sets++;
+        const up = q => { const e = document.querySelector(q); return e.getClientRects().length > 0; }, tag = keys.filter((k, i) => n >> i & 1).join();
+        keys.forEach((k, i) => { if (up(sel[k]) === !!(n >> i & 1)) out.bad.push(k + ' wrong with off: ' + tag); });
+        const row = ['occ', 'fam', 'shows', 'games'].filter(k => up(sel[k])).map(k => box(document.querySelector(sel[k]))), col = ['prayers', 'weather', 'alerts'].filter(k => up(sel[k])).map(k => box(document.querySelector(sel[k])));
+        if (row.length > 1 && (Math.abs(Math.max(...row.map(q => q.right)) - 1864) > 1 && Math.abs(Math.max(...row.map(q => q.right)) + Math.min(...row.map(q => q.left)) - 1920) > 2)) out.bad.push('the row does not fill: ' + tag);
+        if (col.length && (Math.abs(Math.min(...col.map(q => q.top)) - 36) > 1 || Math.abs(Math.max(...col.map(q => q.bottom)) - 776) > 1)) out.bad.push('the column does not fill: ' + tag);
+        if (n % 9 === 0 || n === (1 << keys.length) - 1) spills().forEach(x => out.bad.push(tag + ' ' + x));
+      }
+      CTRL.display = { ...was, cards: { alerts: false } }; NCM = [{ lvl: 3, text: 'أمطار غزيرة', from: 0, to: now() + 36e5 }]; showAlerts(); out.warn = document.getElementById('alerts').getClientRects().length; NCM = []; showAlerts(); out.warn += document.getElementById('alerts').getClientRects().length;
+      CTRL.display = { ...was, cards: { series: false } }; out.olds = [panelOn('shows'), (CTRL.display.cards.shows = true, panelOn('shows'))].join(); CTRL.display = was;
+      out.bad = [...new Set(out.bad)]; return out;
+    }, `(${spills})`);
+    check('the clock\'s card: the time left, the star\'s and the season\'s day, the date\'s day and month, and the days left, each in a small box', r.clock === 'ساعة و16 دقيقة || 13 | 39 || 6 | شعبان | 8 | 1448 هـ || يوم واحد | يوم واحد', r.clock);
+    check('the calendars in balance, every star and season whole, the row and the column filled whatever is off, nothing outside', !r.bad.length && r.sets === 128, r.bad.length + ': ' + r.bad.slice(0, 8).join(' | '));
+    check('the clock\'s card and the alert count a prayer\'s last minutes alike', r.seen === 10, r.seen);
+    check('an occasion: its name over its year, the number over its word', r.occ.some(x => /^رمضان 1448 هـ \/ \d+ يوم/.test(x)) && r.occ.some(x => /^يوم عرفة 1448 هـ/.test(x)), r.occ.join(' | '));
+    check('the age, the part and the episode, and a game\'s day, date and time: each in its box', r.age === '8' && r.films === '1/9 | 2/5' && r.posters === '2,2,2' && r.game === 'الخميس 14 يناير|6:40 م', JSON.stringify([r.age, r.films, r.posters, r.game]));
+    check('verses: some of one line, in the middle; the rest from edge to edge', r.lines[1] > 20, r.lines.join());
+    check('an official warning shows even with the alerts off, and only then', r.warn === 1, r.warn);
+    check('settings of before: the films\' panel goes with their card until it has its own switch', r.olds === 'false,true', r.olds);
+    check('boxes: no script errors', !p.errors.length, p.errors.join('; '));
+    await p.close();
+    // one card gives way to the next: it fades out, changes unseen, and fades in, on a TV with little memory too
+    for (const low of [false, true]) {
+      const f = await open('panel=verse', { fades: true }); await f.until(loaded, 8000); await wait(900);
+      const s = await f.evaluate(async low => {
+        turnCard = () => { }; loadControl = () => { }; document.documentElement.classList.toggle('lowram', low); const ul = document.getElementById('week-list'), hd = document.getElementById('week-hd'), seen = [], t0 = performance.now(), before = ul.textContent; let k = CARD_TURN;
+        navigateCard(1); navigateCard(1); navigateCard(1);
+        while (performance.now() - t0 < 1100) { await new Promise(requestAnimationFrame); seen.push([+getComputedStyle(ul).opacity, +getComputedStyle(hd).opacity, ul.textContent === before]); }
+        const i = seen.findIndex(x => !x[2]), n = cardSlides().length;
+        return { turned: CARD_TURN === (k + 3) % n, at: seen[i] && seen[i][0], prev: seen[i - 1] && seen[i - 1][0], end: seen[seen.length - 1][0], mid: seen.filter(x => x[0] > .1 && x[0] < .9).length, together: seen.every(x => Math.abs(x[0] - x[1]) < .1), left: ul.getAnimations().length, moved: getComputedStyle(ul).transform };
+      }, low);
+      check(`a card changes unseen, then fades in${low ? ', on a TV with little memory too' : ''}`, s.turned && s.at < .1 && s.prev < .3 && s.end === 1 && s.mid > 5 && s.together && !s.left && s.moved === 'none' && !f.errors.length, JSON.stringify(s) + f.errors.join('; '));
+      await f.close();
     }
   },
 
@@ -280,7 +374,7 @@ const TESTS = {
       CTRL.picks = [{ id: 'p', k: 'nabati', text: 'شطر أول\nشطر ثان', who: 'شاعر', src: 'ديوانه' }]; const own = cardSlides().map(s => s()).find(s => /من اختياركم/.test(s.title)); out.own = own ? own.rows.join(' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '';
       return out;
     });
-    const score = t => /الهلال\D*2\D+1\D*النصر/.test(t);
+    const score = t => /الهلال\D*2 : 1\D*\d+\D*النصر/.test(t);
     check('a followed team\'s game today is among today\'s games, whatever its league', r.own);
     check('sources that do not answer say so', /تعذّر الوصول إلى مصدر المباريات/.test(r.failed), r.failed);
     check('the final score at once, the winner bright and the loser faded', score(r.done) && !/مباشر/.test(r.done) && /الهلال/.test(r.win) && /النصر/.test(r.lose), JSON.stringify(r));
@@ -333,7 +427,7 @@ const TESTS = {
   async contrast() {
     for (const [name, at] of [['day', AT], ['night', Date.parse('2027-01-14T20:30:00+03:00')]]) {
       const p = await browser.open(PAGE + '#teams=136013&panel=verse', { route: demo(at, { night: name === 'night' }), init: clockAt(at) });
-      await p.until(loaded, 8000);
+      await p.until(loaded, 8000); await p.evaluate(still);
       const r = await p.evaluate(() => {
         const nums = c => c.match(/[\d.]+/g).map(Number), lum = c => { const f = v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
         const low = []; let n = 0; turnCard = () => { }; document.documentElement.classList.add('lowram');   // nothing half faded in

@@ -322,7 +322,12 @@
       <button class="ghost small" id="disp-tv-reset" hidden onclick="resetTvDisplay()">رجّع هذا التلفزيون للإعدادات العامة</button>
     </div>
     <div class="card">
-      <h2>🗂️ البطاقات جنب الساعة</h2>
+      <h2>🧩 بطاقات الشاشة الثابتة</h2>
+      <p class="muted">أطفئ ما لا تحتاجه، وتأخذ البطاقات الباقية مكانه. إنذار الأرصاد يظهر حتى لو أطفأت التنبيهات.</p>
+      <div id="panels"></div>
+    </div>
+    <div class="card">
+      <h2>🗂️ البطاقات المتغيرة</h2>
       <div id="cards"></div>
       <div class="row">
         <div><label>مدة كل بطاقة</label>
@@ -550,7 +555,8 @@
 const TABS = [['home','🏠 الرئيسية'],['remote','🕹️ الريموت'],['video','🎞️ فيديو الأذان'],['screens','👥 الشاشات'],['message','💬 رسالة'],['tasks','✅ مهامي'],['reminders','💊 تذكيرات'],['family','🎂 مناسبات'],['wird','📖 الورد'],['game','🎮 اللعب'],['series','🎬 مسلسلاتي'],['alarm','⏰ المنبه'],['report','📊 التقرير'],['sleep','🌙 النوم'],['screen','🖥️ الشاشة'],['tests','🧪 الاختبارات']];
 const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const PRESETS = ['العشاء جاهز 🍽️','الغداء جاهز','حياكم الله 🌹','وقت النوم 🌙','لا تنسون أغراضكم'];
-const CARDS = [['adhkar','أذكار الصباح والمساء'],['verse','آية اليوم'],['hadith','حديث اليوم'],['wisdom','مختارات'],['summary','ملخص اليوم (الصباح)'],['stars','النجوم (للأطفال)'],['family','مناسبة اليوم (مع الصورة)'],['wird','الورد اليومي'],['tasks','مهامي وتذكيراتي'],['bedtime','وقت النوم'],['series','مسلسلاتي'],['weather','الطقس'],['matches','مباريات فرقك']];
+const CARDS = [['adhkar','أذكار الصباح والمساء'],['verse','آية اليوم'],['hadith','حديث اليوم'],['wisdom','مختارات'],['summary','ملخص اليوم (الصباح)'],['stars','النجوم (للأطفال)'],['family','مناسبة اليوم (مع الصورة)'],['wird','الورد اليومي'],['tasks','مهامي وتذكيراتي'],['bedtime','وقت النوم'],['series','مسلسلاتي'],['matches','مباريات فرقك']];
+const PANELS = [['prayers','مواقيت الصلاة'],['weather','الطقس'],['alerts','التنبيهات'],['occ','مناسبات قادمة'],['fam','عائلتنا'],['shows','الأفلام والمسلسلات'],['games','مباريات اليوم']];
 // the PIN is sent once; the TV answers with a session key (30 days), kept on this phone instead of the PIN
 const DEVICE=new URLSearchParams(location.search).get('device')||'local';
 let KEY = localStorage.getItem('tvkey') || '', STATE = {}, PREFS = null;
@@ -781,7 +787,8 @@ function render(){
   $('sleep-from').value = sl.from || '00:00'; $('sleep-to').value = sl.to || ''; $('sleep-off').checked = !!sl.off;
   renderTvs();
   const d = dispFor($('disp-tv').value), cards = d.cards || {}; $('salary-date').value=d.salaryDate||''; ['fitr','adha'].forEach((k,i)=>{const h=(d.salaryHolidays||[])[i]||{}; $('salary-'+k+'-from').value=h.from||''; $('salary-'+k+'-to').value=h.to||'';});
-  $('cards').innerHTML = CARDS.map(([k, t]) => `<div class="switch"><span>${t}</span><input type="checkbox" data-card="${k}" ${cards[k] === false ? '' : 'checked'}></div>`).join('');
+  const on = k => cards[k === 'shows' && cards.shows === undefined ? 'series' : k] !== false;   // as the screen has it (panelOn)
+  [['cards', CARDS], ['panels', PANELS]].forEach(([id, l]) => { $(id).innerHTML = l.map(([k, t]) => `<div class="switch"><span>${t}</span><input type="checkbox" data-card="${k}" ${on(k) ? 'checked' : ''} onchange="saveDisplay()"></div>`).join(''); });
   $('card-sec').value = String(d.cardSec || 30); $('photo-min').value = String(d.photoMin || 15);
   const am = m => ['full', 'takbir', 'off'].includes(m) ? m : null;
   $('adhan-mode').value = d.adhanSound === false ? 'off' : am(d.adhanMode) || 'full';

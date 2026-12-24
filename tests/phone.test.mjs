@@ -9,7 +9,7 @@ let failed = 0;
 const check = (name, ok, detail = '') => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : '  -> ' + detail)); if (!ok) failed++; };
 const sent = [], json = o => ({ body: JSON.stringify(o) });
 let password = '123456', keyNow = 'k1', own = false; const asked = [];
-let serviceOn = false, picks = [], screens = { list: [{ id: 'k1a2', name: 'سلمان', kid: true, stars: 3, cards: {} }] };
+let serviceOn = false, display = {}, picks = [], screens = { list: [{ id: 'k1a2', name: 'سلمان', kid: true, stars: 3, cards: {} }] };
 const faces = readFileSync(path.join(ROOT, 'assets/shared/faces.json')), files = {}, photos = [];
 const tv = (url, q) => {
   const u = new URL(url);
@@ -21,9 +21,9 @@ const tv = (url, q) => {
     password = o.next; keyNow = 'k2'; own = true; return json({ key: keyNow }); }
   if (u.pathname === '/api/devices') return json([{ id: 'local', name: 'المجلس' }, { id: 'hall', name: 'الصالة' }]);
   if (u.pathname === '/faces.json') return { body: faces, type: 'application/json' };
-  if (u.pathname === '/api/save') { const o = JSON.parse(q.postData); if (o.section === 'screens') screens = o.value; if (o.section === 'picks') picks = o.value; return json({ ok: true }); }
+  if (u.pathname === '/api/save') { const o = JSON.parse(q.postData); if (o.section === 'screens') screens = o.value; if (o.section === 'picks') picks = o.value; if (o.section === 'display') display = o.value; return json({ ok: true }); }
   if (u.pathname === '/api/upload') { const n = u.searchParams.get('name'); photos.push(n); files[n] = { size: 9, at: 1 }; return json({ ok: true }); }
-  if (u.pathname === '/api/state') return (q.headers['X-Key'] || q.headers['x-key']) !== keyNow ? { ...json({}), status: 401 } : json({ tasks: [], reminders: [], family: [], picks, screens, files, display: {}, ownPassword: own });
+  if (u.pathname === '/api/state') return (q.headers['X-Key'] || q.headers['x-key']) !== keyNow ? { ...json({}), status: 401 } : json({ tasks: [], reminders: [], family: [], picks, screens, files, display, ownPassword: own });
   if (u.pathname === '/api/prefs') return json({ regions: [{ name: 'الرياض', cities: ['الرياض'] }], city: ['الرياض'], teams: [] });
   if (u.pathname === '/api/remote') {
     if (!q.postData) return json({ on: serviceOn, apps: [{ pkg: 'com.google.android.youtube.tv', name: 'YouTube' }, { pkg: 'net.shahid', name: 'شاهد' }] });
@@ -34,6 +34,8 @@ const tv = (url, q) => {
   return json({});
 };
 const browser = await launch(), p = await browser.open('http://tv.test/', { width: 390, height: 844, mobile: true, route: tv });
+// what the page sent has reached the TV: waited for, as a busy computer takes longer
+const till = async (ok, ms = 8000) => { for (const t = Date.now(); !ok() && Date.now() - t < ms;) await wait(50); await wait(100); };
 const shown = s => p.evaluate(s => { const e = document.querySelector(s); return !!e && !!e.getClientRects().length; }, s);
 const click = s => p.evaluate(s => document.querySelector(s).click(), s);
 const press = s => p.evaluate(s => document.querySelector(s).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true })), s);
@@ -57,14 +59,14 @@ check('every tab fits a phone\'s width', !wide.length, wide.join('، '));
 await click('.tabs button[data-k="screens"]');
 const kid = i => p.evaluate(i => document.querySelectorAll('.faces button')[i].click(), i);
 check('a child\'s face: none, a photo, or one of the six characters', await p.until(() => document.querySelectorAll('.faces button').length === 8));
-await kid(2); await wait(400);
+await kid(2); await till(() => screens.list[0].face === 'reem');
 check('the character chosen is kept', screens.list[0].face === 'reem' && screens.list[0].stars === 3 && await p.evaluate(() => document.querySelectorAll('.faces button')[2].className === 'on'), JSON.stringify(screens.list));
 await p.evaluate(async () => {
   const c = document.createElement('canvas'); c.width = 900; c.height = 500; c.getContext('2d').fillRect(0, 0, 900, 500);
   const file = new File([await new Promise(r => c.toBlob(r))], 'a.png', { type: 'image/png' }), click = HTMLInputElement.prototype.click;
   HTMLInputElement.prototype.click = function () { if (this.type !== 'file') return click.call(this); const d = new DataTransfer(); d.items.add(file); this.files = d.files; this.onchange(); };
 });
-await kid(1); await wait(900);
+await kid(1); await till(() => screens.list[0].face === 'photo');
 check('a photo goes to that child\'s place on the TV', photos.join() === 'kid-k1a2' && screens.list[0].face === 'photo', photos.join() + ' ' + JSON.stringify(screens.list));
 
 // stars by the day: a day is chosen, given as many as it earned, and any of them taken back
@@ -116,6 +118,13 @@ check('a keyboard\'s arrow works as the remote\'s', sent.at(-1).do === 'key' && 
 check('that card goes once the service is on', await p.until(() => !document.querySelector('#rm-off').getClientRects().length, 9000));
 // the household's own password: refused when the two differ, when it is easy or the present one is wrong; then this phone stays in
 await click('.tabs button[data-k="screen"]');
+// the screen's cards: each one off and on by itself, at once
+const cards = () => p.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-card]')].map(x => [x.dataset.card, x.checked])));
+const all = Object.keys(await cards());
+check('a switch for every card of the screen, all on at first', ['prayers', 'weather', 'alerts', 'occ', 'fam', 'shows', 'games', 'verse', 'hadith', 'series', 'matches'].every(k => all.includes(k)) && new Set(all).size === all.length && Object.values(await cards()).every(Boolean), all.join(' '));
+await click('[data-card="games"]'); await till(() => display.cards); await click('[data-card="series"]'); await till(() => !display.cards.series);
+check('one turned off is saved at once, and stays off', display.cards && display.cards.games === false && display.cards.series === false && display.cards.shows === true && !(await cards()).games && (await cards()).weather, JSON.stringify(display.cards));
+await click('[data-card="games"]'); await till(() => display.cards.games); check('and on again', display.cards.games === true && (await cards()).games);
 const setPass = (now, next, again = next) => p.evaluate(async v => { ['pass-now', 'pass-new', 'pass-again'].forEach((id, i) => document.getElementById(id).value = v[i]); await savePass(); return document.getElementById('toast').textContent; }, [now, next, again]);
 check('the password is asked twice, hidden', /مختلفة/.test(await setPass('123456', 'نخلة 1448', 'نخلة 1449')) && !asked.length && await p.evaluate(() => document.getElementById('pass-new').type === 'password'));
 check('an easy one, or a wrong present one, changes nothing', /سهلة/.test(await setPass('123456', '112233')) && /الحالية غير صحيحة/.test(await setPass('000000', 'نخلة 1448')) && password === '123456');

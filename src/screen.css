@@ -19,6 +19,9 @@ html.ready body{opacity:1;animation:none;transition:opacity .3s}
 @keyframes show{to{opacity:1}}
 h2{font-size:inherit;font-weight:inherit}ul{list-style:none}img,svg{display:block}
 small{font-size:18px}b{font-weight:500}
+[hidden]{display:none!important}
+/* the small box round a number: a day, a month, an age, an episode, what is left */
+.bx{display:inline-block;min-width:32px;padding:0 8px 2px;border:1px solid #ffffff4d;border-radius:7px;font:400 18px/21px T;text-align:center;text-decoration:none;white-space:nowrap}
 
 .photo{position:fixed;inset:0;background:#040e09 center/cover no-repeat}
 /* each photo's own veil (photos/index.json), so the panels stay calm on it */
@@ -61,22 +64,25 @@ small{font-size:18px}b{font-weight:500}
 .np{font:700 28px/38px D,T;color:var(--gold)}
 .dn{font:700 28px/38px D,T;margin:9px 0;padding-bottom:9px;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
 .dn .l{font:400 20px/26px T;color:#fff;display:flex;align-items:center;gap:8px}
-.dn .l i{opacity:.8}
+.dn .l i{opacity:.8}.dn .bx{padding-inline:5px}
 /* a season's name in its weather's colour, with its mark */
 .sz{display:inline-flex;align-items:center;gap:6px;font-weight:500}
 .sz .ic{width:22px;height:22px}
 .cold{color:var(--cold)!important}.spring{color:var(--spring)!important}.hot{color:var(--hot)!important}.rain{color:var(--rain)!important}
-.ds{display:grid;grid-template-columns:32px 1fr 36px 118px;column-gap:14px;line-height:33px;align-items:center;white-space:nowrap}
+/* the three calendars: four columns from edge to edge, equally apart, each in its own middle */
+.ds{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;text-align:center;line-height:33px;align-items:center;white-space:nowrap}
 .ds>div{display:contents}
-.ds u{text-decoration:none;font-size:18px;line-height:22px;text-align:center;border:1px solid #ffffff4d;border-radius:7px;color:var(--soft)}
-.ds .y{text-align:left}
+.ds .bx{width:38px;padding-inline:0;color:var(--soft)}.ds .d{color:#fff;font-weight:500}
 /* what is left to the next star and to the end of the season */
 .sn{display:grid;grid-template-columns:1fr auto;column-gap:14px;margin-top:9px;padding-top:9px;border-top:1px solid var(--ln);font-size:18px;line-height:27px;color:var(--soft);white-space:nowrap}
 .sn:empty{display:none}
-.sn b{color:var(--teal);text-align:left}
+.sn{align-items:center;row-gap:3px}.sn .bx{color:var(--teal)}
 
 /* prayers, weather, alerts */
-.md{position:absolute;left:792px;top:36px;width:592px;height:740px;display:grid;grid-template-rows:240px 206px 246px;gap:24px}
+.md{position:absolute;left:792px;top:36px;width:592px;height:740px;display:flex;flex-direction:column;gap:24px}
+.v2-prayers{flex:240 0 240px}.v2-weather{flex:206 0 206px}.alerts{flex:246 0 246px}
+/* one of the three turned off from the phone: the other two share its room, and stand in the middle of theirs */
+.few .c{display:flex;flex-direction:column}.few .pr,.few .wx{flex:1;align-content:space-evenly}
 .pr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 0;margin:-4px -10px 0;text-align:center;white-space:nowrap}
 .pr>div{border-radius:12px;padding:4px 0;font-size:18px;line-height:26px;color:var(--soft)}
 .pr b{display:block;font-size:22px;line-height:30px;color:#fff}
@@ -130,12 +136,12 @@ small{font-size:18px}b{font-weight:500}
 .face{flex:none;width:54px;height:54px;border-radius:50%;background:center/cover;overflow:hidden}
 .face svg{width:100%;height:100%}
 .week .face{width:170px;height:170px}
-.xf-in{animation:rise .7s cubic-bezier(.22,.61,.36,1)}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}}
 
 /* its texts: a verse, a hadith, a saying. The size (--q) is the largest that fits the card (fitCard) */
 .week .quote,.week .src,.week .bio,.week .of,.week .mh,.week .sh{text-align:center;flex:none}
 .week .quote{font:700 var(--q,44px)/1.9 D,T;text-wrap:balance}
+/* a verse and a hadith: edge to edge, the last line from the right */
+.week .jl{text-align:justify;text-wrap:pretty}.week .solo{text-align:center}
 .week .hadith,.week .wird{font-family:T;font-weight:400;line-height:1.75}
 /* the narration in one colour, on its own line above; the hadith itself in white */
 .week .hadith{font-weight:500}
@@ -166,16 +172,15 @@ small{font-size:18px}b{font-weight:500}
 .sm{display:grid;grid-template-columns:28px 130px 1fr;gap:16px;align-items:center;flex:0 1 104px;min-height:0;border-top:1px solid #ffffff14}
 .sm:first-child{border-top:0}
 .sm .k{color:var(--soft)}
-/* the followed teams' games */
-.fx{display:grid;grid-template-columns:56px 1fr 130px 1fr 56px;column-gap:16px;align-items:center;flex:0 1 112px;min-height:0;border-top:1px solid #ffffff14;text-align:center;white-space:nowrap}
+/* the followed teams' games: the crests over the names; between them the competition, the score, and when, in a box */
+.fx{display:grid;grid-template-columns:156px 1fr 156px;column-gap:12px;align-items:center;flex:0 1 112px;min-height:0;border-top:1px solid #ffffff14;text-align:center;white-space:nowrap}
+.fx>div{display:grid;justify-items:center;grid-template-columns:100%;gap:3px}
+.fx .one{width:100%;line-height:26px;font-weight:500}
+.bx.at{padding:1px 12px 3px;line-height:22px;color:#fff;justify-self:center}.at i{margin:0 9px;font-style:normal;opacity:.7}
 .crest{display:grid;grid:100%/100%;place-items:center;width:56px;height:56px;color:var(--soft)}
 .crest img,.crest .ic{width:100%;height:100%;object-fit:contain}
-.fx .crest{grid-row:1/3}
-.fx .crest.a{grid-column:5}
-.fx .cp{grid-column:2/5;grid-row:1;display:flex;justify-content:center;align-items:center;gap:10px;align-self:end}
-.fx .cp i{width:4px;height:4px;border-radius:50%;background:#ffffff66}
-.fx .fx-n,.fx .n36{grid-row:2;align-self:start;margin-top:4px}
-.fx .fx-n{font-weight:500;overflow:hidden;text-overflow:ellipsis;padding-block:8px;margin-block:-8px}
+.fx .crest{width:50px;height:50px}
+.fx .cp{display:flex;justify-content:center;align-items:center;gap:10px;font-size:18px;line-height:28px;color:var(--soft)}
 .lgo{flex:none;width:26px;height:26px;object-fit:contain}
 .win{color:var(--gold)}.lose{color:var(--past)}
 .nowlive{color:var(--gold)}
@@ -200,27 +205,29 @@ small{font-size:18px}b{font-weight:500}
 .posters.few{justify-content:space-evenly}
 .posters>div{display:grid;grid-template-rows:304px 78px 33px 35px 46px;align-items:center;white-space:nowrap}
 .posters .pst{width:203px;height:304px}.posters .nm{text-align:center;font-size:22px;line-height:30px}.posters .nm.two{font-size:18px;line-height:23px;text-wrap:balance}.posters .nm.two.three{font-size:18px;line-height:22px;max-height:none}
-.posters .l b{font-weight:500;color:#fff}.posters .n36{font-size:24px}
+.posters .l b{font-weight:500;color:#fff}.posters .n36{font-size:24px}.posters .ep i{display:inline-block;width:14px}
 
 /* the updates */
-.rowc{position:absolute;left:56px;top:800px;width:1808px;height:244px;display:grid;grid-template-columns:362px 362px 660px 352px;gap:24px}
+.rowc{position:absolute;left:56px;top:800px;width:1808px;height:244px;display:flex;justify-content:center;gap:24px}
+/* those turned off from the phone, or with nothing to show, leave their room to the rest */
+#p-occ,#p-fam{flex:362 0 362px;max-width:748px}.v2-series{flex:660 0 660px;max-width:1100px}.p-match{flex:352 0 352px;max-width:748px}
 .nofam #p-fam{display:none}
-.nofam #p-occ{grid-column:1/3}
 /* the occasions and the family: two equal squares side by side, laid out across, each line facing its own in the other: the
-   picture, the name and what is left; under them the day, the Hijri date and the Gregorian */
+   picture, the name over its year and the number left over its word; under them the day, the Hijri date and the Gregorian */
 .occ{display:grid;grid-template:62px 84px/40px minmax(0,1fr) auto;column-gap:12px;align-items:center;white-space:nowrap}
 .occ>div:last-child{display:contents}
 .oc-ic svg,.oc-ic img{display:block;width:40px;height:40px;object-fit:contain}
-.occ .m{font-size:21px}
+.occ .m{font-size:21px;line-height:30px;text-align:center}
+.occ .m small,.occ .n48 small{display:block;font:400 18px/24px T;color:var(--soft)}
 .occ .m.two{line-height:24px;max-height:60px}
-.occ .l{grid-column:1/4;align-self:end;display:grid;grid-auto-flow:column;grid-template-columns:76px 145px 109px;align-items:center;text-align:center;margin:0 -10px;padding-top:13px;background:linear-gradient(var(--ln),var(--ln)) top/310px 1px no-repeat}
+.occ .l{grid-column:1/4;align-self:end;display:grid;grid-auto-flow:column;grid-template-columns:76fr 145fr 109fr;align-items:center;text-align:center;margin:0 -10px;padding-top:13px;background:linear-gradient(var(--ln),var(--ln)) top/calc(100% - 20px) 1px no-repeat}
 .occ.ram .l{grid-template-columns:1.35fr 1fr}
 .occ .l span{line-height:26px;height:56px;display:grid;grid-template-columns:100%;align-content:center;overflow:hidden}
 .occ .l span+span{border-inline-start:1px solid var(--ln)}
 .occ .l b{display:block;font-weight:500;font-size:19px;line-height:30px;color:#fff}
 .occ.ram .l b{font-size:18px}
 .rowc .hd{padding-bottom:10px;margin-bottom:12px}
-.occ .n48{color:var(--teal);font-size:26px}
+.occ .n48{color:var(--teal);font-size:26px;line-height:32px;min-width:52px;text-align:center}
 /* two equal halves. In each: the name over the whole width, then the poster and three lines beside it, each
    from edge to edge: the part and the episode, the day and the date, what is left */
 .shows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
@@ -251,17 +258,18 @@ small{font-size:18px}b{font-weight:500}
 .hd .hg{width:20px;height:31px;margin:-3px 0}
 .iqb{display:flex;align-items:center;gap:16px}
 /* no game today: the followed teams' next one, small and pale, so it is not taken for today's */
-.nog{display:grid;justify-items:center;gap:6px;text-align:center;white-space:nowrap;font-size:17px;line-height:24px;color:var(--soft);opacity:.86}
+.nog{display:grid;justify-items:center;gap:5px;text-align:center;white-space:nowrap;font-size:17px;line-height:22px;color:var(--soft);opacity:.86}
 .ng{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;width:100%}
-.ng>div{min-width:0}
-.ng .crest{width:50px;height:50px;margin:0 auto 4px}
+.ng>div{min-width:0}.nog .at{margin-top:4px}
+.ng .crest{width:46px;height:46px;margin:0 auto 4px}
 .ng .lgo{width:26px;height:26px;margin:0 auto 4px}
-.gm{display:grid;grid-template-columns:80px 1fr 80px;align-items:center;text-align:center;white-space:nowrap;padding:4px 8px 0}
-.gm .crest{width:76px;height:76px;margin:0 auto 8px}
+.gm{display:grid;grid-template-columns:80px 1fr 80px;align-items:center;text-align:center;white-space:nowrap;padding:0 8px}
+.gm .crest{width:66px;height:66px;margin:0 auto 6px}
+.gm .at{grid-column:1/4;margin-top:9px}
 .gm .m{width:130px;padding:8px 0;margin:-8px -25px;overflow:hidden;text-overflow:ellipsis}
 .gm .cp{display:grid;justify-items:center;gap:2px}
 .gm .cp .l{white-space:normal;line-height:21px}
-.gm .lgo{width:36px;height:36px}
+.gm .lgo{width:36px;height:36px}.gm.live .lgo,.gm.done .lgo{display:none}
 /* a cup's final: a gold tag, and its panel in a gold line */
 .fin{display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 14px;border-radius:15px;background:var(--gold);color:#1b1506;font-weight:500;font-size:18px;line-height:30px;white-space:nowrap}
 .fin .ic{width:20px;height:20px;color:inherit}

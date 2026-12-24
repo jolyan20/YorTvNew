@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="yortvnew-page" content="1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-nrTYIbA29ZCU9SRBfa9rgkt+lQc2U5lOm94Bz66oPrY=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+8z+hfFuxFWh4J7X2QNfY9Ul9hjUcPpnxS9fBuo2pWw=' 'unsafe-inline'; style-src 'unsafe-inline'; font-src https://raw.githubusercontent.com data:; img-src https: data: http://127.0.0.1:8766; media-src https: http://127.0.0.1:8766; connect-src http://127.0.0.1:8766 https://raw.githubusercontent.com https://umqserv.kacst.gov.sa https://api.aladhan.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://www.ncm.gov.sa https://site.api.espn.com https://www.thesportsdb.com https://api.tvmaze.com https://api.themoviedb.org https://www.wikidata.org https://api.alquran.cloud; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>YorTvNew</title>
 <style>
@@ -21,6 +21,8 @@ html.ready body{opacity:1;animation:none;transition:opacity .3s}
 @keyframes show{to{opacity:1}}
 h2{font-size:inherit;font-weight:inherit}ul{list-style:none}img,svg{display:block}
 small{font-size:.9375vw}b{font-weight:500}
+[hidden]{display:none!important}
+.bx{display:inline-block;min-width:1.6667vw;padding:0 .4167vw .1042vw;border:.0521vw solid #ffffff4d;border-radius:.3646vw;font:400 .9375vw/1.0938vw T;text-align:center;text-decoration:none;white-space:nowrap}
 .photo{position:fixed;inset:0;background:#040e09 center/cover no-repeat}
 .photo::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,.05)}
 .stage{position:fixed;inset:0;transition:transform 1s}
@@ -57,18 +59,19 @@ small{font-size:.9375vw}b{font-weight:500}
 .np{font:700 1.4583vw/1.9792vw D,T;color:var(--gold)}
 .dn{font:700 1.4583vw/1.9792vw D,T;margin:.4688vw 0;padding-bottom:.4688vw;border-bottom:.0521vw solid var(--ln);display:flex;justify-content:space-between;align-items:center;white-space:nowrap}
 .dn .l{font:400 1.0417vw/1.3542vw T;color:#fff;display:flex;align-items:center;gap:.4167vw}
-.dn .l i{opacity:.8}
+.dn .l i{opacity:.8}.dn .bx{padding-inline:.2604vw}
 .sz{display:inline-flex;align-items:center;gap:.3125vw;font-weight:500}
 .sz .ic{width:1.1458vw;height:1.1458vw}
 .cold{color:var(--cold)!important}.spring{color:var(--spring)!important}.hot{color:var(--hot)!important}.rain{color:var(--rain)!important}
-.ds{display:grid;grid-template-columns:1.6667vw 1fr 1.875vw 6.1458vw;column-gap:.7292vw;line-height:1.7188vw;align-items:center;white-space:nowrap}
+.ds{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;text-align:center;line-height:1.7188vw;align-items:center;white-space:nowrap}
 .ds>div{display:contents}
-.ds u{text-decoration:none;font-size:.9375vw;line-height:1.1458vw;text-align:center;border:.0521vw solid #ffffff4d;border-radius:.3646vw;color:var(--soft)}
-.ds .y{text-align:left}
+.ds .bx{width:1.9792vw;padding-inline:0;color:var(--soft)}.ds .d{color:#fff;font-weight:500}
 .sn{display:grid;grid-template-columns:1fr auto;column-gap:.7292vw;margin-top:.4688vw;padding-top:.4688vw;border-top:.0521vw solid var(--ln);font-size:.9375vw;line-height:1.4062vw;color:var(--soft);white-space:nowrap}
 .sn:empty{display:none}
-.sn b{color:var(--teal);text-align:left}
-.md{position:absolute;left:41.25vw;top:1.875vw;width:30.8333vw;height:38.5417vw;display:grid;grid-template-rows:12.5vw 10.7292vw 12.8125vw;gap:1.25vw}
+.sn{align-items:center;row-gap:.1562vw}.sn .bx{color:var(--teal)}
+.md{position:absolute;left:41.25vw;top:1.875vw;width:30.8333vw;height:38.5417vw;display:flex;flex-direction:column;gap:1.25vw}
+.v2-prayers{flex:240 0 12.5vw}.v2-weather{flex:206 0 10.7292vw}.alerts{flex:246 0 12.8125vw}
+.few .c{display:flex;flex-direction:column}.few .pr,.few .wx{flex:1;align-content:space-evenly}
 .pr{display:grid;grid-template-columns:repeat(4,1fr);gap:.4167vw 0;margin:-.2083vw -.5208vw 0;text-align:center;white-space:nowrap}
 .pr>div{border-radius:.625vw;padding:.2083vw 0;font-size:.9375vw;line-height:1.3542vw;color:var(--soft)}
 .pr b{display:block;font-size:1.1458vw;line-height:1.5625vw;color:#fff}
@@ -118,10 +121,9 @@ small{font-size:.9375vw}b{font-weight:500}
 .face{flex:none;width:2.8125vw;height:2.8125vw;border-radius:50%;background:center/cover;overflow:hidden}
 .face svg{width:100%;height:100%}
 .week .face{width:8.8542vw;height:8.8542vw}
-.xf-in{animation:rise .7s cubic-bezier(.22,.61,.36,1)}
-@keyframes rise{from{opacity:0;transform:translateY(.5208vw)}}
 .week .quote,.week .src,.week .bio,.week .of,.week .mh,.week .sh{text-align:center;flex:none}
 .week .quote{font:700 var(--q,2.2917vw)/1.9 D,T;text-wrap:balance}
+.week .jl{text-align:justify;text-wrap:pretty}.week .solo{text-align:center}
 .week .hadith,.week .wird{font-family:T;font-weight:400;line-height:1.75}
 .week .hadith{font-weight:500}
 .week .nar{color:var(--teal);font-weight:400}
@@ -149,15 +151,14 @@ small{font-size:.9375vw}b{font-weight:500}
 .sm{display:grid;grid-template-columns:1.4583vw 6.7708vw 1fr;gap:.8333vw;align-items:center;flex:0 1 5.4167vw;min-height:0;border-top:.0521vw solid #ffffff14}
 .sm:first-child{border-top:0}
 .sm .k{color:var(--soft)}
-.fx{display:grid;grid-template-columns:2.9167vw 1fr 6.7708vw 1fr 2.9167vw;column-gap:.8333vw;align-items:center;flex:0 1 5.8333vw;min-height:0;border-top:.0521vw solid #ffffff14;text-align:center;white-space:nowrap}
+.fx{display:grid;grid-template-columns:8.125vw 1fr 8.125vw;column-gap:.625vw;align-items:center;flex:0 1 5.8333vw;min-height:0;border-top:.0521vw solid #ffffff14;text-align:center;white-space:nowrap}
+.fx>div{display:grid;justify-items:center;grid-template-columns:100%;gap:.1562vw}
+.fx .one{width:100%;line-height:1.3542vw;font-weight:500}
+.bx.at{padding:.0521vw .625vw .1562vw;line-height:1.1458vw;color:#fff;justify-self:center}.at i{margin:0 .4688vw;font-style:normal;opacity:.7}
 .crest{display:grid;grid:100%/100%;place-items:center;width:2.9167vw;height:2.9167vw;color:var(--soft)}
 .crest img,.crest .ic{width:100%;height:100%;object-fit:contain}
-.fx .crest{grid-row:1/3}
-.fx .crest.a{grid-column:5}
-.fx .cp{grid-column:2/5;grid-row:1;display:flex;justify-content:center;align-items:center;gap:.5208vw;align-self:end}
-.fx .cp i{width:.2083vw;height:.2083vw;border-radius:50%;background:#ffffff66}
-.fx .fx-n,.fx .n36{grid-row:2;align-self:start;margin-top:.2083vw}
-.fx .fx-n{font-weight:500;overflow:hidden;text-overflow:ellipsis;padding-block:.4167vw;margin-block:-.4167vw}
+.fx .crest{width:2.6042vw;height:2.6042vw}
+.fx .cp{display:flex;justify-content:center;align-items:center;gap:.5208vw;font-size:.9375vw;line-height:1.4583vw;color:var(--soft)}
 .lgo{flex:none;width:1.3542vw;height:1.3542vw;object-fit:contain}
 .win{color:var(--gold)}.lose{color:var(--past)}
 .nowlive{color:var(--gold)}
@@ -180,23 +181,24 @@ small{font-size:.9375vw}b{font-weight:500}
 .posters.few{justify-content:space-evenly}
 .posters>div{display:grid;grid-template-rows:15.8333vw 4.0625vw 1.7188vw 1.8229vw 2.3958vw;align-items:center;white-space:nowrap}
 .posters .pst{width:10.5729vw;height:15.8333vw}.posters .nm{text-align:center;font-size:1.1458vw;line-height:1.5625vw}.posters .nm.two{font-size:.9375vw;line-height:1.1979vw;text-wrap:balance}.posters .nm.two.three{font-size:.9375vw;line-height:1.1458vw;max-height:none}
-.posters .l b{font-weight:500;color:#fff}.posters .n36{font-size:1.25vw}
-.rowc{position:absolute;left:2.9167vw;top:41.6667vw;width:94.1667vw;height:12.7083vw;display:grid;grid-template-columns:18.8542vw 18.8542vw 34.375vw 18.3333vw;gap:1.25vw}
+.posters .l b{font-weight:500;color:#fff}.posters .n36{font-size:1.25vw}.posters .ep i{display:inline-block;width:.7292vw}
+.rowc{position:absolute;left:2.9167vw;top:41.6667vw;width:94.1667vw;height:12.7083vw;display:flex;justify-content:center;gap:1.25vw}
+#p-occ,#p-fam{flex:362 0 18.8542vw;max-width:38.9583vw}.v2-series{flex:660 0 34.375vw;max-width:57.2917vw}.p-match{flex:352 0 18.3333vw;max-width:38.9583vw}
 .nofam #p-fam{display:none}
-.nofam #p-occ{grid-column:1/3}
 .occ{display:grid;grid-template:3.2292vw 4.375vw/2.0833vw minmax(0,1fr) auto;column-gap:.625vw;align-items:center;white-space:nowrap}
 .occ>div:last-child{display:contents}
 .oc-ic svg,.oc-ic img{display:block;width:2.0833vw;height:2.0833vw;object-fit:contain}
-.occ .m{font-size:1.0938vw}
+.occ .m{font-size:1.0938vw;line-height:1.5625vw;text-align:center}
+.occ .m small,.occ .n48 small{display:block;font:400 .9375vw/1.25vw T;color:var(--soft)}
 .occ .m.two{line-height:1.25vw;max-height:3.125vw}
-.occ .l{grid-column:1/4;align-self:end;display:grid;grid-auto-flow:column;grid-template-columns:3.9583vw 7.5521vw 5.6771vw;align-items:center;text-align:center;margin:0 -.5208vw;padding-top:.6771vw;background:linear-gradient(var(--ln),var(--ln)) top/16.1458vw .0521vw no-repeat}
+.occ .l{grid-column:1/4;align-self:end;display:grid;grid-auto-flow:column;grid-template-columns:76fr 145fr 109fr;align-items:center;text-align:center;margin:0 -.5208vw;padding-top:.6771vw;background:linear-gradient(var(--ln),var(--ln)) top/calc(100% - 1.0417vw) .0521vw no-repeat}
 .occ.ram .l{grid-template-columns:1.35fr 1fr}
 .occ .l span{line-height:1.3542vw;height:2.9167vw;display:grid;grid-template-columns:100%;align-content:center;overflow:hidden}
 .occ .l span+span{border-inline-start:.0521vw solid var(--ln)}
 .occ .l b{display:block;font-weight:500;font-size:.9896vw;line-height:1.5625vw;color:#fff}
 .occ.ram .l b{font-size:.9375vw}
 .rowc .hd{padding-bottom:.5208vw;margin-bottom:.625vw}
-.occ .n48{color:var(--teal);font-size:1.3542vw}
+.occ .n48{color:var(--teal);font-size:1.3542vw;line-height:1.6667vw;min-width:2.7083vw;text-align:center}
 .shows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.4583vw}
 .show{display:grid;grid-template:1.875vw 5.9375vw/3.6458vw minmax(0,1fr);column-gap:.5208vw;align-items:center;min-width:0}
 .show:only-child{grid-column:1/3;justify-self:center;width:19.7917vw}
@@ -223,17 +225,18 @@ small{font-size:.9375vw}b{font-weight:500}
 @keyframes turn{from{transform:rotate(-180deg)}}
 .hd .hg{width:1.0417vw;height:1.6146vw;margin:-.1562vw 0}
 .iqb{display:flex;align-items:center;gap:.8333vw}
-.nog{display:grid;justify-items:center;gap:.3125vw;text-align:center;white-space:nowrap;font-size:.8854vw;line-height:1.25vw;color:var(--soft);opacity:.86}
+.nog{display:grid;justify-items:center;gap:.2604vw;text-align:center;white-space:nowrap;font-size:.8854vw;line-height:1.1458vw;color:var(--soft);opacity:.86}
 .ng{display:grid;grid-template-columns:1fr auto 1fr;gap:.7292vw;align-items:center;width:100%}
-.ng>div{min-width:0}
-.ng .crest{width:2.6042vw;height:2.6042vw;margin:0 auto .2083vw}
+.ng>div{min-width:0}.nog .at{margin-top:.2083vw}
+.ng .crest{width:2.3958vw;height:2.3958vw;margin:0 auto .2083vw}
 .ng .lgo{width:1.3542vw;height:1.3542vw;margin:0 auto .2083vw}
-.gm{display:grid;grid-template-columns:4.1667vw 1fr 4.1667vw;align-items:center;text-align:center;white-space:nowrap;padding:.2083vw .4167vw 0}
-.gm .crest{width:3.9583vw;height:3.9583vw;margin:0 auto .4167vw}
+.gm{display:grid;grid-template-columns:4.1667vw 1fr 4.1667vw;align-items:center;text-align:center;white-space:nowrap;padding:0 .4167vw}
+.gm .crest{width:3.4375vw;height:3.4375vw;margin:0 auto .3125vw}
+.gm .at{grid-column:1/4;margin-top:.4688vw}
 .gm .m{width:6.7708vw;padding:.4167vw 0;margin:-.4167vw -1.3021vw;overflow:hidden;text-overflow:ellipsis}
 .gm .cp{display:grid;justify-items:center;gap:.1042vw}
 .gm .cp .l{white-space:normal;line-height:1.0938vw}
-.gm .lgo{width:1.875vw;height:1.875vw}
+.gm .lgo{width:1.875vw;height:1.875vw}.gm.live .lgo,.gm.done .lgo{display:none}
 .fin{display:inline-flex;align-items:center;gap:.3125vw;padding:0 .625vw 0 .7292vw;border-radius:.7812vw;background:var(--gold);color:#1b1506;font-weight:500;font-size:.9375vw;line-height:1.5625vw;white-space:nowrap}
 .fin .ic{width:1.0417vw;height:1.0417vw;color:inherit}
 .semi{color:var(--gold);font-size:.9375vw;line-height:1.3542vw;white-space:nowrap}
@@ -395,22 +398,35 @@ const toLatn = loc => /^ar/.test(loc) ? loc.replace(/-nu-[a-z]+/, '') + (/-u-/.t
 function IDF(loc, opt){ loc = toLatn(loc); const k = loc + JSON.stringify(opt || {}); return IDF_CACHE[k] || (IDF_CACHE[k] = new Intl.DateTimeFormat(loc, opt)); }
 // write only what changed: no relayout every second for the same text
 function setHTML(el, html){ if(el && el.__h !== html){ el.innerHTML = latn(html); el.__h = html; } }
-// a box's new content rises softly into place; a running countdown ticking alone is not new content
+// a box's new content fades in; a running countdown ticking alone is not new content
 const softKey = h => h.replace(/(<span class="cdn"[^>]*>)[^<]*/g, '$1');
-function softHTML(el, html){
+function softHTML(el, html, after = () => {}){
   if(!el) return;
-  const k = softKey(html);
+  const k = softKey(html), first = el.__k === undefined, draw = () => { setHTML(el, html); after(); };
   if(el.__k === k) return;
-  const first = el.__k === undefined;
   el.__k = k;
-  if(first || document.hidden) setHTML(el, html); else crossfade(el, () => setHTML(el, html));
+  if(first) draw(); else crossfade(el, draw);
 }
-// the new content rises into place from below as it fades in
-function crossfade(el, update){
-  update();
-  if(document.documentElement.classList.contains('lowram')) return;
-  if(el && !document.hidden){ el.classList.remove('xf-in'); void el.offsetWidth; el.classList.add('xf-in'); }
+// The old content fades out, the new is drawn and measured unseen, then fades in once its pictures are ready. Only the
+// opacity moves, which the graphics chip does by itself: smooth on a TV with little memory too. `more` fades with it.
+function crossfade(el, update, ...more){
+  el.__u = update;   // asked again while it fades out: the last one is drawn
+  if(el.__out) return;
+  if(document.hidden || !el.animate) return update();
+  const all = [el, ...more], fade = (from, to, duration, easing) => all.map(x => x.animate([{opacity: from}, {opacity: to}], {duration, easing, fill: 'both'}));
+  const out = fade(getComputedStyle(el).opacity, 0, 200, 'ease-in');
+  el.__out = setTimeout(() => {
+    el.__out = 0; el.__u();
+    const pics = [...el.querySelectorAll('img')].map(i => i.decode().catch(() => {}));
+    Promise.race([Promise.all(pics), new Promise(r => setTimeout(r, 400))]).then(() => {
+      if(el.__out) return;   // turned again meanwhile
+      fade(0, 1, 420, 'ease-out').forEach(a => { a.onfinish = () => a.cancel(); });
+      out.forEach(a => a.cancel());
+    });
+  }, 210);
 }
+// the small box round a number
+const bx = (s, c) => `<u class="bx ${c || ''}">${s}</u>`;
 // a live countdown: hh:mm:ss (and days), kept current by tickCountdowns every second
 function cdText(ms){
   const t = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), x = t % 60;
@@ -607,8 +623,8 @@ function applyMode(){
   if(!first){ applyBackground(true); renderV2(); }
 }
 
-// one calendar's line: the day, the month's name, its number in a small box, the year
-const dateCells = (d, name, n, y) => `<span>${ar(d)}</span><span>${esc(name)}</span><u class="mchip">${ar(n)}</u><span class="y">${ar(y)}</span>`;
+// one calendar's line: the day in a small box, the month's name, its number in a box, the year
+const dateCells = (d, name, n, y) => `${bx(ar(d), 'd')}<span>${esc(name)}</span>${bx(ar(n))}<span>${ar(y)}</span>`;
 function calLine(cal, now, era){
   const parts = IDF('ar-SA-u-ca-' + cal + '-nu-latn',{timeZone: CONFIG.timezone, day:'numeric', month:'long', year:'numeric'})
     .formatToParts(now).reduce((a,p)=>(a[p.type]=p.value,a),{});
@@ -625,8 +641,7 @@ function tickDates(){
     ? dateCells(u.solarHijriDate.day, u.solarHijriDate.nameAr, BURJ.indexOf(u.solarHijriDate.nameAr) + 1, u.solarHijriDate.year + ' هـ.ش') : shamsiLine(now)); }catch(e){}
   // the star season (anwa') and the farmers' season, with the day of each: only from the official calendar
   const se = u && u.seasons;
-  put('seasons', se && se.starSeasonName
-    ? `${sz(starWeather(se.starSeasonName), se.starSeasonName, 1)} ${ar(se.starSeasonDay)}<i>·</i>${sz(SEASONS.weather[se.farmerSeasonName], se.farmerSeasonName)} ${ar(se.farmerSeasonDay)}` : '');
+  put('seasons', se && se.starSeasonName ? seasonsNow(se) : '');
   put('next-star', se && se.starSeasonName ? seasonsLeft(se) : '');
 }
 // what is left to the next star, and to the end of the farmers' season with the one after it. The calendar gives today's
@@ -642,6 +657,9 @@ function starWeather(name){
   const f = SEASONS.farmers.filter(x => x[0] <= s[0]).pop() || SEASONS.farmers[SEASONS.farmers.length - 1];
   return SEASONS.weather[f[1]] || '';
 }
+// today's star and season, the day of each in its box («نوء سعد الاخبية» without its first word, or the line is too long)
+const seasonsNow = se => `${sz(starWeather(se.starSeasonName), se.starSeasonName.replace(/^نوء (?=سعد )/, ''), 1)}${bx(ar(se.starSeasonDay))}<i>·</i>`
+  + sz(SEASONS.weather[se.farmerSeasonName], se.farmerSeasonName) + bx(ar(se.farmerSeasonDay));
 function seasonNext(list, name, day){
   const k = list.findIndex(x => x[1] === name), n = k < 0 ? null : list[(k + 1) % list.length];
   if(!n) return null;
@@ -650,7 +668,7 @@ function seasonNext(list, name, day){
 }
 function seasonsLeft(se){
   const star = seasonNext(SEASONS.stars, se.starSeasonName, +se.starSeasonDay), farm = seasonNext(SEASONS.farmers, se.farmerSeasonName, +se.farmerSeasonDay);
-  const w = SEASONS.weather, row = (words, weather, left) => `<span>${words}</span><b class="sz ${weather || ''}">${daysLeft(left)}</b>`;
+  const w = SEASONS.weather, row = (words, weather, left) => `<span>${words}</span>${bx(daysLeft(left), weather)}`;
   return (star ? row(`متبقي على نجم ${sz(starWeather(star.name), star.name)}`, starWeather(star.name), star.left) : '')
     + (farm ? row(`وتنتهي ${sz(w[se.farmerSeasonName], se.farmerSeasonName)}، وبعدها ${sz(w[farm.name], farm.name)}`, w[farm.name], farm.left) : '');
 }
@@ -782,6 +800,9 @@ function humanRemaining(sec){
   if(m || !h) out.push(qty(m,UNIT.min));
   return out.join(' و');
 }
+// what is left to a prayer, in whole minutes as the clock's face counts them: at 11:47 and some seconds, 11:49 is two minutes
+// away. One reckoning for the clock's card, the alerts and the cards, so no two of them ever differ.
+const leftTo = mins => humanRemaining(Math.max(1, Math.ceil(mins - 1e-6)) * 60);
 function isFriday(){
   return IDF('en-US',{timeZone:CONFIG.timezone,weekday:'short'}).format(new Date()) === 'Fri';
 }
@@ -805,7 +826,7 @@ function tickPrayer(){
   if(!PRAYERS.length) return;
   const p = riyadhParts(), mins = p.h*60 + p.mi + p.s/60, {items, cur, lit, left} = prayerNow(mins);
   setHTML(document.getElementById('prayer-name'), prayerName(lit));
-  setHTML(document.getElementById('prayer-count'), (cur ? 'الإقامة بعد ' : 'بعد ') + humanRemaining(Math.max(60, Math.ceil(left) * 60)));
+  setHTML(document.getElementById('prayer-count'), (cur ? 'الإقامة بعد ' : 'بعد ') + bx(leftTo(left)));
   // its hourglass: from the time before this one (the adhan itself, for the iqama)
   const gone = Math.min(...items.map(x => ((mins - atMin(x)) % 1440 + 1440) % 1440)), at = m => Math.round(Date.now() / 60000 + m) * 60000;
   setHTML(document.getElementById('prayer-glass'), glass(at(-gone), at(left)));
@@ -896,7 +917,7 @@ function renderAlerts(){
   const at = atMin, maghrib = minutesOf('Maghrib', 18*60);
   // prayer: 10 minutes before the adhan
   const next = PRAYERS.find(x => at(x) > mins && at(x) - mins <= 10);
-  if(next) out.push(pill('prayer', `${prayerName(next)}: بعد ${humanRemaining(Math.max(60, Math.round((at(next) - mins)*60)))}`));
+  if(next) out.push(pill('prayer', `${prayerName(next)}: بعد ${leftTo(at(next) - mins)}`));
   // Friday: from Thursday's Maghrib to Friday's Maghrib, and the hour and a half before the Friday prayer
   const wd = weekdayOf(new Date());
   if((wd === 'Thu' && mins >= maghrib) || (wd === 'Fri' && mins < maghrib)){
@@ -905,11 +926,11 @@ function renderAlerts(){
   }
   const dh = PRAYERS.find(x => x.key === 'Dhuhr');
   if(wd === 'Fri' && dh && at(dh) - mins > 10 && at(dh) - mins <= 90)
-    out.push(pill('fri', `الجمعة: الصلاة بعد ${humanRemaining(Math.round((at(dh) - mins)*60))}، بكّر إليها`));
+    out.push(pill('fri', `الجمعة: الصلاة بعد ${leftTo(at(dh) - mins)}، بكّر إليها`));
   // Ramadan: suhoor in the hour before the imsak (Fajr)
   const fj = PRAYERS.find(x => x.key === 'Fajr');
   if(hijriMonthNow() === 9 && fj && at(fj) - mins > 0 && at(fj) - mins <= 60)
-    out.push(pill('fast', `السحور: الإمساك بعد ${humanRemaining(Math.round((at(fj) - mins)*60))}`));
+    out.push(pill('fast', `السحور: الإمساك بعد ${leftTo(at(fj) - mins)}`));
   // fasting: today until Maghrib, then tomorrow
   const day = mins < maghrib ? new Date() : new Date(now + 86400000);
   const why = fastReasons(day);
@@ -927,17 +948,18 @@ function showAlerts(turn){
   const box = document.getElementById('alerts'), warn = NCM || [];
   if(!box) return;
   if(turn) ALERT_PAGE++;
-  const w = warn[ALERT_PAGE % (warn.length || 1)], n = Math.ceil(ALERTS.length / 3), k = ALERT_PAGE % (n || 1);
-  box.className = 'c alerts' + (w ? ' warn warn' + w.lvl : '');
+  box.hidden = !warn.length && !panelOn('alerts');   // an official warning shows even where the alerts are off
+  const per = Math.max(3, Math.floor((box.offsetHeight / innerWidth * 1920 - 79) / 54));   // three; more where the panel is taller
+  const w = warn[ALERT_PAGE % (warn.length || 1)], n = Math.ceil(ALERTS.length / per), k = ALERT_PAGE % (n || 1);
+  const dress = () => { box.className = 'c alerts' + (w ? ' warn warn' + w.lvl : ''); box.querySelectorAll('.al .one').forEach(el => fitName(el, 19, true)); };
   if(w){
     const other = ALERTS.length ? ALERTS[ALERT_PAGE % ALERTS.length].replace(/^<div[^>]*>|<\/div>$|<span class="tl".*?<\/svg><\/span>/g, '') : '';
     softHTML(box, hd('warn', 'إنذار ' + NCM_WORD[w.lvl], w.from > Date.now() ? 'من ' + fmtTime(w.from) : 'حتى ' + fmtTime(w.to))
-      + `<div class="tx${w.text.length > 34 ? ' two' : ''}">${esc(w.text)}</div><div class="l">المركز الوطني للأرصاد</div>` + (other ? `<div class="ot one">${other}</div>` : ''));
+      + `<div class="tx${w.text.length > 34 ? ' two' : ''}">${esc(w.text)}</div><div class="l">المركز الوطني للأرصاد</div>` + (other ? `<div class="ot one">${other}</div>` : ''), dress);
     return;
   }
   const dots = n > 1 ? `<span class="dots">${Array.from({length: n}, (_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('')}</span>` : '';
-  softHTML(box, hd('bell', 'التنبيهات', dots) + `<div class="al">${ALERTS.slice(k * 3, k * 3 + 3).join('') || '<div class="l">لا تنبيهات الآن</div>'}</div>`);
-  box.querySelectorAll('.al .one').forEach(el => fitName(el, 19, true));
+  softHTML(box, hd('bell', 'التنبيهات', dots) + `<div class="al">${ALERTS.slice(k * per, k * per + per).join('') || '<div class="l">لا تنبيهات الآن</div>'}</div>`, dress);
 }
 // Every second: has anything changed on this TV (the phone, the other TV)? Then take it now, not at the next 10 s.
 // The answer also carries the household clock's offset (ClockSync).
@@ -1293,17 +1315,17 @@ function occasionDates(){
     });
   }
   const list = OCCASIONS.map((o, k) => {
-    let t, label;
+    let t, label, sub;
     if(o.hijri){
       if(!found[k]) return null;
-      t = found[k].t; label = o.name + ' ' + ar(found[k].hy);
+      t = found[k].t; label = o.name + ' ' + ar(found[k].hy); sub = found[k].hy + ' هـ';
     }else{
       let y = today.y;
       t = Date.UTC(y, o.greg[0]-1, o.greg[1]);
       if(t < t0){ y++; t = Date.UTC(y, o.greg[0]-1, o.greg[1]); }
-      label = o.year === 'national' ? o.name + ' ' + ar(y - 1930) : o.name;
+      label = o.year === 'national' ? o.name + ' ' + ar(y - 1930) : o.name; sub = y + ' م';
     }
-    return {o, t, label, ic: o.ic, days: Math.round((t - t0) / 86400000)};
+    return {o, t, label, sub, ic: o.ic, days: Math.round((t - t0) / 86400000)};
   }).filter(Boolean);
   // the next (or current) school holiday, from assets/shared/school-holidays.json
   const ymd = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m-1, d); };
@@ -1311,14 +1333,14 @@ function occasionDates(){
   if(hol){
     const len = Math.round((hol.to - hol.from) / 86400000) + 1;   // both ends included
     const lenWord = (len === 2 ? 'يومان' : len >= 3 && len <= 10 ? ar(len) + ' أيام' : ar(len) + ' يوماً').replace(' ', '\u00a0');
-    list.push({o: {name: hol.h.name + ' (' + lenWord + ')', greet: 'إجازة سعيدة'}, school: hol, t: hol.from, ic: 'school',
+    list.push({o: {name: hol.h.name, greet: 'إجازة سعيدة'}, sub: 'مدتها ' + lenWord, school: hol, t: hol.from, ic: 'school',
       label: 'الإجازة القادمة · ' + hol.h.name + ' (' + lenWord + ')', days: Math.max(0, Math.round((hol.from - t0) / 86400000))});
   }
   let pay=salaryDate(today.y,today.mo-1,salaryHolidays);
   const override=/^\d{4}-\d{2}-\d{2}$/.test(salaryOverride)?Date.parse(salaryOverride+'T00:00:00Z'):NaN;
   if(Number.isFinite(override) && override>=t0)pay=override;
   else if(pay<t0)pay=salaryDate(today.y,today.mo,salaryHolidays);
-  list.push({o:{name:'نزول الرواتب',greet:'موعد صرف الرواتب اليوم'},t:pay,label:'نزول الرواتب',ic:'salary',days:Math.round((pay-t0)/86400000)});
+  list.push({o:{name:'نزول الرواتب',greet:'موعد صرف الرواتب اليوم'},t:pay,label:'نزول الرواتب',sub:'راتب '+IDF(GREG,{timeZone:'UTC',month:'long'}).format(new Date(pay)),ic:'salary',days:Math.round((pay-t0)/86400000)});
   list.sort((a, b) => a.t - b.t);
   OCC_CACHE = {day: dayKey, list, salaryOverride, salaryKey};
   return list;
@@ -1333,17 +1355,18 @@ function daysLeft(n){
   const r = n % 100;
   return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n + (r >= 3 && r <= 10 ? ' أيام' : r > 10 ? ' يومًا' : ' يوم');
 }
-// One occasion in its panel, across: its picture, its name and what is left; under them the day, the Hijri date and the
-// Gregorian. In the panel's title the age, for a birthday or an anniversary, and on the day its greeting. From the day before, a
-// live countdown.
+// One occasion in its panel, across: its picture, its name with its year under it, and what is left, the number over the
+// word; under them the day, the Hijri date and the Gregorian. In the panel's title the age, for a birthday or an anniversary,
+// and on the day its greeting. From the day before, a live countdown.
+const ageBox = ord => esc(ord || '').replace(/\d+/, n => bx(n));
 function renderOccasion(x, panel){
   const put = (k, html) => setHTML(panel.querySelector(k), html), [name, left, dates] = ['.m', '.n48', '.occ .l'];
   put('.oc-ic', occIcon(x.ic));
-  put(name, esc(x.school ? x.o.name : x.label));
+  put(name, x.sub ? `${esc(x.o.name)} <small>${esc(x.sub)}</small>` : esc(x.label));
   const target = x.school && x.days <= 0 ? x.school.to + 86400000 : x.t, at = target - 3*3600000, ms = at - Date.now();
   put(dates, `<span><b>${esc(gregDay(target))}</b></span>` + [hijriDate(target), gregDate(target) + ' م'].map(d => `<span>${esc(d).replace(/^(.*?)(?= \S+ \S+$)/, '<b>$1</b>')}</span>`).join(''));
-  put('.e', ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : esc(x.ord || ''));
-  put(left, ms <= 0 ? 'اليوم' : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)));
+  put('.e', ms <= 0 && x.o.greet ? `<b class="gr">${esc(x.o.greet)}</b>` : ageBox(x.ord));
+  put(left, ms <= 0 ? 'اليوم' : ms <= 86400000 ? cdn(at, 'حان الموعد') : daysLeft(Math.ceil(ms / 86400000)).replace(/ (.+)/, ' <small>$1</small>'));
   panel.querySelector('.occ').classList.remove('ram');
   fitName(panel.querySelector('.e'), 14); fitName(panel.querySelector(name), 19, true);
   panel.querySelectorAll('.occ .l b').forEach(b => fitName(b, 16));   // «28 جمادى الآخرة»
@@ -1363,7 +1386,7 @@ function tickFamily(){
   document.querySelector('.bottom').classList.toggle('nofam', !list.length);
   if(!list.length || GUEST()){ FAM_K = -1; return; }
   const k = Math.floor((Date.now() + OCC_SLIDE_MS / 2) / OCC_SLIDE_MS) % list.length;
-  if(k !== FAM_K && FAM_K !== -1 && list.length > 1) crossfade(panel.querySelector('.occ'), () => renderOccasion(list[k], panel));
+  if(k !== FAM_K && FAM_K !== -1 && list.length > 1) crossfade(panel.querySelector('.occ'), () => renderOccasion(list[k], panel), panel.querySelector('.e'));
   else renderOccasion(list[k], panel);
   FAM_K = k;
 }
@@ -1376,7 +1399,7 @@ function tickRamadan(){
   const turned = tickRamadan.k !== undefined && tickRamadan.k !== k && n > 1;
   tickRamadan.k = k;
   const draw = () => fasting && k === 0 ? ramadanDay(panel) : renderOccasion(slides[k - fasting], panel);
-  if(turned) crossfade(panel.querySelector('.occ'), draw); else draw();
+  if(turned) crossfade(panel.querySelector('.occ'), draw, panel.querySelector('.e')); else draw();
 }
 // in Ramadan, one of the slides: the iftar or the imsak, its time, what is left to it, and how much of the fast is over
 function ramadanDay(panel){
@@ -1387,7 +1410,7 @@ function ramadanDay(panel){
   put('.oc-ic', occIcon('ramadan')); put('.e', '');
   put('.m', day ? 'الإفطار' : 'الإمساك');
   put('.n48', fmt12(Math.floor(at % 1440 / 60), at % 60));
-  put('.occ .l', `<span>بعد <b>${humanRemaining(Math.max(0, Math.round((at - mins)*60)))}</b></span>`
+  put('.occ .l', `<span>بعد <b>${leftTo(at - mins)}</b></span>`
     + (day ? `<span>مضى من الصيام <b>${Math.floor((mins - fajr) / (maghrib - fajr) * 100)}%</b></span>` : ''));
 }
 
@@ -1737,6 +1760,18 @@ const cardOn = k => {
   if(k === 'stars') return !(DISP().cards && DISP().cards.stars === false);
   return !(DISP().cards && DISP().cards[k] === false);
 };
+// The fixed panels, each on or off from the phone page; those left share its room. Until «shows» is set by itself, the films'
+// panel goes with their card.
+const PANELS = {prayers: '.v2-prayers', weather: '#v2-forecast', occ: '#p-occ', fam: '#p-fam', shows: '.v2-series', games: '.p-match'};
+function panelOn(k){
+  const c = DISP().cards || {}, own = SCREEN().id !== 'family';
+  return c[k] !== false && (k === 'weather' ? cardOn(k) : k !== 'shows' || (c.shows !== undefined && !own) || cardOn('series'));
+}
+function applyPanels(){
+  for(const k in PANELS) document.querySelector(PANELS[k]).hidden = !panelOn(k);
+  const md = document.querySelector('.md');
+  md.classList.toggle('few', [...md.children].some(x => x.hidden));
+}
 // on a person's screen, only their own tasks and reminders; none for guests
 const mine = list => { if(GUEST()) return []; const sc = SCREEN(); return sc.id === 'family' ? list : list.filter(x => x && x.who === sc.id); };
 const myTasks = () => mine(CTRL.tasks || []);
@@ -2040,10 +2075,12 @@ function epWords(code){
   const m = String(code || '').match(/^م(\S+) ح(\S+)$/);
   return m ? `الجزء ${m[1]}، الحلقة ${m[2]}` : esc(code || '');
 }
+// «الجزء 6»: the number in its box
+const epBox = s => s.replace(/^(\S+) (\d+)$/, (_, w, n) => w + ' ' + bx(n));
 function seriesSlide(){
   const now = Date.now(), all = seriesItems(), pages = Math.max(1, Math.ceil(all.length / 3)), k = ROUND % pages;
   const some = all.length > 3 ? all.slice(k * 3).concat(all).slice(0, 3) : all;   // never half empty
-  const cards = some.map(it => `<div>${poster(it)}<b class="nm" dir="auto">${esc(it.name)}</b><div class="l">${seriesEp(it)}</div><div class="l">${whenDates(it, now).replace(' ', ' <b>') + '</b>'}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div>`);
+  const cards = some.map(it => `<div>${poster(it)}<b class="nm" dir="auto">${esc(it.name)}</b><div class="l ep">${seriesEp(it).split('، ').map(epBox).join('<i></i>')}</div><div class="l">${whenDates(it, now).replace(' ', ' <b>') + '</b>'}</div><div class="n36 ${leftColor(it, now)}">${whenLeft(it, now)}</div></div>`);
   return {ic: 'tv', title: 'مسلسلاتي' + (pages > 1 ? ` · ${k + 1}/${pages}` : ''), rows: [`<li class="posters${cards.length < 3 ? ' few' : ''}">${cards.join('')}</li>`]};
 }
 function seriesAlerts(now){
@@ -2361,13 +2398,14 @@ function leagueLogo(ev){
  }
  return img(LEAGUE_ART[id]);
 }
-// a game's state in words, or its day: «الدقيقة 55», «انتهت», «الأحد 25 أكتوبر»
+// when it is played, in the small box: the day and the date, then the time of kick-off, or what it has come to
+const whenBox = (x, said) => bx(offLabel(x.ev) || `${esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long'}).format(x.t).replace('،',''))}<i>|</i>${said || fmtTime(x.t)}`, 'at');
+// a game's state in words: «الدقيقة 55», «انتهت»
 function gameWhen(x, now){
  const st=gameState(x,now);
  if(st==='off') return offLabel(x.ev);
  if(st==='live') return `<span class="nowlive">${matchMinute(x.ev)}</span>`;
- if(st==='done') return 'انتهت';
- return esc(IDF(GREG,{timeZone:CONFIG.timezone,weekday:'long',day:'numeric',month:'long'}).format(x.t).replace('،',''));
+ return st==='done' ? 'انتهت' : '';
 }
 // who is ahead: «win» and «lose» once the game is over; nothing for a draw, before kick-off or while it is on
 function sides(ev, st, scored){
@@ -2375,26 +2413,21 @@ function sides(ev, st, scored){
  return !scored || st!=='done' || h===a ? ['',''] : h>a ? [' win',' lose'] : [' lose',' win'];
 }
 const tiny=u=>/thesportsdb/.test(u) ? u+'/tiny' : u;
-const teamCrest=(b,c)=>`<span class="crest ${c||''}">${b?`<img src="${esc(tiny(b))}" alt="">`:ic('ball')}</span>`;
-// what stands between the two teams: the score once it has begun, else the time of kick-off
-function between(x, st, scored){
- if(scored) return `<bdi dir="rtl">${+x.ev.intHomeScore} : ${+x.ev.intAwayScore}</bdi>`;
- if(st!=='next') return '×';
- const [time,half]=fmtTime(x.t).split(' ');
- return `${time}<small> ${half}</small>`;
-}
+const teamCrest=b=>`<span class="crest">${b?`<img src="${esc(tiny(b))}" alt="">`:ic('ball')}</span>`;
+// the score, once it has begun
+const score=x=>`<bdi dir="rtl">${+x.ev.intHomeScore} : ${+x.ev.intAwayScore}</bdi>`;
 const isScored=(ev,st)=>ev.intHomeScore!=null && ev.intAwayScore!=null && (st==='live' || st==='done');
-// today's game in its panel: the crests over the names, the competition over the score or the time
+// today's game in its panel: the crests over the names, the competition between them, then the day, the date and the time
 function todaySlot(x, now){
  const ev=x.ev, st=gameState(x,now), scored=isScored(ev,st), [hs,as]=sides(ev,st,scored);
  const side=(n,id,b,c)=>`<div>${teamCrest(b)}<div class="m${c}">${esc(shortTeam(teamAr(n,id)))}</div></div>`;
- return `<div class="gm ${st}">${side(ev.strHomeTeam,ev.idHomeTeam,ev.strHomeTeamBadge,hs)}<div class="cp">${isFinal(ev) ? '' : leagueLogo(ev)}${roundTag(ev)}<span class="l">${esc(x.lg || ev.strLeague || '')}</span><div class="n48">${between(x,st,scored)}</div></div>${side(ev.strAwayTeam,ev.idAwayTeam,ev.strAwayTeamBadge,as)}</div>`;
+ return `<div class="gm ${st}">${side(ev.strHomeTeam,ev.idHomeTeam,ev.strHomeTeamBadge,hs)}<div class="cp">${isFinal(ev) ? '' : leagueLogo(ev)}${roundTag(ev)}<span class="l">${esc(x.lg || ev.strLeague || '')}</span>${scored ? `<div class="n48">${score(x)}</div>` : ''}</div>${side(ev.strAwayTeam,ev.idAwayTeam,ev.strAwayTeamBadge,as)}${whenBox(x)}</div>`;
 }
-// one of the followed teams' games on the turning card: the competition and the day over the names and the score
+// one of the followed teams' games on the turning card, in the same order
 function fixtureRow(x, now){
  const ev=x.ev, st=gameState(x,now), scored=isScored(ev,st), [hs,as]=sides(ev,st,scored);
- return `<li class="fx ${st}">${teamCrest(ev.strHomeTeamBadge,'h')}<div class="cp l">${leagueLogo(ev)}${esc(x.lg || ev.strLeague || '')}${roundTag(ev)}<i></i>${gameWhen(x,now)}</div>`
-  + `<div class="fx-n h${hs}">${esc(shortTeam(teamAr(ev.strHomeTeam,ev.idHomeTeam)))}</div><div class="n36">${between(x,st,scored)}</div><div class="fx-n a${as}">${esc(shortTeam(teamAr(ev.strAwayTeam,ev.idAwayTeam)))}</div>${teamCrest(ev.strAwayTeamBadge,'a')}</li>`;
+ const side=(n,id,b,c)=>`<div>${teamCrest(b)}<div class="one${c}">${esc(shortTeam(teamAr(n,id)))}</div></div>`;
+ return `<li class="fx ${st}">${side(ev.strHomeTeam,ev.idHomeTeam,ev.strHomeTeamBadge,hs)}<div><div class="cp">${leagueLogo(ev)}${esc(x.lg || ev.strLeague || '')}${roundTag(ev)}</div>${scored ? `<div class="n36">${score(x)}</div>` : ''}${whenBox(x,gameWhen(x,now))}</div>${side(ev.strAwayTeam,ev.idAwayTeam,ev.strAwayTeamBadge,as)}</li>`;
 }
 let MATCH_PAGE = 0;
 function matchMinute(ev){
@@ -2409,7 +2442,7 @@ function noGamesToday(now){
   if(!x) return '<div class="none"><b>لا مباريات اليوم</b></div>';
   const side = (n, id, b) => `<div>${teamCrest(b)}<div class="one">${esc(shortTeam(teamAr(n, id)))}</div></div>`;
   return `<div class="nog"><span>لا مباريات اليوم، وهذه القادمة لفرقك</span><div class="ng">${side(next.strHomeTeam, next.idHomeTeam, next.strHomeTeamBadge)}`
-    + `<div>${roundTag(next) || leagueLogo(next)}<b>${fmtTime(x.t)}</b></div>${side(next.strAwayTeam, next.idAwayTeam, next.strAwayTeamBadge)}</div><span>${gameWhen(x, now)}</span></div>`;
+    + `<div>${roundTag(next) || leagueLogo(next)}${esc(leagueAr(next) || next.strLeague || '')}</div>${side(next.strAwayTeam, next.idAwayTeam, next.strAwayTeamBadge)}</div>${whenBox(x)}</div>`;
 }
 // one of today's games at a time; its countdown, minute or end stands in the panel's title
 function renderMatches(turn){
@@ -2557,7 +2590,7 @@ function dhikrSlide(when){
   const src = Object.keys(x.found).join(' و');
   const body = x.quran ? `<span class="orn">﴿</span>${esc(x.text)}<span class="orn">﴾</span>` : esc(x.text);
   return {ic: when === 'm' ? 'sun' : 'moon', txt: 1, title: (when === 'm' ? 'أذكار الصباح' : 'أذكار المساء') + ` · ${ROUND % list.length + 1}/${list.length}`,
-    rows: [x.title ? `<li class="mh">${esc(x.title)}</li>` : '', `<li class="quote">${body}</li>`,
+    rows: [x.title ? `<li class="mh">${esc(x.title)}</li>` : '', `<li class="quote jl">${body}</li>`,
       `<li class="src">${COUNT_WORD(x.count)}، ${x.quran ? 'ثبت فضلها صباحًا ومساءً في ' : 'رواه '}${esc(src)}</li>`]};
 }
 // «ملخص اليوم»: from Fajr until 11 in the morning, the first card: weather, tasks, the day's first game, the next
@@ -2583,7 +2616,7 @@ function summarySlide(){
   rows.push(row('ball', mine ? 'فريقك' : 'المباريات', g ? `${esc(shortTeam(teamAr(g.strHomeTeam, g.idHomeTeam)))} × ${esc(shortTeam(teamAr(g.strAwayTeam, g.idAwayTeam)))} <small>${fmtTime(toDate(g))}${channelOf(g) ? '، ' + esc(channelOf(g)) : ''}</small>` : 'لا مباريات مهمة اليوم'));
   if(PRAYERS.length){
     const pp = riyadhParts(), mins = pp.h*60 + pp.mi, nx = PRAYERS.find(x => x.h*60 + x.mi > mins);
-    if(nx) rows.push(row('dome', 'الصلاة', `${prayerName(nx)} ${fmt12(nx.h, nx.mi)} <small>بعد ${humanRemaining(Math.round((nx.h*60 + nx.mi - mins)*60))}</small>`));
+    if(nx) rows.push(row('dome', 'الصلاة', `${prayerName(nx)} ${fmt12(nx.h, nx.mi)} <small>بعد ${leftTo(nx.h*60 + nx.mi - mins)}</small>`));
   }
   return {ic: 'list', title: 'ملخص اليوم', rows};
 }
@@ -2594,13 +2627,13 @@ function bdaySlide(){
   const name = esc(String(f.name || '').replace(/^(عيد\s+)?ميلاد\s+/, ''));
   const wish = x.ic === 'birthday' ? `كل عام وأنت بخير يا ${name}` : x.ic === 'anniv' ? 'كل عام وأنتم بخير' : esc(x.o.greet);
   const photo = ph ? `<span class="ph" style="background-image:url('${esc(TV(`/file/fam-${f.id}?v=${files['fam-' + f.id].at}`))}')"></span>` : `<span class="ph">${occIcon(x.ic)}</span>`;
-  return {ic: 'gift', title: 'مناسبة اليوم · ' + (f.name || ''), rows: [`<li class="bday">${photo}<b class="n48 gold">${wish}</b>${x.ord ? `<span class="l">${x.ord}</span>` : ''}</li>`]};
+  return {ic: 'gift', title: 'مناسبة اليوم · ' + (f.name || ''), rows: [`<li class="bday">${photo}<b class="n48 gold">${wish}</b>${x.ord ? `<span class="l">${ageBox(x.ord)}</span>` : ''}</li>`]};
 }
 function cardSlides(){
   const day = riyadhDayNumber(), slides = [];
   const dk = adhkarTime();
   if(kahfTime()) slides.push(tag('kahf', () => ({ic: 'book', txt: 1, title: 'سورة الكهف', rows: [
-    '<li class="quote">«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»</li>',
+    '<li class="quote jl">«من قرأ سورة الكهف في يوم الجمعة أضاء له من النور ما بين الجمعتين»</li>',
     '<li class="src">رواه الحاكم والبيهقي، وصححه الألباني</li>',
     `<li class="bio">${KAHF_AUDIO ? 'تُتلى الآن بصوت ماهر المعيقلي، زر OK يوقفها' : 'زر OK في الريموت يشغّلها بصوت ماهر المعيقلي'}</li>`]})));
   const occ = umqOccasionToday();
@@ -2688,7 +2721,7 @@ function rotatingCard(){
 function navigateCard(d){
   if(closeDua())return;   // the dua after the adhan: left or right closes it
   if(ADHAN_ACTIVE)return;
-  const n=cardSlides().length;if(!n)return;CARD_TURN=((CARD_TURN+d)%n+n)%n;crossfade(document.getElementById('week-list'),renderPanel);
+  const n=cardSlides().length;if(!n)return;CARD_TURN=((CARD_TURN+d)%n+n)%n;crossfade(document.getElementById('week-list'),renderPanel,document.getElementById('week-hd'));
 }
 window.navigateCard=navigateCard;
 function turnCard(){
@@ -2697,7 +2730,7 @@ function turnCard(){
   // the card the household clock gives: every TV shows the same one
   CARD_TURN = Math.floor(Date.now() / cardMs());
   if(n) ROUND = Math.floor(CARD_TURN / n);
-  crossfade(document.getElementById('week-list'), renderPanel);
+  crossfade(document.getElementById('week-list'), renderPanel, document.getElementById('week-hd'));
 }
 
 // «الورد اليومي»: the household reads N pages a day (set on the phone page, which marks them read); the card shows
@@ -2747,13 +2780,13 @@ function wirdSlide(){
   part.forEach(a => {
     let t = a.t;
     if(a.n === 1){
-      if(text){ rows.push(`<li class="quote wird">${text}</li>`); text = ''; }
+      if(text){ rows.push(`<li class="quote wird jl">${text}</li>`); text = ''; }
       rows.push(`<li class="sh">${esc(a.name)}</li>`);
       if(a.s !== 1 && a.s !== 9 && t.startsWith(BASMALA)){ rows.push(`<li class="sh">${BASMALA}</li>`); t = t.slice(BASMALA.length).trim(); }
     }
     text += `${esc(t)} <span class="an">﴿${ar(a.n)}﴾</span> `;
   });
-  if(text) rows.push(`<li class="quote wird">${text}</li>`);
+  if(text) rows.push(`<li class="quote wird jl">${text}</li>`);
   rows.push(prog);
   const last = st.pages[st.pages.length - 1], range = st.pages.length > 1 ? `الصفحات ${st.pages[0]}–${last}` : `الصفحة ${st.page}`;
   return {ic: 'book', txt: 1, title: `الورد اليومي · ${range}${parts.length > 1 ? ` · ${k + 1}/${parts.length}` : ''}`, rows};
@@ -2789,6 +2822,8 @@ function fitCard(ul){
     ul.style.setProperty('--q', (px / 19.2).toFixed(3) + 'vw');
     if(ul.scrollHeight <= ul.clientHeight + 1) break;
   }
+  // verses and hadiths fill their lines from edge to edge, the last one from the right; one that is a single line stands in the middle
+  ul.querySelectorAll('.jl').forEach(x => { x.classList.remove('solo'); x.classList.toggle('solo', x.offsetHeight < 1.5 * parseFloat(getComputedStyle(x).lineHeight)); });
 }
 
 function renderPanel(){
@@ -2865,14 +2900,14 @@ function quoteOfDay(){
 }
 function verseOfDay(k){
   const v = VERSES[k % VERSES.length];
-  return {ic: 'book', txt: 1, title:'آية اليوم', rows:[`<li class="quote"><span class="orn">﴿</span>${esc(v.text)}<span class="orn">﴾</span></li>`, `<li class="src">${esc(v.surah)}، الآية ${v.ayah}</li>`]};
+  return {ic: 'book', txt: 1, title:'آية اليوم', rows:[`<li class="quote jl"><span class="orn">﴿</span>${esc(v.text)}<span class="orn">﴾</span></li>`, `<li class="src">${esc(v.surah)}، الآية ${v.ayah}</li>`]};
 }
 function hadithOfDay(k){
   const h = HADITH[k % HADITH.length];
   const saw = s => s.replace(/ﷺ/g, '<span class="saw">ﷺ</span>').replace(/[﴿﴾]/g, m => `<span class="orn">${m}</span>`);
   // who narrates it and how it reached us in one colour, on a line of its own; his words, ﷺ, in the other
   const body = h.parts.map(([k, t], i) => k === 'q' ? `«${saw(esc(t))}»` : `<span class="nar${i ? '' : ' by'}">${saw(esc(t))}</span>`).join(' ');
-  return {ic: 'book', txt: 1, title:'حديث اليوم', rows:[`<li class="quote hadith">${body}</li>`, `<li class="src">${esc(h.source)}</li>`]};
+  return {ic: 'book', txt: 1, title:'حديث اليوم', rows:[`<li class="quote hadith jl">${body}</li>`, `<li class="src">${esc(h.source)}</li>`]};
 }
 
 const WX_CODES = {
@@ -3055,7 +3090,7 @@ function applyBackground(force){
 }
 
 // The last painted panels, shown at once on the next start while fresh data loads; not those of another half day.
-const SNAP_KEY = 'snap-haram-3:' + location.hash.replace(/&k=[^&]*/, '');   // bump when the panels' markup changes
+const SNAP_KEY = 'snap-haram-4:' + location.hash.replace(/&k=[^&]*/, '');   // bump when the panels' markup changes
 const SNAP_SEL = ['#pt-strip', '#v2-forecast', '#week-list', '#match-row'];
 function saveSnap(){
   try{ localStorage.setItem(SNAP_KEY, JSON.stringify({at: Date.now(), v: SNAP_SEL.map(q => (document.querySelector(q)||{}).innerHTML || '')})); }catch(e){}
@@ -3076,11 +3111,12 @@ function restoreSnap(){
 function showRows(it, now){
   const ep = seriesEp(it).split('، '), d = whenDates(it, now).split(' '), left = whenLeft(it, now), c = leftColor(it, now);
   const row = (a, b, k) => `<div><span class="${k || ''}">${a}</span>${b}</div>`;
-  return (ep[1] ? row(ep[0], `<span>${ep[1]}</span>`) : row('النوع', `<span>${ep[0]}</span>`, 'lb'))
+  return (ep[1] ? row(epBox(ep[0]), `<span>${epBox(ep[1])}</span>`) : row('النوع', `<span>${ep[0]}</span>`, 'lb'))
     + row(d[0], `<b>${d.slice(1).join(' ')}</b>`)
     + row(!c ? 'الموعد' : c === 'out' ? 'الحالة' : left === 'اليوم' ? 'العرض' : 'المتبقي', `<b class="n36 ${c}">${left}</b>`, 'lb');
 }
 function renderV2(){
+  applyPanels();
   const w = document.getElementById('v2-forecast');
   if((FORECAST.length && HOURS.length) || !w.querySelector('.wx')) softHTML(w, weatherPanel());   // else the saved one, until it answers
   const sc = SCREEN(), kids = GUEST() || !cardOn('stars') ? [] : KIDS().filter(k => sc.id === 'family' || k.id === sc.id);
@@ -3088,11 +3124,11 @@ function renderV2(){
   document.querySelector('.stage').classList.toggle('nokids', !kids.length);
   softHTML(document.getElementById('v2-kids'), kids.length ? hd('star', 'نجوم أبطال عائلتي')
     + `<div class="kids">${page(kids, 3).map(k => [k, kidFace(k)]).map(([k, face]) => `<span${face ? ' class="fc"' : ''}>${face}<span class="one">${esc(k.name)}</span><span>${ic('star')}<b>${Math.max(0, +k.stars || 0)}</b></span></span>`).join('')}</div>` : '');
-  const off = GUEST() || !cardOn('series'), now = Date.now();
+  const off = GUEST(), now = Date.now(), fit = () => fitNames(document.querySelectorAll('#v2-series .nm'), 17);
   document.querySelector('.v2-series').style.visibility = off ? 'hidden' : '';
   softHTML(document.getElementById('v2-series'), page(off ? [] : seriesItems(), 2).map(it => `<div class="show">${poster(it)}<div class="nm" dir="auto">${esc(it.name)}</div><div class="rw">${showRows(it, now)}</div></div>`).join('')
-    || '<div class="none">لا جديد الآن</div>');
-  fitNames(document.querySelectorAll('#v2-series .nm'), 17);
+    || '<div class="none">لا جديد الآن</div>', fit);
+  fit();
 }
 function boot(){
   document.querySelectorAll('[data-ic]').forEach(el => { el.outerHTML = tl(el.dataset.ic); });
